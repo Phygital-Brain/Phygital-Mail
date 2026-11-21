@@ -1,0 +1,19 @@
+{
+  "name": "@phygital-mail/sdk",
+  "version": "1.39.3",
+  "description": "Types for Phygital Mail plugins",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Phygital-Brain/phygital-mail.git",
+    "directory": "sdk"
+  },
+  "homepage": "https://github.com/Phygital-Brain/phygital-mail/tree/main/sdk",
+  "types": "phygital-mail.d.ts",
+  "files": [
+    "phygital-mail.d.ts"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

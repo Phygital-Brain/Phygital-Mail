@@ -1,0 +1,35 @@
+{
+  "name": "@phygital-mail/magpie-agent",
+  "version": "1.39.3",
+  "description": "Connect Phygital Mail to magpie: its models, MCP servers, skills and instructions",
+  "license": "Apache-2.0",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Phygital-Brain/phygital-mail.git",
+    "directory": "packages/magpie-agent"
+  },
+  "homepage": "https://github.com/Phygital-Brain/phygital-mail/tree/main/packages/magpie-agent",
+  "keywords": [
+    "magpie",
+    "magpie-agent",
+    "magpie-plugin",
+    "llm-gateway",
+    "phygital-mail"
+  ],
+  "files": [
+    "agent.js",
+    "README.md"
+  ],
+  "magpie": {
+    "agent": "./agent.js",
+    "name": "Phygital Mail",
+    "summary": {
+      "en": "Use magpie's models, MCP servers, skills and instructions in Phygital Mail's Assistant.",
+      "zh": "在 Phygital Mail 的 Assistant 里使用 magpie 的模型、MCP 服务器、技能和指令。"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

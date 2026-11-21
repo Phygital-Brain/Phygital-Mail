@@ -1,0 +1,524 @@
+package webui
+
+import (
+	"context"
+	"errors"
+	"log"
+	"path/filepath"
+	"sync"
+	"time"
+
+	"github.com/Phygital-Brain/phygital-mail/core"
+	"github.com/Phygital-Brain/phygital-mail/core/mail"
+	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
+	"github.com/egoist/mygo/ui"
+)
+
+var (
+	// ErrNoDraft is returned to a window that has no draft attached.
+	ErrNoDraft = errors.New("this window has no draft")
+	// ErrNotReady is returned before the data is open.
+	ErrNotReady = errors.New("the data is not open yet")
+	// ErrNoRevision is returned for a save without the revision it edits;
+	// core skips the conflict check for revision 0 (core/compose.go SaveDraft).
+	ErrNoRevision = errors.New("a save needs the revision it edits")
+	// ErrNoPicker is returned for attaching files when there is no file dialog.
+	ErrNoPicker = errors.New("no file dialog")
+)
+
+// saveHook, when set, runs in Save while it holds the session (tests).
+var saveHook func()
+
+// session is one window's draft and the parts of its body the page does not edit.
+type session struct {
+	mu               sync.Mutex // serializes the window's calls and its release
+	draftID          int64
+	quote, signature string // HTML, kept as loaded
+	loaded           bool
+	closed           bool // released: calls get ErrNoDraft
+	gone             bool // sent: calls get ErrNoDraft, nothing to release
+}
+
+// adopt keeps d's quote and signature as the ones the page does not edit.
+func (s *session) adopt(d core.Draft) (editable string) {
+	editable, s.quote, s.signature = mail.SplitDraft(d.HTML)
+	s.loaded = true
+	return editable
+}
+
+// Compose keeps each compose window's session: its draft and the parts of
+// the draft the page does not edit. It is not bound: pages reach it only
+// through ComposePage.
+type Compose struct {
+	mu       sync.Mutex
+	svc      Service
+	sessions map[int]*session
+	follows  map[int]*follow // each window's Assistant subscription
+	closed   func(winID, gen int, saved bool)
+	done     func(winID int)
+}
+
+// NewCompose is a Compose with no windows; SetService opens it up.
+func NewCompose() *Compose { return &Compose{sessions: map[int]*session{}, follows: map[int]*follow{}} }
+
+// SetService gives Compose the service, once the data is open.
+func (c *Compose) SetService(svc Service) {
+	c.mu.Lock()
+	c.svc = svc
+	c.mu.Unlock()
+}
+
+// Attach ties draftID to window winID, as the window opens.
+func (c *Compose) Attach(winID int, draftID int64) {
+	c.mu.Lock()
+	c.sessions[winID] = &session{draftID: draftID}
+	c.mu.Unlock()
+}
+
+// Detach forgets window winID's draft: new calls from it get ErrNoDraft; one
+// already in progress finishes. Its Assistant events stop.
+func (c *Compose) Detach(winID int) {
+	c.mu.Lock()
+	delete(c.sessions, winID)
+	c.mu.Unlock()
+	c.unfollow(winID)
+}
+
+// Release lets go of closed window winID: new calls from it get ErrNoDraft,
+// the call in progress finishes first, then its draft is deleted if it is
+// empty (core DeleteDraftIfEmpty, on the revision checked). Its Assistant events
+// stop; a run goes on.
+func (c *Compose) Release(winID int) {
+	c.mu.Lock()
+	s := c.sessions[winID]
+	delete(c.sessions, winID)
+	svc := c.svc
+	c.mu.Unlock()
+	c.unfollow(winID)
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.closed = true
+	if svc == nil || s.gone {
+		return
+	}
+	ctx := context.Background()
+	d, err := svc.GetDraft(ctx, s.draftID)
+	if err == nil {
+		_, err = svc.DeleteDraftIfEmpty(ctx, d.ID, d.Revision)
+	}
+	if err != nil {
+		log.Printf("releasing compose window %d: %v", winID, err)
+	}
+}
+
+// exists reports whether draft id is still stored.
+func (c *Compose) exists(id int64) bool {
+	c.mu.Lock()
+	svc := c.svc
+	c.mu.Unlock()
+	if svc == nil {
+		return false
+	}
+	_, err := svc.GetDraft(context.Background(), id)
+	return err == nil
+}
+
+// OnClosed sets the hook that hears the page's final flush: gen is the
+// close attempt it answers (the Closing event's payload), saved whether it
+// succeeded.
+func (c *Compose) OnClosed(fn func(winID, gen int, saved bool)) {
+	c.mu.Lock()
+	c.closed = fn
+	c.mu.Unlock()
+}
+
+// OnDone sets the hook told that window winID's draft was sent or
+// discarded: the window can close without asking.
+func (c *Compose) OnDone(fn func(winID int)) {
+	c.mu.Lock()
+	c.done = fn
+	c.mu.Unlock()
+}
+
+// finish tells OnDone's hook winID is done; no session lock is held.
+func (c *Compose) finish(winID int) {
+	c.mu.Lock()
+	fn := c.done
+	c.mu.Unlock()
+	if fn != nil {
+		fn(winID)
+	}
+}
+
+func (c *Compose) get(winID int) (Service, *session, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.svc == nil {
+		return nil, nil, ErrNotReady
+	}
+	s := c.sessions[winID]
+	if s == nil {
+		return nil, nil, ErrNoDraft
+	}
+	return c.svc, s, nil
+}
+
+// PageDeps is what ComposePage needs from the platform.
+type PageDeps struct {
+	// WinOf names the calling window (mygo.CallerWindow(ctx).ID() in production).
+	WinOf func(context.Context) (int, bool)
+	// PickFiles asks for files to attach, in a dialog on window winID; none
+	// picked is no error.
+	PickFiles func(ctx context.Context, winID int) ([]string, error)
+	// PopupMenu shows entries as a native menu at x, y of window winID's
+	// page and returns the ID chosen, "" for none.
+	PopupMenu func(winID int, entries []MenuEntry, x, y int) string
+	// Emit sends an Assistant event to a window or page (AssistantStream.Emit or
+	// EmitPage in production).
+	Emit func(t Target, ev AssistantEvent)
+	// OpenURL opens an http(s) link in the browser; OpenCompose opens draft
+	// id in a compose window.
+	OpenURL     func(url string) error
+	OpenCompose func(draftID int64)
+	// OpenModels opens the model settings in the main window; OpenMessage
+	// message id in its reader.
+	OpenModels  func()
+	OpenMessage func(id int64)
+	// Toast, ToastBar and TitleBar hand window winID's toasts, where its send
+	// bar is, and its title bar's text to native, which draws them.
+	Toast    func(winID int, kind, text string)
+	ToastBar func(winID int, bar, field ui.Rect)
+	TitleBar func(winID int, title, status string)
+}
+
+// ComposePage is what compose pages call (mygo.Bind); every method acts on
+// the calling window's draft only.
+type ComposePage struct {
+	c *Compose
+	d PageDeps
+}
+
+// NewComposePage is the bound facade of c.
+func NewComposePage(c *Compose, d PageDeps) *ComposePage {
+	return &ComposePage{c: c, d: d}
+}
+
+// open is the calling window and its session, locked: the caller unlocks it.
+func (p *ComposePage) open(ctx context.Context) (int, Service, *session, error) {
+	id, ok := p.d.WinOf(ctx)
+	if !ok {
+		return 0, nil, nil, ErrNoDraft
+	}
+	svc, s, err := p.c.get(id)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	s.mu.Lock()
+	if s.closed || s.gone {
+		s.mu.Unlock()
+		return 0, nil, nil, ErrNoDraft
+	}
+	return id, svc, s, nil
+}
+
+// Load is the calling window's draft, with the accounts, the theme and the
+// page's copy.
+func (p *ComposePage) Load(ctx context.Context) (ComposeState, error) {
+	_, svc, s, err := p.open(ctx)
+	if err != nil {
+		return ComposeState{}, err
+	}
+	defer s.mu.Unlock()
+	d, err := svc.GetDraft(ctx, s.draftID)
+	if err != nil {
+		return ComposeState{}, err
+	}
+	accs, err := svc.ListAccounts(ctx)
+	if err != nil {
+		return ComposeState{}, err
+	}
+	st, err := svc.GetSettings(ctx)
+	if err != nil {
+		return ComposeState{}, err
+	}
+	assistant, err := assistantInfo(ctx, svc, d)
+	if err != nil {
+		return ComposeState{}, err
+	}
+	editable := s.adopt(d)
+	sig, err := svc.SignatureShown(ctx, s.signature)
+	if err != nil {
+		return ComposeState{}, err
+	}
+	out := ComposeState{SignatureHTML: sig, Assistant: assistant, DraftID: d.ID, From: d.AccountID, To: nz(d.To), Cc: nz(d.Cc), Bcc: nz(d.Bcc),
+		ReplyTo: d.ReplyTo, Subject: d.Subject, Body: editable, Quote: mail.HTMLToText(s.quote),
+		Attachments: attachments(d), Revision: d.Revision,
+		UpdatedAt: d.UpdatedAt.UnixMilli(), Theme: ThemeOf(st), Locale: i18n.Language(), FromProgram: d.FromProgram}
+	for _, a := range accs {
+		if a.Kind != core.KindLocalArchive && !a.ReceiveOnly { // no sender
+			out.Accounts = append(out.Accounts, Account{ID: a.ID, Email: a.Email})
+		}
+	}
+	return out, nil
+}
+
+// Latest is the draft as stored now, as Load, for resolving a conflict: its
+// quote and signature become the ones saves keep.
+func (p *ComposePage) Latest(ctx context.Context) (ComposeState, error) { return p.Load(ctx) }
+
+// Save stores the edit in the calling window's draft, keeping its quote and
+// signature. A draft changed elsewhere is a Conflict, not an error.
+func (p *ComposePage) Save(ctx context.Context, e ComposeEdit) (SaveResult, error) {
+	_, svc, s, err := p.open(ctx)
+	if err != nil {
+		return SaveResult{}, err
+	}
+	defer s.mu.Unlock()
+	if e.Revision == 0 {
+		return SaveResult{}, ErrNoRevision
+	}
+	// The save writes only what the edit gives, by ID: once loaded, no draft
+	// is read for it (over the Local API, each read is the whole draft).
+	// Deleted elsewhere, SaveDraft fails: never a new draft.
+	d := core.Draft{ID: s.draftID}
+	if !s.loaded { // saved before Load: keep what the draft has
+		got, err := svc.GetDraft(ctx, s.draftID)
+		if err != nil {
+			return SaveResult{}, err
+		}
+		s.adopt(got)
+		d = got
+	}
+	d.To, d.Cc, d.Bcc, d.ReplyTo, d.Subject = e.To, e.Cc, e.Bcc, e.ReplyTo, e.Subject
+	// A marker in the body would pass for the quote or the signature.
+	d.HTML = mail.JoinDraft(mail.StripMarkers(e.Body), s.quote, s.signature)
+	d.Revision = e.Revision
+	if saveHook != nil {
+		saveHook()
+	}
+	d, err = svc.SaveDraft(ctx, d)
+	if errors.Is(err, core.ErrStaleDraft) {
+		return SaveResult{Conflict: true}, nil
+	}
+	if err != nil {
+		return SaveResult{}, err
+	}
+	return SaveResult{Revision: d.Revision}, nil
+}
+
+// SetAccount moves the calling window's draft to account id, whose
+// signature replaces the old one; revision must be the stored one, else
+// Conflict.
+func (p *ComposePage) SetAccount(ctx context.Context, id, revision int64) (Change, error) {
+	_, svc, s, err := p.open(ctx)
+	if err != nil {
+		return Change{}, err
+	}
+	defer s.mu.Unlock()
+	d, err := svc.SetDraftAccount(ctx, s.draftID, id, revision)
+	if errors.Is(err, core.ErrStaleDraft) {
+		return conflict, nil
+	}
+	if err != nil {
+		return Change{}, err
+	}
+	s.adopt(d)
+	return changeOf(ctx, svc, d)
+}
+
+// AddAttachments asks for files in a dialog on the calling window and adds
+// each to its draft, if the draft is at revision (else Conflict, without the
+// dialog). A file over the limit or failing is reported, not an error; a
+// write from elsewhere stops the adding with Conflict, the files added so
+// far in Attachments.
+//
+// The dialog runs without the session lock: Release does not wait for it
+// (AppKit gives no promise a sheet on a closed window ever ends), and once
+// the window is released the files are dropped (ErrNoDraft).
+func (p *ComposePage) AddAttachments(ctx context.Context, revision int64) (AttachResult, error) {
+	res := AttachResult{TooLarge: []string{}, Failed: []string{}}
+	win, svc, s, err := p.open(ctx)
+	if err != nil {
+		return AttachResult{}, err
+	}
+	d, err := svc.GetDraft(ctx, s.draftID)
+	s.mu.Unlock()
+	if err != nil {
+		return AttachResult{}, err
+	}
+	if d.Revision != revision {
+		res.Change = conflict
+		return res, nil
+	}
+	if p.d.PickFiles == nil {
+		return AttachResult{}, ErrNoPicker
+	}
+	paths, err := p.d.PickFiles(ctx, win)
+	if err != nil {
+		return AttachResult{}, err
+	}
+	_, svc, s, err = p.open(ctx)
+	if err != nil {
+		return AttachResult{}, err
+	}
+	defer s.mu.Unlock()
+	rev, stale := revision, false
+	for _, path := range paths {
+		_, now, err := svc.AddAttachmentAt(ctx, s.draftID, rev, path)
+		if now != 0 {
+			rev = now
+		}
+		switch {
+		case errors.Is(err, core.ErrStaleDraft):
+			stale = true
+		case errors.Is(err, core.ErrTooLarge):
+			res.TooLarge = append(res.TooLarge, filepath.Base(path))
+		case err != nil:
+			log.Printf("attaching %s to draft %d: %v", path, s.draftID, err)
+			res.Failed = append(res.Failed, filepath.Base(path))
+		}
+		if stale {
+			break
+		}
+	}
+	if d, err = svc.GetDraft(ctx, s.draftID); err != nil {
+		return AttachResult{}, err
+	}
+	if res.Change, err = changeOf(ctx, svc, d); err != nil {
+		return AttachResult{}, err
+	}
+	res.Conflict = stale || d.Revision != rev // a write from elsewhere, even with no file picked
+	return res, nil
+}
+
+// RemoveAttachment removes attachment id from the calling window's draft,
+// if the draft is at revision (else Conflict).
+func (p *ComposePage) RemoveAttachment(ctx context.Context, id, revision int64) (Change, error) {
+	_, svc, s, err := p.open(ctx)
+	if err != nil {
+		return Change{}, err
+	}
+	defer s.mu.Unlock()
+	rev, err := svc.RemoveAttachmentAt(ctx, s.draftID, id, revision)
+	if errors.Is(err, core.ErrStaleDraft) {
+		return conflict, nil
+	}
+	if err != nil {
+		return Change{}, err
+	}
+	d, err := svc.GetDraft(ctx, s.draftID)
+	if err != nil {
+		return Change{}, err
+	}
+	ch, err := changeOf(ctx, svc, d)
+	ch.Conflict = d.Revision != rev // a write from elsewhere since
+	return ch, err
+}
+
+// Send sends exactly revision of the calling window's draft, else Conflict.
+// digest, from an earlier SendResult's warnings, sends despite them. at, in
+// unix milliseconds, sends it later, then (core.Service.SendLater); 0 now.
+// Once sent, the window closes (OnDone).
+func (p *ComposePage) Send(ctx context.Context, revision int64, digest string, at int64) (SendResult, error) {
+	win, svc, s, err := p.open(ctx)
+	if err != nil {
+		return SendResult{}, err
+	}
+	if at != 0 {
+		err = svc.SendLater(ctx, s.draftID, revision, time.UnixMilli(at), digest)
+	} else if digest == "" {
+		err = svc.SendRevision(ctx, s.draftID, revision)
+	} else {
+		err = svc.SendAcknowledgedRevision(ctx, s.draftID, revision, digest)
+	}
+	res := SendResult{Warnings: []SendWarning{}}
+	var we *core.SendWarningsError
+	var be *core.SendBlockedError
+	switch {
+	case err == nil:
+		res.Sent, s.gone = true, true
+	case errors.Is(err, core.ErrStaleDraft):
+		res.Conflict, err = true, nil
+	case errors.As(err, &we):
+		for _, w := range we.Check.Warnings {
+			res.Warnings = append(res.Warnings, SendWarning{Plugin: w.Plugin, Message: w.Message})
+		}
+		res.Digest, err = we.Check.Digest, nil
+	case errors.As(err, &be):
+		res.Blocked, err = &SendWarning{Plugin: be.Plugin, Message: be.Message}, nil
+	default:
+		res = SendResult{}
+	}
+	s.mu.Unlock()
+	if res.Sent {
+		p.c.finish(win)
+	}
+	return res, err
+}
+
+// PopupMenu shows entries as a native menu at x, y, CSS pixels from the
+// top-left of the calling window's page, and returns the ID of the entry
+// chosen, "" for none: the menus of the page's own controls, in the limits
+// the Assistant page's are (AssistantPage.PopupMenu).
+func (p *ComposePage) PopupMenu(ctx context.Context, entries []MenuEntry, x, y int) (string, error) {
+	win, ok := p.d.WinOf(ctx)
+	if !ok || p.d.PopupMenu == nil {
+		return "", ErrNoDraft
+	}
+	left := maxMenuEntries
+	if err := checkMenu(entries, 0, &left); err != nil {
+		return "", err
+	}
+	return p.d.PopupMenu(win, entries, x, y), nil
+}
+
+// Closed is the page's final flush for the close attempt gen, the payload
+// of the Closing event it answers: saved reports whether it succeeded.
+func (p *ComposePage) Closed(ctx context.Context, gen int, saved bool) error {
+	id, ok := p.d.WinOf(ctx)
+	if !ok {
+		return ErrNoDraft
+	}
+	p.c.mu.Lock()
+	_, ok = p.c.sessions[id]
+	fn := p.c.closed
+	p.c.mu.Unlock()
+	if !ok {
+		return ErrNoDraft
+	}
+	if fn != nil {
+		fn(id, gen, saved)
+	}
+	return nil
+}
+
+// conflict is the Change for a draft not at the revision the page passed.
+var conflict = Change{Conflict: true, Attachments: []Attachment{}}
+
+// changeOf is d's state after a change.
+func changeOf(ctx context.Context, svc Service, d core.Draft) (Change, error) {
+	_, _, sig := mail.SplitDraft(d.HTML)
+	shown, err := svc.SignatureShown(ctx, sig)
+	return Change{Revision: d.Revision, Attachments: attachments(d), SignatureHTML: shown,
+		UpdatedAt: d.UpdatedAt.UnixMilli()}, err
+}
+
+// attachments is d's attachments for the page, never nil.
+func attachments(d core.Draft) []Attachment {
+	out := []Attachment{}
+	for _, a := range d.Attachments {
+		out = append(out, Attachment{ID: a.ID, Filename: a.Filename, Size: a.Size})
+	}
+	return out
+}
+
+// nz is l, or an empty list for nil, so JSON carries [] and not null.
+func nz(l []string) []string {
+	if l == nil {
+		return []string{}
+	}
+	return l
+}

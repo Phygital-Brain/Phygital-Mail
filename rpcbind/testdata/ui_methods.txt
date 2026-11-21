@@ -1,0 +1,36 @@
+# Every *core.Service method exposed only to the ui role (not full or mcp), one
+# per line; the ui role may call full_methods.txt plus these (ADR 0038).
+# TestUISurfacePinned fails until rpcbind.ExposeUI matches full_methods.txt + ui_methods.txt.
+ApproveDraft
+CachedImage
+CachedImageDims
+CancelTrayQuit
+ContactAvatar
+DevPreviewSignInCode
+DownloadRecognitionModelStream
+ExportAccountsFile
+FetchAttachmentsStream
+ForgetImageFailure
+GetMessageLazyImages
+ImportAccountsFile
+InboxOnly
+InlineImagesStream
+InstallPluginFromRegistryStream
+ModelServiceAvatar
+PluginReadme
+PrepareModelStream
+PreviewAccountImportFile
+RawMessageFile
+RecentLog
+ReplaceUIBackend
+SendLater
+SenderAvatar
+SetComposeOpen
+SetInboxOnly
+SetTimeZone
+SetUIForeground
+SetUIReady
+StopUIBackend
+StoreLatestVersion
+SystemTranslatorLanguages
+TrayShown

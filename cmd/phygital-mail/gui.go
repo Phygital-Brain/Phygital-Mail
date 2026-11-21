@@ -1,0 +1,755 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"io"
+	"io/fs"
+	"log"
+	"os"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/Phygital-Brain/phygital-mail/app"
+	"github.com/Phygital-Brain/phygital-mail/core"
+	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
+	"github.com/Phygital-Brain/phygital-mail/internal/theme"
+	"github.com/Phygital-Brain/phygital-mail/ownerlock"
+	"github.com/Phygital-Brain/phygital-mail/uiclient"
+	"github.com/Phygital-Brain/phygital-mail/webui"
+	"github.com/egoist/mygo"
+	mygoi18n "github.com/egoist/mygo/i18n"
+	"github.com/egoist/mygo/plugins/updater"
+	"github.com/egoist/mygo/ui"
+)
+
+// trafficLightSize is the height of macOS's window buttons; trafficLightInset
+// is how far the close button sits from the window's left edge.
+const trafficLightSize, trafficLightInset = 14, 16
+
+// windowOptions is the main window on goos.
+func windowOptions(goos string) mygo.WindowOptions {
+	o := mygo.WindowOptions{Title: "Phygital Mail", Width: 1280, Height: 820, MinWidth: 960, MinHeight: 600, StateKey: "main",
+		TitleBarStyle: mygo.TitleBarHiddenInset}
+	switch goos {
+	case "darwin":
+		// Not hiddenInset: its toolbar makes the title bar as tall as AppKit's
+		// (66 on macOS 26). Center the traffic lights in our own top bar.
+		o.Vibrancy, o.TitleBarStyle = mygo.VibrancySidebar, mygo.TitleBarHidden
+		o.Transparent = true
+		o.TrafficLightPosition = &mygo.Point{X: trafficLightInset, Y: (theme.TopBarHeight - trafficLightSize) / 2}
+	case "windows":
+		o.Vibrancy, o.TitleBarHeight = mygo.VibrancyMica, 40
+	}
+	return o
+}
+
+// uiLocale keeps Phygital Mail's Chinese fallback where MyGo distinguishes scripts.
+func uiLocale(preference, system string) string {
+	if preference == "" && strings.HasPrefix(system, "zh") && mygoi18n.Match([]string{system}, i18n.Catalog.Languages()) == "" {
+		// shortcut: this fallback follows system changes on restart; remove when MyGo supports custom matching.
+		return "zh-Hans"
+	}
+	return preference
+}
+
+// logOutput is where the backend's log goes: RecentLog, for an error report
+// (Service.RecentLog redacts it), and stderr. A Windows release is a GUI program (-H windowsgui) without a
+// stderr, so writing it fails; that must not stop io.MultiWriter before
+// RecentLog, so RecentLog comes first and stderr's failures are dropped.
+func logOutput(stderr io.Writer) io.Writer {
+	return io.MultiWriter(app.RecentLog, bestEffort{stderr})
+}
+
+// bestEffort writes to w and reports success whatever w says.
+type bestEffort struct{ w io.Writer }
+
+func (b bestEffort) Write(p []byte) (int, error) {
+	_, _ = b.w.Write(p) // a missing stderr is not the log failing
+	return len(p), nil
+}
+
+// gui runs the desktop app on dataDir until it quits or ctx ends. On the
+// default directory a second interface hands the first what it opens (openArg). It
+// opens open first (App.Open). It is a client of dataDir's backend (ADR
+// 0038), which it starts when none runs (connectBackend) and stops as it
+// quits unless the user started it, or the quit is closing its window while
+// Phygital Mail keeps running in the background (mainCloseAction); when the backend
+// cannot start it says why in an error dialog, exiting 2 if another process
+// owns dataDir, and when the backend goes away it says so and exits.
+func gui(ctx context.Context, dataDir, open string) int {
+	// And slog, while its default is unset. An error report carries the
+	// backend's recent lines, redacted there; this process knows no secret to
+	// redact its own by, so it keeps none for one.
+	log.SetOutput(bestEffort{os.Stderr})
+	mygo.App.SetName("Phygital Mail")
+	if !packaged() { // the Microsoft Store updates the MSIX
+		mygo.Use(updater.Plugin) // checks GitHub releases daily; a no-op in dev builds
+	}
+	if singleInstance(dataDir) && !mygo.App.RequestSingleInstanceLock() {
+		return 0 // the first Phygital Mail shows its window
+	}
+	type connected struct {
+		c   *uiclient.Client
+		err error
+	}
+	backendc := make(chan connected, 1)
+	// mygo generate runs this only to write the TypeScript client: a backend
+	// it started would inherit MYGO_GENERATE and overwrite that client.
+	if os.Getenv("MYGO_GENERATE") == "" {
+		go func() { // while the native app launches: the two start-ups overlap
+			c, err := connectBackend(dataDir, backendWait)
+			backendc <- connected{c, err}
+		}()
+	}
+	bench := newBenchProbe(os.Getenv("PHYGITAL_MAIL_BENCH_LOG"))
+	bench.initApp(dataDir)
+	defer bench.close()
+	defer context.AfterFunc(ctx, mygo.App.Quit)() // SIGINT / SIGTERM quit as the menu does
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	code := 0
+	var client *uiclient.Client
+	var quitting atomic.Bool     // the backend's going is ours, not a crash
+	var leaveBackend atomic.Bool // the quit under way is closeExit's: the backend stays
+	var plat *platform
+	var a *app.App
+	var clicked []string  // notification clicks before the App exists, as the one that launched it
+	var launched []string // what second instances asked to open before the App existed
+	mygo.App.OnSecondInstance(func(args []string, _ string) {
+		if a == nil {
+			launched = append(launched, openArg(args))
+			return
+		}
+		a.Open(openArg(args))
+	})
+	mygo.App.OnNotificationClick(func(id string) { // before Run, to get that one
+		if a == nil {
+			clicked = append(clicked, id)
+			return
+		}
+		a.NotificationClicked(id) // it shows the window
+	})
+	// Compose pages reach only their own window's draft; bound before Run.
+	pages := webui.NewCompose()
+	// Embedded pages and their roles, by their *mygo.Page.
+	roles := webui.NewPages(func(ctx context.Context) any { return mygo.CallerPage(ctx) })
+	var windows *webui.Windows
+	emit := func(t webui.Target, ev webui.AssistantEvent) {
+		var err error
+		if t.Page != 0 {
+			if p, ok := roles.Key(t.Page); ok {
+				err = webui.AssistantStream.EmitPage(p.(*mygo.Page), ev)
+			}
+		} else if w := mygo.WindowByID(t.Window); w != nil {
+			err = webui.AssistantStream.Emit(w, ev)
+		}
+		if err != nil {
+			log.Printf("assistant event to %+v: %v", t, err)
+		}
+	}
+	openCompose := func(id int64) { windows.Open(id) } // set below, before any page runs
+	// Callbacks into the App run on its UI thread.
+	onApp := func(f func(*app.App)) {
+		if a != nil {
+			a.OnUI(func() { f(a) }) // dropped once the App closed
+		}
+	}
+	var frames composeFrames // the compose windows' native layers
+	mygo.Bind(webui.NewComposePage(pages, webui.PageDeps{
+		WinOf: func(ctx context.Context) (int, bool) {
+			if w := mygo.CallerWindow(ctx); w != nil {
+				return w.ID(), true
+			}
+			return 0, false
+		},
+		PickFiles: pickFiles,
+		PopupMenu: func(winID int, entries []webui.MenuEntry, x, y int) string {
+			f := frames.get(winID)
+			if f == nil {
+				return ""
+			}
+			ox, oy := f.Origin() // the page sits under the native title bar
+			return assistantPopupMenu(mygo.WindowByID(winID), entries, ox+x, oy+y)
+		},
+		Toast: func(winID int, kind, text string) {
+			if f := frames.get(winID); f != nil {
+				f.Toast(kind, text)
+			}
+		},
+		ToastBar: func(winID int, bar, field ui.Rect) {
+			if f := frames.get(winID); f != nil {
+				f.SetToastBar(bar, field)
+			}
+		},
+		TitleBar: func(winID int, title, status string) {
+			if f := frames.get(winID); f != nil {
+				f.SetTitleBar(title, status)
+			}
+			if w := mygo.WindowByID(winID); w != nil {
+				w.SetTitle(title) // the Dock's, the Window menu's and the taskbar's: a page in a view titles nothing
+			}
+		},
+		Emit:        emit,
+		OpenURL:     mygo.Shell.OpenExternal,
+		OpenCompose: openCompose,
+		OpenModels:  func() { onApp((*app.App).OpenModels) },
+		OpenMessage: func(id int64) { onApp(func(a *app.App) { a.OpenMessage(id) }) },
+	}))
+	// The Assistant page, embedded in the main window: its callbacks run on the
+	// App's UI thread; its events go to its page only.
+	var assistantView *mygo.WebView
+	var assistantOrigin func() (int, int) // where the Assistant page's view is in its window
+	toAssistant := func(what string, emit func(*mygo.Page) error) {
+		if assistantView == nil {
+			return
+		}
+		if err := emit(assistantView.Page()); err != nil {
+			log.Printf("%s to the Assistant page: %v", what, err)
+		}
+	}
+	assistant := webui.NewAssistant(roles, webui.AssistantPageDeps{
+		Emit: emit,
+		Open: func(m webui.AssistantOpenMsg) {
+			toAssistant("assistantOpen", func(p *mygo.Page) error { return webui.AssistantOpen.EmitPage(p, m) })
+		},
+		Ask: func(q string) {
+			toAssistant("assistantAsk", func(p *mygo.Page) error { return webui.AssistantAsk.EmitPage(p, q) })
+		},
+		State: func(st webui.AssistantPageState) {
+			toAssistant("assistantState", func(p *mygo.Page) error { return webui.AssistantState.EmitPage(p, st) })
+		},
+		OpenMessage:     func(id int64) { onApp(func(a *app.App) { a.OpenMessage(id) }) },
+		OpenModels:      func() { onApp((*app.App).OpenModels) },
+		Navigate:        func(dir int) { onApp(func(a *app.App) { a.Navigate(dir) }) },
+		Search:          func() { onApp((*app.App).Search) },
+		NewConversation: func() { onApp((*app.App).NewConversation) },
+		PopupMenu: func(entries []webui.MenuEntry, x, y int) string {
+			if assistantView == nil || assistantOrigin == nil {
+				return ""
+			}
+			ox, oy := assistantOrigin()
+			return assistantPopupMenu(assistantView.Window(), entries, ox+x, oy+y)
+		},
+		ConversationCreated: func(id, v int64) { onApp(func(a *app.App) { a.ConversationCreated(id, v) }) },
+		OnLink:              func(u string) { onApp(func(a *app.App) { a.OpenLink(u) }) },
+		OpenCompose:         func(id int64) { onApp(func(a *app.App) { a.OpenDraft(id) }) }, // a draft Assistant made may be in the outbox
+		EditRule: func(r core.Rule, conv, approval int64, ask string) {
+			onApp(func(a *app.App) { a.EditRule(r, conv, approval, ask) })
+		},
+		Toast:    func(kind, text string) { onApp(func(a *app.App) { a.AssistantToast(kind, text) }) },
+		ToastBar: func(bar, field ui.Rect) { onApp(func(a *app.App) { a.AssistantToastBar(bar, field) }) },
+	})
+	mygo.Bind(webui.NewAssistantPage(assistant))
+	// The reader pages, one per expanded message in the main window, each
+	// bound to its message (platform.NewBodyView). Their callbacks run on
+	// the App's UI thread (onBody), and only if the page is still open
+	// there as one bound to the message (when one is named): a callback
+	// queued before its page closed or rebound is dropped.
+	onBody := func(k any, message int64, f func(*app.App, ui.NativeWebView)) {
+		page, _ := k.(*mygo.Page)
+		onApp(func(a *app.App) {
+			if plat == nil {
+				return
+			}
+			v, m, ok := plat.bodyView(page)
+			if ok && (message == 0 || m == message) {
+				f(a, v)
+			}
+		})
+	}
+	reader := webui.NewReader(roles, webui.ReaderDeps{
+		Emit: func(k any, b webui.ReaderBody) {
+			if err := webui.ReaderReload.EmitPage(k.(*mygo.Page), b); err != nil {
+				log.Printf("a body to its reader page: %v", err)
+			}
+		},
+		OnHeight: func(k any, m int64, px int) {
+			onBody(k, m, func(a *app.App, v ui.NativeWebView) { a.BodyHeight(v, m, px) })
+		},
+		OnLink: func(k any, u string) { onBody(k, 0, func(a *app.App, v ui.NativeWebView) { a.BodyLink(v, u) }) },
+		OnNavigate: func(k any, dir int) {
+			onBody(k, 0, func(a *app.App, v ui.NativeWebView) { a.BodyNavigate(v, dir) })
+		},
+		OnSearch: func(k any) { onBody(k, 0, func(a *app.App, v ui.NativeWebView) { a.BodySearch(v) }) },
+		OnSave:   func(k any) { onBody(k, 0, func(a *app.App, v ui.NativeWebView) { a.BodySave(v) }) },
+		OnPrint:  func(k any) { onBody(k, 0, func(a *app.App, v ui.NativeWebView) { a.BodyPrint(v) }) },
+		OnBuilt: func(k any, b webui.ReaderBody) {
+			onBody(k, b.Message, func(a *app.App, v ui.NativeWebView) { a.BodyBuilt(v, b.Message, b.Cut, b.Remote) })
+		},
+		OnFailed: func(k any, m int64, err error) {
+			onBody(k, m, func(a *app.App, v ui.NativeWebView) { a.BodyFailed(v, m, err) })
+		},
+		OnImagesFailed: func(k any, m int64, n int) {
+			onBody(k, m, func(a *app.App, v ui.NativeWebView) { a.BodyImagesFailed(v, m, n) })
+		},
+	})
+	mygo.Bind(webui.NewReaderPage(reader))
+	// The image proxy: remote images of a body load from phygital-mail-img: URLs.
+	if err := mygo.Protocol.Handle(webui.ImageScheme, reader.ImageHandler()); err != nil {
+		log.Printf("image proxy: %v", err)
+	}
+	// The signature page, embedded in the account settings
+	// (platform.NewSignatureView).
+	sig := webui.NewSignature(roles, pickImage)
+	sig.OnHTML = func() { onApp((*app.App).SignatureHTML) }
+	sig.OnLink = func(current string, answer func(webui.SignatureLinkAnswer)) {
+		onApp(func(a *app.App) {
+			a.SignatureLink(current, func(url string, ok bool) { answer(webui.SignatureLinkAnswer{URL: url, OK: ok}) })
+		})
+	}
+	mygo.Bind(webui.NewSignaturePage(sig))
+	var cas cascade
+	composeView := func(f *app.ComposeFrame) func(*ui.Context) {
+		return func(c *ui.Context) {
+			if a != nil { // a compose window opens from the App, which is there by then
+				a.ComposeView(f)(c)
+			}
+		}
+	}
+	windows = webui.NewWindows(pages, func(int64) webui.Window { return newComposeWindow(windows, &cas, &frames, composeView) }, askUnsaved)
+	mygo.App.WhenReady(func() {
+		lang := "en"
+		if preferred := mygo.App.PreferredLanguages(); len(preferred) > 0 {
+			lang = preferred[0]
+		}
+		r := <-backendc
+		var err error
+		client, err = r.c, r.err
+		if err != nil {
+			log.Printf("starting the backend: %v", err)
+			i18n.SetLanguage(lang)
+			var msg string
+			msg, code = startupFailure(err)
+			mygo.Dialog.Error("Phygital Mail", msg)
+			mygo.App.Quit()
+			return
+		}
+		watchBackend(client, &quitting, func() {
+			mygo.RunOnMain(func() {
+				mygo.Dialog.Error("Phygital Mail", i18n.T("app.backend_lost"))
+				os.Exit(1) // nothing left to save to; the next start starts a backend again
+			})
+		})
+		pages.SetService(client)
+		assistant.SetService(client)
+		reader.SetService(client)
+		sig.SetService(client)
+		uiLang := "" // keep the database preference authoritative over MyGo's saved locale
+		st, err := client.GetSettings(ctx)
+		start := func() {
+			if err != nil {
+				log.Printf("reading settings: %v; the menus use the system language", err)
+				st.ShowTrayIcon = true // the default: an unreadable preference must not take the icon away
+			} else {
+				uiLang = st.UILanguage
+				// Before the window opens: its material and controls follow this, not the system's.
+				mygo.Theme.SetSource(mygo.ThemeSource(st.Theme))
+			}
+			setLanguage := func(tag string) {
+				if os.Getenv("MYGO_LOCALE") == "" {
+					mygo.App.SetLocale(uiLocale(tag, lang))
+				}
+			}
+			setLanguage(uiLang)
+			i18n.SetLanguage(mygo.App.Locale())
+
+			opts := windowOptions(runtime.GOOS)
+			bench.configureWindow(&opts)
+			quitAsked := false // a quit closes the compose windows: their going is not the window's close
+			var mc *mainClose  // set below, before any compose window opens
+			plat = &platform{
+				dataDir:   dataDir,
+				svc:       client,
+				windows:   windows,
+				assistant: assistant,
+				roles:     roles,
+				reader:    reader,
+				sig:       sig,
+			}
+			var win *mygo.Window
+			a = app.New(app.Deps{Svc: client, Platform: plat, Settings: st, Post: func(f func()) { win.Update(f) },
+				SystemLanguage: lang, SetLanguage: setLanguage, Quit: mygo.App.Quit, ExternalAlways: !client.RPC().Hello().UIStarted,
+				Vibrancy: opts.Vibrancy != mygo.VibrancyNone, Dev: mygo.IsDev()})
+			var composeMu sync.Mutex
+			reportCompose := func() error { // the backend's 直接发送 leaves these drafts alone
+				composeMu.Lock()
+				defer composeMu.Unlock()
+				rctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+				defer cancel()
+				err := client.SetComposeOpen(rctx, windows.OpenDrafts())
+				if err != nil {
+					log.Printf("reporting the compose windows: %v", err)
+				}
+				return err
+			}
+			// A report that failed is tried again until one lands (the window opens
+			// meanwhile: it cannot wait for a backend that does not answer).
+			var retrying atomic.Bool
+			reportOrRetry := func() {
+				if reportCompose() == nil || !retrying.CompareAndSwap(false, true) {
+					return
+				}
+				go func() {
+					defer retrying.Store(false)
+					for range 30 {
+						time.Sleep(time.Second)
+						if ctx.Err() != nil || reportCompose() == nil {
+							return
+						}
+					}
+				}()
+			}
+			// Before the editor exists, so no send slips in while it opens.
+			windows.OnOpening = reportOrRetry
+			windows.OnChange = func() { // no window is open yet
+				a.OnUI(a.ComposeWindowsChanged)
+				a.OnUI(func() {
+					if mc.closed && !quitAsked && windows.Count() == 0 {
+						mc.close() // decided again, now that none is open
+					}
+				})
+				go reportOrRetry()
+			}
+			opts.Content = bench.view(a)
+			win = mygo.NewWindow(opts)
+			plat.win = win
+			// The Assistant page is registered before it loads (loadAfterSetup):
+			// its first call finds its role.
+			if v, err := win.NewWebView(mygo.WebViewOptions{Transparent: true}); err != nil {
+				log.Printf("the Assistant page: %v", err) // the Ask page shows no content
+			} else if err := loadAfterSetup(func() {
+				lockPage(v.Page())
+				roles.Register(v.Page(), "assistant")
+			}, func() error { return v.Page().LoadURL(assistantURL(opts.Vibrancy != mygo.VibrancyNone)) }, func() {
+				roles.Unregister(v.Page())
+				v.Destroy()
+			}); err != nil {
+				log.Printf("the Assistant page: %v", err)
+			} else {
+				assistantView, assistantOrigin = v, a.AssistantOrigin
+				a.SetAssistantPage(v, assistant.SetConversation, assistant.SetCreated)
+				a.SetAssistantAsk(assistant.Handoff)
+			}
+			mc = &mainClose{
+				action: func(expired bool) closeAction {
+					return mainCloseAction(a.KeepInBackground(), expired, windows.Count(), runtime.GOOS, a.TrayIconShown())
+				},
+				do: func(act closeAction) {
+					switch act {
+					case closeExit:
+						win.Hide()
+						leaveBackend.Store(true)
+						mygo.App.Quit()
+					case closeHide:
+						win.Hide()
+					case closeMinimize:
+						win.Minimize()
+					case closeQuit:
+						mygo.App.Quit()
+					}
+				},
+				hidden: func() bool { return !win.IsVisible() || win.IsMinimized() },
+				busy:   a.Busy,
+				after: func(d time.Duration, f func()) func() bool {
+					return time.AfterFunc(d, func() { a.OnUI(f) }).Stop
+				},
+			}
+			win.OnFocus(func() {
+				mc.shown() // every way back (tray, Dock, notification, App.Open) shows and focuses it
+				if !quitAsked {
+					// A quit the user kept (a failed save asked) is over. The focus a
+					// quit's own question brings (BeforeClose shows the window) is not.
+					leaveBackend.Store(false)
+				}
+				quitAsked = false
+				a.SetForeground(true)
+			})
+			win.OnBlur(func() { a.SetForeground(false) })
+			mygo.App.OnActivate(func(visible bool) {
+				if !visible && bench == nil {
+					plat.ShowWindow()
+				}
+			})
+
+			compose := func(*mygo.MenuItem, *mygo.Window) { a.Compose() }
+			updateMenu := func() {
+				openSettings := func(*mygo.MenuItem, *mygo.Window) { plat.ShowWindow(); a.OpenSettings() }
+				if runtime.GOOS == "darwin" {
+					// The Mail menu stands in for File, which on macOS holds Close (⌘W).
+					mailMenu := []*mygo.MenuItem{{Label: i18n.T("mail.compose"), Accelerator: "CmdOrCtrl+N", Click: compose},
+						mygo.Separator(), {Role: mygo.RoleClose}}
+					appMenu := []*mygo.MenuItem{
+						{Role: mygo.RoleAbout},
+						mygo.Separator(),
+						{Label: i18n.T("shell.nav.settings") + "…", Accelerator: "CmdOrCtrl+,", Click: openSettings},
+						mygo.Separator(),
+						{Role: mygo.RoleServices},
+						mygo.Separator(),
+						{Role: mygo.RoleHide},
+						{Role: mygo.RoleHideOthers},
+						{Role: mygo.RoleUnhide},
+						mygo.Separator(),
+						{Role: mygo.RoleQuit},
+					}
+					if !packaged() { // the Store updates the MSIX
+						appMenu = slices.Insert(appMenu, 3, updater.MenuItem())
+					}
+					mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
+						{Label: "Phygital Mail", Submenu: appMenu}, // the first menu is the app's, named by the bundle
+						{Label: i18n.T("shell.nav.mail"), Submenu: mailMenu},
+						{Role: mygo.RoleEditMenu},
+						{Role: mygo.RoleWindowMenu},
+					}))
+				} else {
+					// Windows and Linux (invoked via Alt / F10): standard File / Edit / View / Phygital Mail menu.
+					fileMenu := []*mygo.MenuItem{
+						{Label: i18n.T("mail.compose"), Accelerator: "CmdOrCtrl+N", Click: compose},
+						{Label: i18n.T("shell.sync.all"), Click: func(*mygo.MenuItem, *mygo.Window) { a.SyncAll() }},
+						mygo.Separator(),
+						{Label: i18n.T("shell.nav.settings") + "…", Accelerator: "CmdOrCtrl+,", Click: openSettings},
+						mygo.Separator(),
+						{Role: mygo.RoleClose},
+						{Role: mygo.RoleQuit},
+					}
+					viewMenu := []*mygo.MenuItem{
+						{Label: i18n.T("shell.sidebar.collapse"), Click: func(*mygo.MenuItem, *mygo.Window) { plat.ShowWindow(); a.ToggleSidebar() }},
+						mygo.Separator(),
+						{Role: mygo.RoleToggleFullScreen},
+					}
+					aboutMenu := []*mygo.MenuItem{
+						{Label: i18n.T("settings.about"), Click: func(*mygo.MenuItem, *mygo.Window) { plat.ShowWindow(); a.OpenAbout() }},
+					}
+					if !packaged() {
+						aboutMenu = append([]*mygo.MenuItem{updater.MenuItem(), mygo.Separator()}, aboutMenu...)
+					}
+					mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{
+						{Role: mygo.RoleFileMenu, Submenu: fileMenu},
+						{Role: mygo.RoleEditMenu},
+						{Role: mygo.RoleViewMenu, Submenu: viewMenu},
+						{Label: "Phygital Mail", Submenu: aboutMenu},
+					}))
+				}
+				mygo.App.Dock.SetMenu(mygo.NewMenu([]*mygo.MenuItem{ // no-op off macOS
+					{Label: i18n.T("tray.sync_all"), Click: func(*mygo.MenuItem, *mygo.Window) { a.SyncAll() }},
+					{Label: i18n.T("mail.compose"), Click: compose},
+				}))
+			}
+			updateMenu() // the tray is the backend's
+			mygo.App.OnLocaleChanged(func(locale string) {
+				i18n.SetLanguage(locale)
+				updateMenu()
+			})
+
+			// Closing the window while the App keeps running in the background
+			// hides it; hidden for hiddenExitAfter, the interface exits, the
+			// backend staying, once no compose window is open; otherwise closing
+			// quits (mainCloseAction, mainClose). Every quit goes through
+			// quitHook: first the compose windows close, each flushing its page,
+			// then nq waits for the main window's writes (a failed or slow one
+			// asks first) and quits again. Hiding needs no save.
+			closeApp := func() { // the App drops events from here on: the backend starts another interface for its requests
+				rctx, cancel := context.WithTimeout(ctx, time.Second)
+				defer cancel()
+				_ = client.SetUIReady(rctx, false)
+				a.Close()
+			}
+			nq := &nativeQuit{beforeClose: a.BeforeClose, close: closeApp, quit: func() { go quitAgain() }} // mygo's calls are goroutine-safe
+			win.OnClose(func(e *mygo.CloseEvent) {
+				if nq.flushed {
+					return // the quit's last step closes it
+				}
+				e.PreventDefault()
+				mc.close()
+			})
+			hook := quitHook(windows, nq.onQuit, nq.reset, func() { a.OnUI(func() { quitAsked = false; a.QuitCancelled() }) })
+			mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) { quitAsked = true; hook(e) })
+			a.Start(ctx)
+			a.SetForeground(win.IsFocused())
+			bench.bindWindow(win, a)
+			if open != app.OpenWindow { // the window shows already
+				a.Open(open)
+			}
+			for _, id := range clicked { // the App takes them once it has loaded; the last one wins
+				a.NotificationClicked(id)
+			}
+			clicked = nil
+			for _, what := range launched {
+				a.Open(what)
+			}
+			launched = nil
+			go func() { // the backend's tray and notification clicks may come here now
+				rctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+				defer cancel()
+				if err := client.SetUIReady(rctx, true); err != nil {
+					log.Printf("telling the backend the interface is ready: %v", err)
+				}
+			}()
+		}
+		if backendOnlyAtLogin(wasOpenedAtLogin(), st, err) {
+			// The backend stays under 一直继续 (StopUIBackend refuses), with its
+			// tray; unless the user opened Phygital Mail while this one started. Their
+			// launch is queued on the main thread: decided behind it.
+			go mygo.RunOnMain(func() {
+				if len(launched) == 0 {
+					mygo.App.Quit()
+					return
+				}
+				start()
+			})
+			return
+		}
+		start()
+	})
+	// After BeforeClose saved the App's writes; before a relaunch starts the
+	// next Phygital Mail, whose backend needs dataDir's lock.
+	mygo.App.OnQuit(func() {
+		if client != nil {
+			quitting.Store(true)
+			if leaveBackend.Load() {
+				client.Close()
+			} else {
+				stopBackend(client)
+			}
+		}
+	})
+	if err := mygo.App.Run(); err != nil {
+		log.Fatal(err)
+	}
+	return code
+}
+
+// backendOnlyAtLogin reports whether an interface the system started at
+// login is there only for the backend (一直继续, not 开机时自动启动), or for
+// a login item nothing wants any more: it quits before its window opens.
+// Settings it could not read keep the window.
+func backendOnlyAtLogin(atLogin bool, st core.Settings, err error) bool {
+	return atLogin && err == nil && !st.LaunchAtLogin
+}
+
+// quitApp quits again once the compose windows closed; tests swap it.
+var quitApp = quitAgain
+
+// relaunching is whether the quit under way came from mygo.App.Relaunch, as
+// the updater's "Relaunch Now" does; quitHook records it.
+var relaunching atomic.Bool
+
+// quitAgain repeats the quit quitHook prevented: mygo forgets a prevented
+// Relaunch, so a plain Quit would leave an updated Phygital Mail closed.
+func quitAgain() {
+	if relaunching.Load() {
+		mygo.App.Relaunch()
+	} else {
+		mygo.App.Quit()
+	}
+}
+
+// calledByRelaunch reports whether mygo.App.Relaunch is on the stack.
+// shortcut: mygo tells quit listeners nothing of a relaunch, so this matches its
+// function name; use its flag once QuitEvent has one.
+func calledByRelaunch() bool {
+	pc := make([]uintptr, 64)
+	frames := runtime.CallersFrames(pc[:runtime.Callers(2, pc)])
+	for {
+		f, more := frames.Next()
+		if strings.HasPrefix(f.Function, "github.com/egoist/mygo.(*Application).Relaunch") {
+			return true
+		}
+		if !more {
+			return false
+		}
+	}
+}
+
+// quitHook is the one OnBeforeQuit listener: mygo runs every listener even
+// after one prevented the quit. With compose windows open it prevents the
+// quit, calls reset (the native flush must run after them, again if it ran)
+// and closes them, each flushing its page; once all have gone it quits
+// again, or calls kept when the user kept one. With none it runs native.
+func quitHook(windows interface {
+	Count() int
+	CloseAll(func(bool))
+}, native func(e *mygo.QuitEvent), reset, kept func()) func(*mygo.QuitEvent) {
+	return func(e *mygo.QuitEvent) {
+		relaunching.Store(calledByRelaunch()) // each quit, ours repeated too, says again
+		if windows.Count() == 0 {
+			native(e)
+			return
+		}
+		e.PreventDefault()
+		reset()
+		windows.CloseAll(func(ok bool) {
+			if ok {
+				quitApp()
+			} else if kept != nil {
+				kept()
+			}
+		})
+	}
+}
+
+// nativeQuit is the main window's part of a quit: it waits for the main
+// window's writes (beforeClose), then quits again; that pass closes the App.
+// flushed holds for the current quit attempt only: reset forgets it and
+// starts a new attempt (gen), so a flush still running from an earlier
+// attempt neither marks this one flushed nor quits. Used on the UI thread only.
+type nativeQuit struct {
+	beforeClose func(proceed func()) // App.BeforeClose
+	close       func()               // App.Close
+	quit        func()
+	flushed     bool
+	gen         int
+}
+
+// onQuit prevents a quit not flushed yet and flushes; a flushed one closes
+// the App and goes on.
+func (n *nativeQuit) onQuit(e *mygo.QuitEvent) {
+	if n.flushed {
+		n.close()
+		return
+	}
+	e.PreventDefault()
+	gen := n.gen
+	n.beforeClose(func() {
+		if gen != n.gen {
+			return // reset since: a later quit owns the outcome
+		}
+		n.flushed = true
+		n.quit()
+	})
+}
+
+// reset makes the next quit flush again and voids flushes still running.
+func (n *nativeQuit) reset() { n.flushed = false; n.gen++ }
+
+// openFailure is what the GUI tells the user when core.New fails: a class
+// of reason, never err's text.
+func openFailure(err error) string {
+	reason := "app.open_failed.other"
+	if errors.Is(err, fs.ErrPermission) {
+		reason = "app.open_failed.permission"
+	}
+	return i18n.Tf("app.open_failed", i18n.T(reason))
+}
+
+// lockFailure is what the GUI tells the user when it cannot own the data
+// directory, and its exit code. The message never carries err's text.
+func lockFailure(err error) (msg string, code int) {
+	if errors.Is(err, ownerlock.ErrAnotherOwner) {
+		return i18n.T("app.another_owner"), 2
+	}
+	return i18n.T("app.lock_failed"), 1
+}
+
+// assistantURL is the Assistant page; over the window's material, ?material tells it to
+// tint it as the native root does rather than show it bare around its cards.
+func assistantURL(material bool) string {
+	if material {
+		return "/assistant.html?material"
+	}
+	return "/assistant.html"
+}
