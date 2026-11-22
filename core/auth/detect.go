@@ -72,6 +72,13 @@ func Detect(ctx context.Context, r Resolver, email string) (Provider, Source, er
 		if p, ok := ByID(id); ok {
 			return p, SourceMX, nil
 		}
+		if inDomain(host, namecheapMX) {
+			other.Entries = namecheapServers()
+			return other, SourceMX, nil
+		}
+	} else if domain == "privateemail.com" {
+		other.Entries = namecheapServers()
+		return other, SourceDomain, nil
 	}
 	if p, ok := mailservers.ByDomain(domain); ok {
 		if o, ok := withServers(other, p, a.Address); ok {
@@ -97,6 +104,17 @@ func Detect(ctx context.Context, r Resolver, email string) (Provider, Source, er
 	}
 	other.Entries = IMAPSMTP(tls("imap."+domain), smtps("smtp."+domain), "password")
 	return other, SourceGuess, nil
+}
+
+// Namecheap Private Email: one host reads and sends mail for every domain it
+// serves, as Namecheap's own help pages give it (IMAP 993 and SMTP 465, both
+// TLS; the user name is the whole address). A custom domain there has
+// mx1.privateemail.com and mx2.privateemail.com as its mail exchangers; the
+// guess imap.<domain> would not exist for it.
+const namecheapMX = "privateemail.com."
+
+func namecheapServers() []Entry {
+	return IMAPSMTP(tls("mail.privateemail.com"), smtps("mail.privateemail.com"), "password")
 }
 
 func lookupSRV(ctx context.Context, r Resolver, service, domain string) (Server, bool) {

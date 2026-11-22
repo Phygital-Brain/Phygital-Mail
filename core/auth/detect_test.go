@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -242,5 +243,29 @@ func TestDetectFastmailEntries(t *testing.T) {
 	}
 	if e := p.Entry("pop3"); e != (auth.Entry{}) {
 		t.Errorf("Entry(pop3) = %+v, want none", e)
+	}
+}
+
+// Namecheap Private Email: its own addresses and a custom domain whose mail
+// exchangers are Namecheap's both get Namecheap's one host; a domain with
+// another exchanger does not.
+func TestDetectNamecheapPrivateEmail(t *testing.T) {
+	r := fakeResolver{mx: map[string][]*net.MX{
+		"studio.example": {{Host: "mx2.privateemail.com.", Pref: 10}, {Host: "mx1.privateemail.com.", Pref: 10}},
+		"other.example":  {{Host: "mx.notprivateemail.com.", Pref: 10}},
+	}}
+	want := auth.IMAPSMTP(auth.Server{"mail.privateemail.com", 993, conn.TLS}, auth.Server{"mail.privateemail.com", 465, conn.TLS}, "password")
+
+	p, src, err := auth.Detect(context.Background(), r, "me@studio.example")
+	if err != nil || src != auth.SourceMX || !reflect.DeepEqual(p.Entries, want) {
+		t.Fatalf("custom domain: %+v, %q, %v", p.Entries, src, err)
+	}
+	p, src, err = auth.Detect(context.Background(), r, "me@privateemail.com")
+	if err != nil || src != auth.SourceDomain || !reflect.DeepEqual(p.Entries, want) {
+		t.Fatalf("privateemail.com: %+v, %q, %v", p.Entries, src, err)
+	}
+	p, _, err = auth.Detect(context.Background(), r, "me@other.example")
+	if err != nil || reflect.DeepEqual(p.Entries, want) {
+		t.Fatalf("a look-alike exchanger got Namecheap's servers: %+v, %v", p.Entries, err)
 	}
 }
