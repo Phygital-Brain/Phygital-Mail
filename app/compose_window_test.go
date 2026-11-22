@@ -127,8 +127,7 @@ func TestDeleteDraftNotifiesPlatform(t *testing.T) {
 	if _, err := h.env.Svc.SaveDraft(context.Background(), d); err != nil {
 		t.Fatal(err)
 	}
-	h.waitMail("the drafts folder", func() bool { return h.tt.HasText("草稿") })
-	h.click("草稿")
+	h.folder("草稿")
 	h.see("Draft bye")
 	if err := h.tt.RightClick("Draft bye"); err != nil {
 		t.Fatal(err)

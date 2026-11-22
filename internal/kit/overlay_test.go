@@ -31,7 +31,7 @@ func TestPopoverRadiusAndPadding(t *testing.T) {
 		t.Errorf("body is %v, %v in from the popover's corner, want 16", dx, dy)
 	}
 	img := tt.Image()
-	if p := img.RGBAAt(int(left)+3, int(top)+3); p.R > 14 {
+	if p := img.RGBAAt(int(left)+3, int(top)+3); diff(p.R, theme.Light().Foreground.R) > 3 {
 		t.Errorf("pixel 3 in from the corner %v, want the backdrop: the radius is not 16", p)
 	}
 	if p := img.RGBAAt(int(left)+20, int(top)+20); p.R < 40 {

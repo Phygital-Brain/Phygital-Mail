@@ -1453,6 +1453,25 @@ func TestReaderToolbarAt16(t *testing.T) {
 	}
 }
 
+// readerMenuItems opens the open mail's 更多操作 menu in the top bar (the
+// move to Inbox or Junk, star, save, print) and returns its items.
+func (h *harness) readerMenuItems() []string {
+	h.t.Helper()
+	h.click(i18n.T("reader.more"))
+	return h.tt.Menu()
+}
+
+// readerMenu chooses item in the open mail's 更多操作 menu.
+func (h *harness) readerMenu(item string) {
+	h.t.Helper()
+	h.readerMenuItems()
+	if err := h.tt.ChooseMenuItem(item); err != nil {
+		h.t.Fatalf("%v; menu %q", err, h.tt.Menu())
+	}
+	h.drain()
+	h.tt.Frame()
+}
+
 func TestReaderJunk(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	if err := h.env.IMAP(accs[0].ID).User.Create("Junk", nil); err != nil {
@@ -1464,7 +1483,7 @@ func TestReaderJunk(t *testing.T) {
 	})
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("移到垃圾邮件")
+	h.readerMenu("移到垃圾邮件")
 	h.until("in junk", func() bool { return h.countIn(h.folderOf(accs[0], "junk")) == 1 })
 	if r := h.app.route; r.ThreadID != 0 || r.MessageID != 0 {
 		t.Fatalf("the reader still shows %+v", r)
@@ -1478,7 +1497,7 @@ func TestReaderJunkWithoutFolder(t *testing.T) {
 	h.waitMail("the folders", func() bool { return len(h.app.mail.folders[accs[0].ID]) > 0 })
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("移到垃圾邮件")
+	h.readerMenu("移到垃圾邮件")
 	h.see("alice@example.com 没有垃圾邮件文件夹，已跳过")
 	if h.countIn(h.folderOf(accs[0], "inbox")) != 1 {
 		t.Fatal("the message moved")
@@ -1494,13 +1513,15 @@ func TestJunkActionNotInJunk(t *testing.T) {
 	}
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "x"))
 	h.openThread(m.ThreadID)
-	h.see("移到垃圾邮件")
+	if !slices.Contains(h.readerMenuItems(), "移到垃圾邮件") {
+		t.Fatalf("no 移到垃圾邮件 in %q", h.tt.Menu())
+	}
 	f := h.folderOf(acc, "junk")
 	h.post(func() { h.app.navigate(Route{Page: PageMail, View: core.View{FolderID: f.ID}}) })
 	h.until("the junk folder", func() bool { return h.app.mail.view.FolderID == f.ID && !h.app.mail.list.loading })
 	h.openThread(m.ThreadID)
 	h.see("回复")
-	if h.tt.HasText("移到垃圾邮件") {
+	if slices.Contains(h.readerMenuItems(), "移到垃圾邮件") {
 		t.Fatal("移到垃圾邮件 inside Junk")
 	}
 }
@@ -1517,7 +1538,7 @@ func TestReaderMoveToInbox(t *testing.T) {
 	h.until("the archive folder", func() bool { return h.app.mail.view.FolderID == f.ID && !h.app.mail.list.loading })
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click(i18n.T("mail.action.inbox"))
+	h.readerMenu(i18n.T("mail.action.inbox"))
 	h.until("in inbox", func() bool { return h.countIn(h.folderOf(acc, "inbox")) == 1 })
 	if r := h.app.route; r.ThreadID != 0 || r.MessageID != 0 {
 		t.Fatalf("the reader still shows %+v", r)
@@ -2217,7 +2238,6 @@ func TestReaderCardDAVAvatarAndBareFrom(t *testing.T) {
 		h.app.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}, ThreadID: mFraud.ThreadID, MessageID: mFraud.ID})
 	})
 	h.seeBody(mFraud.ID)
-	h.see(i18n.T("reader.security.fraud_badge"))
 	h.until("fraud hides CardDAV avatar", func() bool {
 		b := r.bodies[mFraud.ID]
 		return b != nil && b.avatarDone && b.avatar == nil

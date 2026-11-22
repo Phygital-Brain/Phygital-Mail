@@ -25,7 +25,7 @@ func TestThreadProgramReplyOpens(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.click("Question")
-	h.see("can you come on Friday?")
+	h.see("全部回复") // open, in the list's place
 	h.waitMail("the thread read again", func() bool { return true })
 	if h.tt.HasText("查看") {
 		t.Fatal("the user's own draft is named as a program's")
@@ -63,8 +63,7 @@ func programDraftsHarness(t *testing.T, html string) (*harness, core.Draft) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.waitMail("the drafts folder", func() bool { return h.tt.HasText("草稿") })
-	h.click("草稿")
+	h.folder("草稿")
 	h.see("Friday")
 	h.click("Friday")
 	return h, d

@@ -3,11 +3,9 @@ package app
 import (
 	"context"
 	"slices"
-	"strconv"
 
 	"github.com/Phygital-Brain/phygital-mail/core"
 	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
-	"github.com/Phygital-Brain/phygital-mail/internal/icons"
 	"github.com/Phygital-Brain/phygital-mail/internal/kit"
 	"github.com/Phygital-Brain/phygital-mail/internal/theme"
 	"github.com/egoist/mygo/ui"
@@ -127,47 +125,10 @@ func labelSubmenu(m *ui.Menu, t theme.Tokens, labels []core.Label, state func(id
 	m.Submenu(i18n.T("mail.menu.labels"), func(sm *ui.Menu) { labelItems(sm, t, labels, state, toggle) }).Icon(menuIcon("tag"))
 }
 
-// labelNav is the sidebar's foldable label group: the labels on some mail.
-// It returns the header, none while no label is on mail (sectionShown).
-func (p *mailPage) labelNav(c *ui.Context) ui.Element {
-	a := p.a
-	t := theme.Of(c)
-	if !p.sectionShown("labels") {
-		return ui.Element{}
-	}
-	head := kit.SidebarItem(c, kit.SidebarItemOpts{Muted: true, Open: &p.labelsOpen,
-		Title: func() { ui.Text(c, i18n.T("mail.labels")).SingleLine().Shrink(1) },
-		Group: func() {
-			for _, l := range a.labels {
-				if l.Count == 0 {
-					continue
-				}
-				v := core.View{LabelID: l.ID}
-				on := p.viewShown(v)
-				item := kit.SidebarItem(c, kit.SidebarItemOpts{Selected: on, Covered: p.viewEdit != nil, OnClick: func() { a.navigate(Route{Page: PageMail, View: v}) }})
-				item.Children(func() {
-					ui.Icon(c, icons.Get("label-"+l.Icon)).Size(theme.Icon, theme.Icon).TextColor(t.Label(l.Color).Text)
-					ui.Text(c, l.Name).SingleLine().Grow(1).Shrink(1)
-					if l.Unread > 0 {
-						kit.Text(c, strconv.Itoa(l.Unread), t.Text.Xs).TextColor(t.Muted)
-					}
-				})
-				item.ContextMenu(func(m *ui.Menu) {
-					if m.Item(i18n.T("mail.mark_all_read")).Disabled(l.Unread == 0).Chosen() {
-						p.markViewAsRead(core.View{LabelID: l.ID})
-					}
-				})
-			}
-		}})
-	return head
-}
-
-// labelsMenu is the labels header's own menu item: make a label, in Settings › Labels.
-func (p *mailPage) labelsMenu(m *ui.Menu) {
-	if m.Item(i18n.T("settings.labels.new")).Icon(menuIcon("plus")).Chosen() {
-		p.a.navigate(Route{Page: PageSettings, Settings: "labels"})
-		p.a.pages[PageSettings].(*settingsPage).labels.open(core.Label{Color: "gray", Icon: "folder-3"})
-	}
+// labelsMenuNew opens Settings › Labels with a new label's dialog.
+func (p *mailPage) labelsMenuNew() {
+	p.a.navigate(Route{Page: PageSettings, Settings: "labels"})
+	p.a.pages[PageSettings].(*settingsPage).labels.open(core.Label{Color: "gray", Icon: "folder-3"})
 }
 
 // goneLabel reports a route to the view of a label that no longer exists.

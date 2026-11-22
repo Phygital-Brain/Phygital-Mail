@@ -13,6 +13,7 @@ import (
 
 // confirmEmptyFolder opens the confirmation dialog to permanently empty a trash or spam folder.
 func (p *mailPage) confirmEmptyFolder(folderID int64, role string, accID int64) {
+	p.menuOpen = false // the folder menu the choice came from goes, with the rows that offered it
 	p.emptyFolderAsk = true
 	p.emptyFolderID = folderID
 	p.emptyFolderRole = role
@@ -76,6 +77,7 @@ func (p *mailPage) doEmptyFolder(folderID int64, role string, accID int64) {
 // markViewAsRead marks all unread messages in view v as read.
 func (p *mailPage) markViewAsRead(v core.View) {
 	a := p.a
+	p.menuOpen = false // the folder menu that offered it would offer it again
 	var n int
 	a.do(func(ctx context.Context) (err error) {
 		if id, ok := savedViewOf(v); ok {

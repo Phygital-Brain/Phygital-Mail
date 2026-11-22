@@ -104,10 +104,12 @@ func TestSidebarLabels(t *testing.T) {
 	h.waitMail("the label group", func() bool {
 		return slices.ContainsFunc(h.app.labels, func(l core.Label) bool { return l.Slug == "otp" && l.Count > 0 })
 	})
+	h.openMenu()
+	h.waitMail("the label in the menu", func() bool { return h.tt.HasText("验证码") })
 	if h.tt.HasText("订单与物流") {
-		t.Error("a label with no mail shows in the sidebar")
+		t.Error("a label with no mail shows in the menu")
 	}
-	h.click("验证码")
+	h.clickMenu("验证码")
 	h.until("the label view", func() bool { return h.app.route.View == core.View{LabelID: h.labelID("otp")} })
 	if title, _ := h.app.mail.Title(); title != "验证码" {
 		t.Errorf("title %q, want 验证码", title)

@@ -1285,9 +1285,9 @@ func (r *reader) readerHeader(c *ui.Context, p, curH float32) ui.Element {
 	}
 	colW := min(max(0, barW-2*th.Space(7)), r.p.a.readerMaxWidth())
 	availW := max(0, colW-2*th.Space(3))
-	titleFont := ui.Font{Family: th.Font, Size: t.Text.Xl, Weight: 600, LineHeight: theme.LineUI}
-	if r.subjText != subject || r.subjSize != t.Text.Xl || (barW > 0 && math.Abs(float64(barW-r.subjBarW)) > 1) {
-		r.subjText, r.subjSize, r.subjBarW = subject, t.Text.Xl, barW
+	titleFont := ui.Font{Family: th.Font, Size: theme.ReaderTitle, Weight: 600, LineHeight: theme.ReaderTitleLine}
+	if r.subjText != subject || r.subjSize != theme.ReaderTitle || (barW > 0 && math.Abs(float64(barW-r.subjBarW)) > 1) {
+		r.subjText, r.subjSize, r.subjBarW = subject, theme.ReaderTitle, barW
 		r.subjW, _ = ui.ShapeText(subject, titleFont, 0).Size()
 		r.subjLine1, r.subjRest, r.subjLine1W = "", "", 0
 		if availW > 0 {
@@ -1303,10 +1303,10 @@ func (r *reader) readerHeader(c *ui.Context, p, curH float32) ui.Element {
 		}
 	}
 	multi := r.subjLine1 != "" && r.subjRest != ""
-	minScale := t.Text.Sm / t.Text.Xl // 14 / 20 = 0.7
+	minScale := t.Text.Sm / theme.ReaderTitle // 14 / 28 = 0.5
 	s := 1 + (minScale-1)*p
 	dy := (padTopSlim - padTopFull) * p
-	lineH := t.Text.Xl * theme.LineUI
+	lineH := float32(theme.ReaderTitle * theme.ReaderTitleLine)
 	tagFade := max(0, 1-p/0.5)
 	tagAlpha := tagFade * tagFade
 	showTags := r.hasTags() && tagAlpha > 0
@@ -1339,11 +1339,11 @@ func (r *reader) readerHeader(c *ui.Context, p, curH float32) ui.Element {
 					// 20→14 px just like single-line titles; lines 2+ fade out cleanly below
 					// while the inline continuation joins right at the end of line 1 as space opens.
 					ui.Column(c).FillWidth().Children(func() {
-						kit.Text(c, r.subjLine1, t.Text.Xl).FontWeight(600).SingleLine().Selectable().
+						kit.Text(c, r.subjLine1, theme.ReaderTitle).FontWeight(600).SingleLine().Selectable().
 							TransformOrigin(0, 0).Transform(ui.Scaling(s, s).Then(ui.Translation(0, dy)))
 						restFade := max(0, 1-p/0.45)
 						if restAlpha := restFade * restFade; restAlpha > 0 {
-							kit.Text(c, r.subjRest, t.Text.Xl).FontWeight(600).FillWidth().
+							kit.Text(c, r.subjRest, theme.ReaderTitle).FontWeight(600).FillWidth().
 								Opacity(restAlpha).Translate(0, dy*0.45).IgnoreInput(true)
 						}
 					})
@@ -1353,7 +1353,7 @@ func (r *reader) readerHeader(c *ui.Context, p, curH float32) ui.Element {
 							u := min(1, (p-0.35)/0.45)
 							tailAlpha := u * u * (3 - 2*u)
 							// Same 20 px weight 600 scaled by s: identical weight, size & baseline as line 1.
-							kit.Text(c, r.subjRest, t.Text.Xl).FontWeight(600).SingleLine().
+							kit.Text(c, r.subjRest, theme.ReaderTitle).FontWeight(600).SingleLine().
 								Absolute().Left(tailX).Top(0).Width(tailAvail/s).
 								Opacity(tailAlpha).
 								TransformOrigin(0, 0).Transform(ui.Scaling(s, s).Then(ui.Translation(0, dy))).
@@ -1368,7 +1368,7 @@ func (r *reader) readerHeader(c *ui.Context, p, curH float32) ui.Element {
 				} else {
 					// Expanded view (p==0) or single-line subject: never SingleLine() at p==0 so
 					// long titles wrap naturally; single-line titles GPU-scale smoothly for p>0.
-					tx := kit.Text(c, subject, t.Text.Xl).FontWeight(600).Shrink(1).Selectable()
+					tx := kit.Text(c, subject, theme.ReaderTitle).FontWeight(600).Shrink(1).Selectable()
 					if !showTags {
 						// shortcut: MyGo measures large semibold text too narrow in a row, so it wraps early; with nothing following it, take the row.
 						tx.Grow(1)
@@ -1479,60 +1479,6 @@ func (p *mailPage) openReader() (*reader, bool) {
 		return nil, false
 	}
 	return r, true
-}
-
-// titleActions are the mail page's actions at the title bar's right end: the
-// reply group and the archive group as icon buttons, and a menu of the rarer
-// save and print. Neither group shows while no message is open.
-func (p *mailPage) titleActions(c *ui.Context) {
-	r, ok := p.openReader()
-	if !ok {
-		return
-	}
-	t, th := theme.Of(c), c.Theme()
-	// While a switch builds, the pane keeps the thread before it and ignores input; so do its actions.
-	ui.Row(c).Shrink(0).AlignItems(ui.Center).IgnoreInput(p.reader.prev != nil).Children(func() {
-		kit.ButtonGroup(c,
-			kit.GroupItem{Icon: "reply", Tip: i18n.T("reader.reply"), OnClick: func() { r.draft("reply") }},
-			kit.GroupItem{Icon: "reply-all", Tip: i18n.T("reader.reply_all"), OnClick: func() { r.draft("reply_all") }},
-			kit.GroupItem{Icon: "forward", Tip: i18n.T("reader.forward"), OnClick: func() { r.draft("forward") }},
-		)
-		starIcon, starTip := "star", i18n.T("mail.action.star")
-		if r.starred() {
-			starIcon, starTip = "star-fill", i18n.T("mail.action.unstar")
-		}
-		// item is act's button, greyed out with the reason as its tip when the server cannot.
-		item := func(icon, tip, act string) kit.GroupItem {
-			if why := r.p.cannot(r.items(), act); why != "" {
-				return kit.GroupItem{Icon: icon, Tip: why, Disabled: true}
-			}
-			return kit.GroupItem{Icon: icon, Tip: tip, OnClick: func() { r.act(act) }}
-		}
-		file := []kit.GroupItem{item(starIcon, starTip, "toggle_star")}
-		role := r.p.currentFolderRole()
-		if role != "inbox" {
-			file = append(file, item("inbox", i18n.T("mail.action.inbox"), "inbox"))
-		}
-		if role != "archive" {
-			file = append(file, item("archive", i18n.T("mail.action.archive"), "archive"))
-		}
-		if role != "junk" {
-			file = append(file, item("spam", i18n.T("mail.action.junk"), "junk"))
-		}
-		file = append(file, item("trash-2", i18n.T("mail.action.delete"), "delete"))
-		kit.GroupDivider(c).Margin(0, th.Space(1.5))
-		ui.Row(c).Gap(th.Space(0.5)).AlignItems(ui.Center).Children(func() {
-			kit.ButtonGroup(c, file...)
-			kit.IconButton(c, "ellipsis", i18n.T("reader.more"), kit.ButtonOpts{Variant: kit.Ghost}).TextColor(t.Foreground).Menu(func(m *ui.Menu) {
-				if m.Item(i18n.T("reader.save")).Icon(menuIcon("save")).Chosen() {
-					r.saveMail()
-				}
-				if m.Item(i18n.T("reader.print")).Icon(menuIcon("printer")).Chosen() {
-					r.printMail()
-				}
-			})
-		})
-	})
 }
 
 // headerRow is the label row under the subject with the AI buttons at its

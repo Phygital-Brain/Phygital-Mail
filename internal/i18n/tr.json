@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Genişlet",
   "settings_rules_match_all": "Tüm koşulları eşleştir",
   "settings_rules_match_any": "Herhangi bir koşulu eşleştir",
-  "settings_rules_edit": "Düzenle"
+  "settings_rules_edit": "Düzenle",
+  "mail_menu_folders": "Klasörler",
+  "mail_all_read": "hepsi okundu",
+  "mail_inbox_zero": "Gelen kutusu boş",
+  "mail_inbox_zero_desc": "Yeni bir şey yok. Sessizliğin tadını çıkarın."
 }

@@ -4163,5 +4163,9 @@
   "reader_thread_expand_action": "Expand",
   "settings_rules_match_all": "Match all conditions",
   "settings_rules_match_any": "Match any condition",
-  "settings_rules_edit": "Edit"
+  "settings_rules_edit": "Edit",
+  "mail_menu_folders": "Folders",
+  "mail_all_read": "all read",
+  "mail_inbox_zero": "Inbox zero",
+  "mail_inbox_zero_desc": "Nothing new. Enjoy the quiet."
 }

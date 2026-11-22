@@ -115,6 +115,8 @@ type mailPage struct {
 	accLabelsOpen            map[int64]*bool         // account labels unfolded in the sidebar, by account
 	folderOpen               map[folderKey]*bool     // user folders unfolded in the sidebar
 	labelsOpen, accountsOpen bool                    // the sidebar's groups unfolded
+	menuOpen                 bool                    // the folder and account menu under the title
+	menuAcc                  int64                   // the account whose folders it lists, once picked
 
 	searchOpen, searched bool
 	query                string
@@ -480,9 +482,8 @@ func (p *mailPage) open(rows []mailItem, i int) {
 	p.reader.sync(false)
 }
 
-// advance moves the reader off gone, rows leaving the view, when it shows one
-// of them: to the row after them, else the one before, and it closes with no
-// row left, or when what it shows is not in the list.
+// advance closes the open mail, back to the list, when it is one of gone, rows
+// leaving the view.
 func (p *mailPage) advance(gone []mailItem) {
 	rt := &p.a.route
 	open := mailItem{ID: rt.ThreadID, Thread: true}.key()
@@ -492,37 +493,15 @@ func (p *mailPage) advance(gone []mailItem) {
 	if rt.ThreadID == 0 || !slices.ContainsFunc(gone, func(g mailItem) bool { return g.key() == open }) {
 		return
 	}
+	// The mail is in the list's place: with it gone, back to the list, which
+	// has moved on (the rows leaving stay out of it until the next reload).
 	if p.leaving == nil {
 		p.leaving = map[string]bool{}
 	}
 	for _, g := range gone {
 		p.leaving[g.key()] = true
 	}
-	leaving := func(it mailItem) bool { return p.leaving[it.key()] }
-	rows := p.shown()
-	at := slices.IndexFunc(rows, func(it mailItem) bool { return it.key() == open })
-	next := -1
-	for i := at + 1; at >= 0 && i < len(rows) && next < 0; i++ {
-		if !leaving(rows[i]) {
-			next = i
-		}
-	}
-	for i := at - 1; i >= 0 && next < 0; i-- {
-		if !leaving(rows[i]) {
-			next = i
-		}
-	}
-	if next < 0 {
-		rt.ThreadID, rt.MessageID = 0, 0
-		p.reader.sync(false)
-		return
-	}
-	// Chosen as a click chooses it: the list keeps cur on a row its selection holds.
-	l := p.ls()
-	l.sel.Clear()
-	l.sel.Add(rows[next].key())
-	l.cur = slices.IndexFunc(p.entries(rows), func(e listEntry) bool { return e.head == "" && e.group == "" && e.row == next })
-	p.open(rows, next)
+	p.closeReader()
 }
 
 // chosen are the rows chosen, or the one open when none is.
@@ -720,52 +699,12 @@ func listTime(now, t time.Time) string {
 	return i18n.FormatDate(t, now)
 }
 
-// Content is the list column and the reader beside it, each a panel, the
-// gap between them a grip that sets the list's width.
-func (p *mailPage) Content(c *ui.Context) {
-	a, th, r := p.a, c.Theme(), panelRadius(c)
-	p.viewDeleteDialog(c)
-	p.viewLeaveDialog(c)
-	if e := p.viewEdit; e != nil {
-		kit.Panel(c, r).Grow(1).Children(func() { e.view(c) })
-		return
-	}
-	_, isDrafts := draftsOf(p.folders, p.view)
-	a.listW = a.listWidth()
-	changed, _ := kit.Resizer(c, &a.listW, th.Space(2), i18n.T("mail.resize_list"), nil, func() {
-		kit.Panel(c, r).Grow(1).Children(func() {
-			switch {
-			case p.view.Unified == "outbox":
-				p.outboxView(c, i18n.T("mail.outbox"), p.outbox, "")
-			case p.view.Unified == "scheduled":
-				p.outboxView(c, i18n.T("mail.scheduled"), p.scheduled, i18n.T("scheduled.note"))
-			case isDrafts:
-				p.draftsView(c)
-			default:
-				p.listView(c)
-			}
-		})
-	}, func() {
-		kit.Panel(c, r).Grow(1).Children(func() {
-			if isDrafts {
-				p.draftPane(c)
-			} else {
-				p.reader.view(c)
-			}
-		})
-	})
-	a.listW = min(max(a.listW, theme.ListMinWidth), theme.ListMaxWidth)
-	if changed {
-		a.saveWidths()
-	}
-}
-
 // listHeader is the search box, or the first date group's heading (the
 // list carries the later ones) with the all/unread tabs.
 func (p *mailPage) listHeader(c *ui.Context, head string) {
 	t, th := theme.Of(c), c.Theme()
 	if p.searchOpen {
-		ui.Column(c).Padding(th.Space(3), th.Space(3), th.Space(2), th.Space(3)).Gap(th.Space(2)).Children(func() {
+		ui.Column(c).Padding(0, theme.MainPadRight, th.Space(2), theme.MainPadLeft).Gap(th.Space(2)).Children(func() {
 			in := kit.Input(c, &p.query, kit.InputOpts{Placeholder: i18n.T("mail.search.placeholder"), Glass: true,
 				Leading: func() { kit.InputIcon(c, "search") },
 				Trailing: func() {
@@ -788,7 +727,7 @@ func (p *mailPage) listHeader(c *ui.Context, head string) {
 		if p.searched && len(p.results) > 0 && p.hlQuery != "" {
 			q := p.hlQuery
 			kit.Block(c, kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: func() { p.a.askAssistant(q) }}), kit.ToneCard).Label(i18n.Tf("mail.search.ask_assistant_row", q)).
-				Margin(0, th.Space(2), th.Space(1), th.Space(2)).Padding(th.Space(2), th.Space(3)).Gap(th.Space(2)).Children(func() {
+				Margin(0, theme.MainPadRight, th.Space(1), theme.MainPadLeft).Padding(th.Space(2), th.Space(3)).Gap(th.Space(2)).Children(func() {
 				ui.Icon(c, icons.Get("sparkles")).Size(theme.IconSm, theme.IconSm).TextColor(t.Muted)
 				kit.Text(c, i18n.Tf("mail.search.ask_assistant_row", q), t.Text.Xs).SingleLine().Grow(1).Shrink(1)
 			})
@@ -801,30 +740,6 @@ func (p *mailPage) listHeader(c *ui.Context, head string) {
 	if c.Shortcut(ui.Cmd, ui.KeyF) {
 		p.a.openPalette()
 	}
-	saved := p.savedViewID() != 0
-	if splitChrome() {
-		if head == "" {
-			return
-		}
-		ui.Row(c).AlignItems(ui.Center).Padding(th.Space(3), th.Space(4), th.Space(2), th.Space(4)).Children(func() {
-			kit.Text(c, head, t.Text.Xs).FontWeight(500).TextColor(t.Muted)
-		})
-		return
-	}
-	if saved && head == "" && !p.a.sidebarHidden { // its groups' headings are the list's
-		return
-	}
-	ui.Row(c).AlignItems(ui.Center).Padding(th.Space(3), th.Space(4), th.Space(2), th.Space(4)).Gap(th.Space(2)).Children(func() {
-		kit.Text(c, head, t.Text.Xs).FontWeight(500).TextColor(t.Muted)
-		ui.Spacer(c)
-		if !saved {
-			p.filterTabs(c)
-		}
-		if p.a.sidebarHidden { // as the title bar's field, while the sidebar is folded
-			kit.IconButton(c, "search", i18n.T("mail.search"), kit.ButtonOpts{Variant: kit.Ghost, Size: kit.SizeSm}).
-				OnClick(p.a.openPalette)
-		}
-	})
 }
 
 func (p *mailPage) isDraftsView() bool {
@@ -953,15 +868,7 @@ func (p *mailPage) listView(c *ui.Context) {
 	ls := p.ls()
 	es := p.entries(rows)
 	p.purgeDialog(c)
-	// The header names the date group at the top of the list, as the list
-	// scrolled last frame; that group's own heading, pinned under it, is
-	// drawn clear so the name shows once.
-	head := ""
-	if len(rows) > 0 && !p.searched && !p.viewGrouped() {
-		first, _ := ls.list.Visible()
-		head = topGroup(p.a.clock.Now(), rows, es, first)
-	}
-	p.listHeader(c, head)
+	p.listHeader(c, "") // the search box while searching; the title bar holds the rest
 	ls.list.Key = func(i int) any {
 		if e := es[i]; e.group != "" {
 			return "g:" + e.group // two groups may share a name
@@ -971,28 +878,23 @@ func (p *mailPage) listView(c *ui.Context) {
 		return rows[es[i].row].key()
 	}
 	ls.list.Header = nil
-	if !p.searched {
+	if !p.searched { // the date captions are headers: never chosen, the keys skip them
 		ls.list.Header = func(i int) bool { return es[i].head != "" }
 	}
 	ls.list.Selected, ls.list.Selection = &ls.cur, &ls.sel
 	act, target := "", []mailItem(nil)
-	padR := th.Space(2)
+	padR := theme.MainPadRight - th.Space(2)
 	if goos != "darwin" {
-		padR = th.Space(3) // keep selected row pills clear of always-visible Windows/Linux scrollbars
+		padR = theme.MainPadRight // keep selected row pills clear of always-visible Windows/Linux scrollbars
 	}
 	l := kit.List(c, ls.list, len(es), func(i int) {
 		if es[i].group != "" {
 			viewHeading(c, es[i])
 			return
 		}
-		if es[i].head != "" { // a date heading: no row, never chosen
-			// left as the header's name: the list's own Space(2) and Space(2) more
-			h := kit.Text(c, es[i].head, t.Text.Xs).FontWeight(500).Padding(th.Space(2), th.Space(2.5), th.Space(0.5), th.Space(2))
-			if es[i].head == head { // the header names it: clear, the same size
-				h.TextColor(ui.Transparent)
-			} else {
-				h.TextColor(t.Muted).Background(t.Background)
-			}
+		if es[i].head != "" { // a date caption: no row, never chosen, quiet
+			kit.Text(c, es[i].head, theme.TextCaption).FontWeight(500).TextColor(t.Faint).Padding(th.Space(3), th.Space(2), th.Space(1), theme.RowPadLeft+theme.RowDot).
+				Material(kit.Bar(t.MaterialBar)) // pinned over the rows scrolling under it
 			return
 		}
 		it := rows[es[i].row]
@@ -1079,7 +981,7 @@ func (p *mailPage) listView(c *ui.Context) {
 				}
 			}
 		})
-	}).Grow(1).Padding(0, padR, 0, th.Space(2)).Gap(theme.Stroke) // rows a hairline apart: two chosen ones stay two
+	}).Grow(1).Padding(0, padR, 0, theme.MainPadLeft).Gap(theme.Stroke) // rows a hairline apart: two chosen ones stay two
 	if p.devPath != "" { // written off the UI thread; the clipboard needs a frame
 		c.WriteClipboard(p.devPath)
 		p.a.toast(p.devPath)
@@ -1106,13 +1008,17 @@ func (p *mailPage) listView(c *ui.Context) {
 				p.viewEmpty(c)
 			case p.filter != 0:
 				listEmpty(c, kit.EmptyOpts{Icon: p.viewIcon(), Title: i18n.T("mail.no_unread_messages")})
+			case p.view.Unified == "inbox" || p.currentFolderRole() == "inbox":
+				p.inboxZero(c)
 			default:
 				listEmpty(c, kit.EmptyOpts{Icon: p.viewIcon(), Title: i18n.T("mail.empty")})
 			}
 		}
 	})
-	if l.Changed() {
-		p.open(rows, rowOf(es, ls.cur))
+	if l.Submitted() { // Enter on the chosen row opens it, as a click does
+		if i := rowOf(es, ls.cur); i >= 0 {
+			p.openItem(rows[i])
+		}
 	}
 	for _, k := range []struct {
 		mods ui.Modifiers
@@ -1231,8 +1137,7 @@ type listEntry struct {
 	count int
 }
 
-// entries are the list's lines: each group of rows under its date heading
-// (but the first, whose heading the list header shows), a search's results
+// entries are the list's lines: each group of rows under its date caption, a search's results
 // as they are. The list's own choice (cur) counts these.
 func (p *mailPage) entries(rows []mailItem) []listEntry {
 	if p.viewGrouped() {
@@ -1243,28 +1148,13 @@ func (p *mailPage) entries(rows []mailItem) []listEntry {
 	for i, it := range rows {
 		if !p.searched {
 			if g := dateGroup(now, it.Date); g != last {
-				if i > 0 {
-					out = append(out, listEntry{head: g})
-				}
+				out = append(out, listEntry{head: g})
 				last = g
 			}
 		}
 		out = append(out, listEntry{row: i})
 	}
 	return out
-}
-
-// topGroup is the date group of entry first, the list's top: its heading's,
-// or its row's; the first row's when first is out of range.
-func topGroup(now time.Time, rows []mailItem, es []listEntry, first int) string {
-	e := listEntry{row: 0}
-	if first > 0 && first < len(es) {
-		e = es[first]
-	}
-	if e.head != "" {
-		return e.head
-	}
-	return dateGroup(now, rows[e.row].Date)
 }
 
 // rowOf is the row entry cur is, -1 for none or a heading.
@@ -1301,41 +1191,6 @@ func (p *mailPage) resultWho(it mailItem) string {
 		return i18n.Tf("mail.search.sent_to", displayName(it.Msg.To[0]))
 	}
 	return it.Who
-}
-
-// resultRow is a search result: no unread gutter, the subject and the start
-// of the text with the matches marked, and the folder it is in.
-func (p *mailPage) resultRow(c *ui.Context, it mailItem) ui.Element {
-	t, th := theme.Of(c), c.Theme()
-	q := p.hlQuery
-	col := ui.Column(c).Padding(th.Space(2.5), th.Space(2))
-	return col.Children(func() {
-		who := p.resultWho(it)
-		withAvatar(c, who, p.itemAvatar(it), func() {
-			ui.Row(c).Gap(th.Space(1.5)).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, who).FontWeight(500).SingleLine().Shrink(1) // the lead line, as a list row's
-				securityIcon(c, p.a.settings, it.Security)
-				ui.Spacer(c)
-				p.star(c, it, col.Hovered(), func() { p.batch("toggle_star", []mailItem{it}) })
-				if it.Attach {
-					ui.Icon(c, icons.Get("paperclip")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Muted).Label(i18n.T("mail.attachment"))
-				}
-				kit.Text(c, listTime(p.a.clock.Now(), it.Date), t.Text.Xs).TextColor(t.Muted).SingleLine().Shrink(0)
-			})
-			subject := it.Subject
-			if subject == "" {
-				subject = i18n.T("mail.no_subject")
-			}
-			marked(c, subject, q).SingleLine()
-			if it.Snippet != "" {
-				marked(c, it.Snippet, q).FontSize(t.Text.Xs).TextColor(t.Muted).SingleLine()
-			}
-			if line := p.folderLine(it); line != "" {
-				kit.Text(c, line, t.Text.Xs).TextColor(t.Muted).SingleLine()
-			}
-			p.a.rowChips(c, it.Labels)
-		})
-	})
 }
 
 // openAccountSettings opens an account's settings (the first account's for
@@ -1551,90 +1406,6 @@ func withAvatarUnread(c *ui.Context, who string, img ui.ImageSource, unread int,
 			}
 		})
 		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(th.Space(0.5)).Children(lines)
-	})
-}
-
-// row is one thread or message: who, when, the subject and the start of the
-// text beside the sender's avatar; unread ones in the foreground, with a corner
-// dot on the avatar that says how many are unread to assistive technology.
-// toggleStar is its star's action, nil for a row that only shows (star).
-func (p *mailPage) row(c *ui.Context, it mailItem, toggleStar func()) ui.Element {
-	t := theme.Of(c)
-	th, small := c.Theme(), t.Text.Xs
-	// The lead line is medium and the line under it regular, read or not:
-	// read mail steps both a shade down, as the design's rows.
-	ink := t.Subdued
-	if it.Unread > 0 {
-		ink = t.Foreground
-	}
-	col := ui.Column(c).Padding(th.Space(2.5), th.Space(2))
-	return col.Children(func() {
-		withAvatarUnread(c, it.Who, p.itemAvatar(it), it.Unread, func() {
-			subject := it.Subject
-			if subject == "" {
-				subject = i18n.T("mail.no_subject")
-			}
-			subjectFirst := p.a.settings.ListRowOrder == core.ListRowSubject
-			// who is who the mail is with, its count and security mark: the line's lead, or its second line.
-			who := func(weight int) {
-				ui.Text(c, it.Who).FontWeight(weight).TextColor(ink).SingleLine().Shrink(1)
-				if it.Thread && it.Count > 1 { // how many messages the conversation holds, a plain count as the sidebar's
-					kit.Text(c, strconv.Itoa(it.Count), small).TextColor(t.Muted).Shrink(0).Label(i18n.Tf("reader.thread_count", it.Count))
-				}
-				securityIcon(c, p.a.settings, it.Security)
-			}
-			ui.Row(c).Gap(th.Space(1.5)).AlignItems(ui.Center).Children(func() {
-				if subjectFirst {
-					ui.Text(c, subject).FontWeight(500).TextColor(ink).SingleLine().Shrink(1)
-				} else {
-					who(500)
-				}
-				ui.Spacer(c)
-				p.star(c, it, col.Hovered(), toggleStar)
-				if it.Attach {
-					ui.Icon(c, icons.Get("paperclip")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Muted).Label(i18n.T("mail.attachment"))
-				}
-				kit.Text(c, listTime(p.a.clock.Now(), it.Date), small).TextColor(t.Muted).SingleLine().Shrink(0) // the sender gives way first
-			})
-			if subjectFirst {
-				ui.Row(c).Gap(th.Space(1.5)).AlignItems(ui.Center).Children(func() { who(400) })
-			} else {
-				ui.Text(c, subject).TextColor(ink).SingleLine()
-			}
-			if icon, line := p.viewLine(it); line != "" {
-				ui.Row(c).Gap(th.Space(1)).AlignItems(ui.Center).TextColor(t.Muted).Children(func() {
-					ui.Icon(c, icons.Get(icon)).Size(theme.IconXs, theme.IconXs).Shrink(0)
-					kit.Text(c, line, t.Text.Xs).SingleLine()
-				})
-			} else if it.Snippet != "" {
-				kit.Text(c, it.Snippet, t.Text.Xs).TextColor(t.Muted).SingleLine()
-			}
-			p.a.rowChips(c, it.Labels)
-		})
-	})
-}
-
-// skeletonRow stands in for a row while the list loads: row's padding and
-// lines (who and time, subject, snippet), each a bar as tall as its text in a
-// line as tall as row's.
-func (p *mailPage) skeletonRow(c *ui.Context) {
-	t, th := theme.Of(c), c.Theme()
-	line := func(size float32, bars func(bar func(w float32))) {
-		ui.Row(c).Height(size * theme.LineUI).AlignItems(ui.Center).Children(func() {
-			bars(func(w float32) { kit.Skeleton(c, w, size) })
-		})
-	}
-	ui.Row(c).Gap(th.Space(2.5)).Padding(th.Space(2.5), th.Space(2)).Children(func() {
-		kit.Skeleton(c, th.Space(8), th.Space(8)).Radius(t.Radius.Lg).Shrink(0)
-		ui.Column(c).Grow(1).Shrink(1).MinWidth(0).Gap(th.Space(0.5)).Children(func() {
-			line(t.Text.Sm, func(bar func(float32)) {
-				bar(theme.SkeletonShort * 0.75)
-				ui.Spacer(c)
-				bar(th.Space(8))
-			})
-			line(t.Text.Sm, func(bar func(float32)) { bar(theme.SkeletonShort * 1.5) })
-			line(t.Text.Xs, func(bar func(float32)) { bar(0) })
-		})
 	})
 }
 

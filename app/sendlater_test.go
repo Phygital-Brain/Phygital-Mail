@@ -27,12 +27,14 @@ func TestScheduledList(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.waitMail("listed under 定时邮件", func() bool {
-		return len(h.app.mail.scheduled) == 1 && len(h.app.mail.outbox) == 0 && h.tt.HasText("定时邮件")
+		return len(h.app.mail.scheduled) == 1 && len(h.app.mail.outbox) == 0
 	})
+	h.openMenu()
+	h.waitMail("the menu lists it", func() bool { return h.tt.HasText("定时邮件") })
 	if h.tt.HasText("正在发送") || h.tt.HasText("发件箱") {
 		t.Fatalf("a scheduled message shows as sending: %q", h.tt.Texts())
 	}
-	h.click("定时邮件")
+	h.clickMenu("定时邮件")
 	h.see("good morning")
 	h.see("定时邮件只在 Phygital Mail 运行时发出")
 	h.see("取消发送")

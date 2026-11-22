@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Развернуть",
   "settings_rules_match_all": "Все условия",
   "settings_rules_match_any": "Любое условие",
-  "settings_rules_edit": "Изменить"
+  "settings_rules_edit": "Изменить",
+  "mail_menu_folders": "Папки",
+  "mail_all_read": "всё прочитано",
+  "mail_inbox_zero": "Входящих нет",
+  "mail_inbox_zero_desc": "Ничего нового. Наслаждайтесь тишиной."
 }

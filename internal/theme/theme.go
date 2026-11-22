@@ -80,6 +80,15 @@ type Tokens struct {
 	// Labels are the mail labels' colors in LabelNames' order; Label looks
 	// one up by name. An array keeps Tokens comparable.
 	Labels [len(LabelNames)]LabelColor
+	// The Aurora design's own tokens (design/SPEC.md). Accent is the one blue,
+	// Selected the fill of a chosen row or rail button, Field the fill of the
+	// search box and ghost buttons, Faint dates and counts, Line the hairlines.
+	// Base is the backdrop's colour under its two glows (GlowA at the bottom
+	// left, GlowB at the top right); WindowGlass is the window over them.
+	Accent, Selected, Field, Faint, Line, Base, GlowA, GlowB, WindowGlass ui.Color
+	// Rail is the rail's tint; SkeletonA and SkeletonB the ends of a loading
+	// pill's gradient.
+	Rail, SkeletonA, SkeletonB ui.Color
 	// Scale is the density (1.25 comfortable); outside this package sizes
 	// come from c.Theme().Space(n), which it scales.
 	FontSize, BodyFontSize, Scale float32
@@ -194,11 +203,35 @@ const (
 	RingWidth             = 3    // shadcn's focused box ring, outside its border
 	QuoteBar              = 2    // the bar left of a quote in a mail body
 	ImagePlaceholder      = 64   // an image not loaded, when its size is unknown
-	ReaderMaxWidth        = 720  // the reading pane's text column
+	ReaderMaxWidth        = 860  // the open mail's text column (Aurora)
 	ReaderWideMaxWidth    = 960  // the same, as the "wide" reading width has it
 	ReaderFullMaxWidth    = 4096 // and with no practical limit: the pane's own width
 	AttachmentWidth       = 282  // an attachment in the reading pane, with its download button
 	DraftAttachmentWidth  = 286  // an attachment in the drafts pane
+)
+
+// Aurora's sizes and type (design/SPEC.md), in DIPs; they do not follow the
+// density. Semibold is the weight of titles, buttons and an unread sender.
+const (
+	RailMargin, RailTop, RailBottom, RailGap, RailLogo = 14, 22, 18, 6, 30
+	TileSize, TileRadius, TileIcon                     = 40, 12, 21 // a rail button
+	TopBar, MainPadLeft, MainPadRight                  = 76, 18, 28
+	MenuWidth, MenuIcon, MenuDot                       = 250, 18, 9
+	SearchWidth, SearchHeight, SearchPad, SearchMin    = 250, 38, 14, 120
+	SearchIcon, BarIcon, ChevronIcon                   = 17, 20, 18
+	ButtonHeight, ButtonPadX                           = 38, 18
+	RowHeight, RowDot, RowWho, RowDate                 = 60, 20, 190, 92
+	RowPadLeft, RowPadRight, RowDotSize                = 8, 16, 8
+	RowAction, RowActionIcon, RowActionGap             = 34, 18, 4
+	RowActionInset                                     = 14
+	FilterHeight                                       = 28
+	EmptyDisc, EmptyDiscIcon                           = 84, 34
+	PillHeight, PillWho, PillSubject, PillDate         = 12, 96, 200, 40
+	TextTitle, TextRow, TextDate, TextControl          = 22, 14, 12.5, 13.5
+	TextCaption, TextGroup, TextEmpty, TextCount       = 12, 11, 20, 12
+	TitleTracking, GroupTracking                       = -0.44, 0.88
+	Semibold                                           = 600
+	MenuTint                                           = 0.92 // the folder menu's tint over its blurred backdrop: see-through, text first
 )
 
 // MinText is the smallest text the interface draws, at any font-size setting.
@@ -213,6 +246,7 @@ var HeadingScale = [6]float32{1.6, 1.4, 1.2, 1.1, 1, 1}
 // Sizes of glyphs and small parts; they do not follow the density.
 const (
 	IconXs, IconSm, Icon, IconMd, IconLg, IconXl     = 12, 14, 16, 18, 20, 28
+	ControlRadius, RailRadius, RailWidth             = 14, 22, 72     // Aurora: controls, the rail, its width
 	Logo                                             = 64             // the About page's logo
 	BrandLogo                                        = 48             // onboarding's brand mark, beside the name
 	MarkSm, MarkMd, MarkLg, MarkXl                   = 16, 28, 40, 48 // provider marks
@@ -233,6 +267,7 @@ const (
 	Watermark                                        = 96             // the empty reader pane's bird
 	FormLabelWidth, ModelIDInputWidth                = 96, 132        // a dialog form's label column; the add-model-ID field
 	CardTracking                                     = 3              // a card value's letter spacing
+	ReaderTitle, ReaderTitleLine                     = 28, 1.2        // the open mail's title: 28 at 600, line 1.2
 )
 
 // ShadowLayer is one layer of a drop shadow: its offset down, blur and
@@ -363,33 +398,57 @@ func status(t Tokens) Tokens {
 	return sized(t)
 }
 
-// Light is the light appearance.
+// Light is the light appearance: Aurora's light colours.
 func Light() Tokens {
-	return status(Tokens{
-		Window: p.Neutral50.Color(), Sidebar: p.Neutral50.Color(),
-		Background: p.White.Color(), Foreground: p.Neutral950.Color(), Subdued: p.Neutral700.Color(), Muted: p.Neutral500.Color(),
-		Border: p.Neutral200.Color(), Input: p.Neutral200.Color(), Ring: p.Neutral400.Color(), Idle: p.Neutral400.Color(), Outline: p.Neutral950.Color().Alpha(0.05), DividerHover: p.Neutral300.Color(), MarkTile: p.White.Color(), OnSolid: p.White.Color(), Raised: p.White.Color(), Card: p.Neutral50.Color(), Scrim: p.Black.Color().Alpha(0.2), AlertScrim: p.MacAlertGray.Color().Alpha(0.6),
-		Primary: p.Neutral900.Color(), PrimaryText: p.White.Color(),
-		HoverTint: p.Neutral950.Color().Alpha(0.04),
-		Hover:     p.Neutral100.Color(),
-		GlassBg:   p.White.Color().Alpha(0.70), GlassBorder: p.Neutral950.Color().Alpha(0.12), GlassHover: p.Neutral100.Color().Alpha(0.80),
-		MaterialPopover: p.MacMaterial.Color().Alpha(0.84), MaterialDialog: p.White.Color().Alpha(0.8), MaterialBar: p.White.Color().Alpha(0.85),
-	})
+	ink := ui.Hex("#141824")
+	return aurora(status(Tokens{
+		Window: ui.Hex("#FCFDFE"), Sidebar: ui.Hex("#FCFDFE"),
+		Background: p.White.Color(), Foreground: ink, Subdued: ui.Hex("#3B4256"), Muted: ui.Hex("#5C657C"),
+		Border: ink.Alpha(0.07), Input: ink.Alpha(0.12), Ring: ui.Hex("#2D7CFF"), Idle: p.Neutral400.Color(), Outline: ink.Alpha(0.05), DividerHover: ink.Alpha(0.14), MarkTile: p.White.Color(), OnSolid: p.White.Color(), Raised: p.White.Color(), Card: ui.Hex("#F6F8FC"), Scrim: p.Black.Color().Alpha(0.2), AlertScrim: p.MacAlertGray.Color().Alpha(0.6),
+		Primary: ui.Hex("#2D7CFF"), PrimaryText: p.White.Color(),
+		HoverTint: ui.Hex("#2D7CFF").Alpha(0.06),
+		Hover:     ui.Hex("#2D7CFF").Alpha(0.06),
+		GlassBg:   p.White.Color().Alpha(0.70), GlassBorder: ink.Alpha(0.12), GlassHover: ui.Hex("#2D7CFF").Alpha(0.06),
+		MaterialPopover: p.White.Color().Alpha(0.9), MaterialDialog: p.White.Color().Alpha(0.8), MaterialBar: p.White.Color().Alpha(0.85),
+	}), auroraLight)
 }
 
-// Dark is the dark appearance: shadcn neutral's dark values.
+// Dark is the dark appearance: Aurora's dark colours.
 func Dark() Tokens {
-	return status(Tokens{
+	ink := ui.Hex("#E4EEF7")
+	return aurora(status(Tokens{
 		Dark:   true,
-		Window: p.Mid(p.Neutral900, p.Neutral800).Color(), Sidebar: p.Neutral900.Color(),
-		Background: p.Neutral950.Color(), Foreground: p.Neutral50.Color(), Subdued: p.Neutral300.Color(), Muted: p.Neutral400.Color(),
-		Border: p.White.Color().Alpha(0.1), Input: p.White.Color().Alpha(0.15), Ring: p.Neutral500.Color(), Idle: p.Neutral500.Color(), Outline: p.White.Color().Alpha(0.05), DividerHover: p.Neutral700.Color(), MarkTile: p.White.Color(), OnSolid: p.White.Color(), FloatInset: p.White.Color().Alpha(0.2), Raised: p.Neutral900.Color(), Card: p.Neutral900.Color(), Scrim: p.Black.Color().Alpha(0.2), AlertScrim: p.Neutral900.Color().Alpha(0.6),
-		Primary: p.Neutral200.Color(), PrimaryText: p.Neutral900.Color(),
-		HoverTint: p.White.Color().Alpha(0.08),
-		Hover:     p.Neutral800.Color(),
-		GlassBg:   p.Neutral900.Color().Alpha(0.70), GlassBorder: p.White.Color().Alpha(0.15), GlassHover: p.Neutral800.Color().Alpha(0.80),
-		MaterialPopover: p.MacMaterialDark.Color().Alpha(0.8), MaterialDialog: p.Neutral900.Color().Alpha(0.8), MaterialBar: p.Neutral950.Color().Alpha(0.85),
-	})
+		Window: ui.Hex("#0C0F16"), Sidebar: ui.Hex("#0C0F16"),
+		Background: ui.Hex("#0F121B"), Foreground: ink, Subdued: ui.Hex("#C3CEDC"), Muted: ui.Hex("#9BA7BB"),
+		Border: ink.Alpha(0.07), Input: ink.Alpha(0.12), Ring: ui.Hex("#2D7CFF"), Idle: ui.Hex("#7C889C"), Outline: ink.Alpha(0.05), DividerHover: ink.Alpha(0.16), MarkTile: p.White.Color(), OnSolid: p.White.Color(), FloatInset: p.White.Color().Alpha(0.2), Raised: ui.Hex("#1B1F2A"), Card: ui.Hex("#161A25"), Scrim: p.Black.Color().Alpha(0.2), AlertScrim: ui.Hex("#1B1F2A").Alpha(0.6),
+		Primary: ui.Hex("#2D7CFF"), PrimaryText: p.White.Color(),
+		HoverTint: ink.Alpha(0.05),
+		Hover:     ink.Alpha(0.05),
+		GlassBg:   ui.Hex("#1B1F2A").Alpha(0.80), GlassBorder: ink.Alpha(0.1), GlassHover: ink.Alpha(0.06),
+		MaterialPopover: ui.Hex("#1B1F2A").Alpha(0.9), MaterialDialog: ui.Hex("#1B1F2A").Alpha(0.8), MaterialBar: ui.Hex("#0F121B").Alpha(0.85),
+	}), auroraDark)
+}
+
+// AccountDot is the colour of the i'th account's dot in the folder menu.
+func AccountDot(i int) ui.Color {
+	dots := [...]string{"#2D7CFF", "#A78BFA", "#34D399", "#F59E0B", "#F472B6", "#22D3EE"}
+	return ui.Hex(dots[i%len(dots)])
+}
+
+// auroraSet is the Aurora-only part of a palette.
+type auroraSet struct{ selected, field, faint, base, glowA, glowB, glass, rail ui.Color }
+
+var (
+	auroraDark  = auroraSet{ui.Hex("#2D7CFF").Alpha(0.14), ui.RGBA(255, 255, 255, 0.05), ui.Hex("#7C889C"), ui.Hex("#0B0D12"), ui.Hex("#2A3F86"), ui.Hex("#4A2F80"), ui.RGBA(16, 19, 28, 0.86), ui.RGBA(255, 255, 255, 0.04)}
+	auroraLight = auroraSet{ui.Hex("#2D7CFF").Alpha(0.10), ui.RGBA(20, 24, 36, 0.04), ui.Hex("#68718A"), ui.Hex("#EEF2FB"), ui.Hex("#BCD6FF"), ui.Hex("#F0C9EE"), ui.RGBA(255, 255, 255, 0.82), ui.RGBA(11, 13, 18, 0.035)}
+)
+
+func aurora(t Tokens, a auroraSet) Tokens {
+	t.Accent, t.Selected, t.Field, t.Faint, t.Line = ui.Hex("#2D7CFF"), a.selected, a.field, a.faint, t.Border
+	t.Base, t.GlowA, t.GlowB, t.WindowGlass, t.Rail = a.base, a.glowA, a.glowB, a.glass, a.rail
+	t.SkeletonA, t.SkeletonB = ui.RGBA(128, 140, 170, 0.14), ui.RGBA(128, 140, 170, 0.26)
+	t.Unread = t.Accent
+	return t
 }
 
 // FromSettings picks the appearance (Theme "system" follows systemDark), the

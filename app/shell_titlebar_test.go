@@ -20,22 +20,23 @@ func asMac(t *testing.T) {
 	t.Cleanup(func() { goos = old })
 }
 
-// titleActionLabels are the title bar's actions on the open message, as an inbox shows them.
+// titleActionLabels are the top bar's actions on the open message, as an inbox
+// shows them; star and junk are in its 更多操作 menu.
 func titleActionLabels() []string {
 	return []string{i18n.T("reader.reply"), i18n.T("reader.reply_all"), i18n.T("reader.forward"),
-		i18n.T("mail.action.star"), i18n.T("mail.action.archive"), i18n.T("mail.action.junk"), i18n.T("mail.action.delete"), i18n.T("reader.more")}
+		i18n.T("mail.action.archive"), i18n.T("mail.action.delete"), i18n.T("reader.more")}
 }
 
 // TestTitleActionsNeedAnOpenMessage: the reply and organise groups are in the
-// title bar while a message is open, and gone with none: an empty list, or
-// the scheduled list, which shows no reader. The sidebar's own 归档 row is not one.
+// top bar while a message is open, and gone with none: an empty list, or
+// the scheduled list, which shows no reader.
 func TestTitleActionsNeedAnOpenMessage(t *testing.T) {
 	asMac(t)
 	shown := func(h *harness, want bool) {
 		t.Helper()
 		for _, label := range titleActionLabels() {
 			r, ok := h.tt.Find(label)
-			if ok = ok && r.Y+r.H <= theme.TopBarHeight; ok != want {
+			if ok = ok && r.Y+r.H <= theme.TopBar; ok != want {
 				t.Errorf("%q shown = %v, want %v", label, ok, want)
 			}
 		}
@@ -47,7 +48,7 @@ func TestTitleActionsNeedAnOpenMessage(t *testing.T) {
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
 	shown(h, true)
-	if r, _ := h.tt.Find(i18n.T("reader.reply")); r.Y+r.H > theme.TopBarHeight {
+	if r, _ := h.tt.Find(i18n.T("reader.reply")); r.Y+r.H > theme.TopBar {
 		t.Errorf("the reply button at %+v is not in the title bar", r)
 	}
 	h.post(func() { h.app.navigate(Route{Page: PageMail, View: core.View{Unified: "scheduled"}}) })
@@ -56,43 +57,36 @@ func TestTitleActionsNeedAnOpenMessage(t *testing.T) {
 	shown(h, false)
 }
 
-// TestTitleBarAt960x600: in the least window, with the sidebar open or folded,
-// the search field and the actions fit it, and the actions can be pressed.
+// TestTitleBarAt960x600: in the least window the open mail's actions fit its
+// top bar, and can be pressed.
 func TestTitleBarAt960x600(t *testing.T) {
 	asMac(t)
-	for _, folded := range []bool{false, true} {
-		t.Run(fmt.Sprintf("folded=%v", folded), func(t *testing.T) {
-			h, accs := mailHarness(t, nil, "alice@example.com")
-			m := h.deliverOne(accs[0], coretest.Msg("bob@example.com", accs[0].Email, "Plan", "body"))
-			h.resize(960, 600)
-			h.post(func() { h.app.sidebarHidden = folded })
-			h.openThread(m.ThreadID)
-			h.seeBody(m.ID)
-			h.tt.Advance(2 * theme.MotionBase)
-			var prev ui.Rect
-			for _, label := range titleActionLabels() {
-				r, ok := h.tt.Find(label)
-				if !ok {
-					t.Fatalf("no %q", label)
-				}
-				if r.X < 0 || r.X+r.W > 960 || r.Y < 0 || r.Y+r.H > theme.TopBarHeight || r.X < prev.X+prev.W {
-					t.Errorf("%q at %+v is clipped or overlaps %+v", label, r, prev)
-				}
-				prev = r
-			}
-			if r, ok := h.tt.Find(i18n.T("mail.search")); !ok || r.X+r.W > prev.X {
-				t.Errorf("the search field at %+v (found %v) runs into the actions", r, ok)
-			}
-			h.click(i18n.T("reader.reply"))
-			h.click(i18n.T("mail.action.archive"))
-			h.until("archived", func() bool { return h.countIn(h.folderOf(accs[0], "archive")) == 1 })
-		})
+	h, accs := mailHarness(t, nil, "alice@example.com")
+	m := h.deliverOne(accs[0], coretest.Msg("bob@example.com", accs[0].Email, "Plan", "body"))
+	h.resize(960, 600)
+	h.openThread(m.ThreadID)
+	h.seeBody(m.ID)
+	h.tt.Advance(2 * theme.MotionBase)
+	var prev ui.Rect
+	for _, label := range titleActionLabels() {
+		r, ok := h.tt.Find(label)
+		if !ok {
+			t.Fatalf("no %q", label)
+		}
+		if r.X < 0 || r.X+r.W > 960 || r.Y < 0 || r.Y+r.H > theme.TopBar || r.X < prev.X+prev.W {
+			t.Errorf("%q at %+v is clipped or overlaps %+v", label, r, prev)
+		}
+		prev = r
 	}
+	h.click(i18n.T("reader.reply"))
+	h.click(i18n.T("mail.action.archive"))
+	h.until("archived", func() bool { return h.countIn(h.folderOf(accs[0], "archive")) == 1 })
 }
 
-// TestSyncStatusRowUnderSettings: healthy/syncing states stay compact beside
-// Settings, while retrying and error states elevate to a full-width alert card
-// directly above Settings so the full reason and account name fit cleanly.
+// TestSyncStatusRowUnderSettings: healthy state is a quiet line in the folder
+// menu and syncing a faint word in the top bar, while retrying and error
+// states elevate to a full-width alert card under the top bar, whose press
+// opens the sync status popover below it.
 func TestSyncStatusRowUnderSettings(t *testing.T) {
 	failed := func(kind string) func(*App, core.Account) {
 		return func(a *App, acc core.Account) {
@@ -115,25 +109,19 @@ func TestSyncStatusRowUnderSettings(t *testing.T) {
 			h := newHarnessWith(t, []coretest.Option{coretest.WithoutAutoSync()}, func(e *coretest.Env) { acc = e.AddAccount(t, "alice@example.com") })
 			h.until("initial load", func() bool { return h.app.loaded })
 			h.post(func() { c.do(h.app, acc) })
-			h.click(c.want) // pressing it opens the sync status popover
+			if !c.alert {
+				if c.name == "ok" {
+					h.openMenu() // the quiet line is the menu's
+				}
+				h.see(c.want)
+				return
+			}
+			h.click(c.want) // pressing the card opens the sync status popover
 			h.see(i18n.T("shell.sync.all"))
-			settings, ok := h.tt.Find(i18n.T("shell.nav.settings"))
 			row, found := h.tt.Find(c.want)
-			if !ok || !found {
-				t.Fatalf("settings found %v, row %q found %v", ok, c.want, found)
-			}
-			if c.alert {
-				if row.Y+row.H > settings.Y || row.X+row.W > theme.SidebarWidth {
-					t.Errorf("alert card at %+v should sit above Settings %+v within sidebar width %v", row, settings, theme.SidebarWidth)
-				}
-			} else {
-				if midDiff := (row.Y + row.H/2) - (settings.Y + settings.H/2); midDiff < -1 || midDiff > 1 || row.X < settings.X+settings.W || row.H != 28 || row.X+row.W > theme.SidebarWidth {
-					t.Errorf("the sync chip at %+v is not 28 high beside Settings %+v in the sidebar", row, settings)
-				}
-			}
 			allBtn, _ := h.tt.Find(i18n.T("shell.sync.all"))
-			if allBtn.Y+allBtn.H > row.Y {
-				t.Errorf("the popover at %+v does not open above %+v", allBtn, row)
+			if !found || row.Y > theme.TopBar+theme.RailMargin+row.H || allBtn.Y < row.Y+row.H {
+				t.Errorf("alert card at %+v (found %v), popover at %+v: want the card under the top bar, the popover below it", row, found, allBtn)
 			}
 		})
 	}
@@ -178,7 +166,7 @@ func TestBreadcrumb(t *testing.T) {
 			a := &App{route: Route{Page: PageSettings}, pages: map[Page]pageView{PageSettings: crumbPage{parent: "Parent", current: "Current", ok: ok, ups: &ups}}}
 			tt := ui.NewTester(func(c *ui.Context) {
 				theme.Apply(c, theme.Light())
-				a.titleBar(c, theme.TopBarHeight)
+				a.titleBar(c, theme.TopBar)
 			}, 960, 100)
 			tt.Frame()
 			parent, shown := tt.Find("Parent")

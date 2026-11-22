@@ -15,9 +15,11 @@ import (
 // newArchive makes a local archive named name from the accounts header's menu.
 func (h *harness) newArchive(name string) core.Account {
 	h.t.Helper()
-	h.headerMenu(i18n.T("mail.other_folders"), i18n.T("mail.archive.new"))
+	h.openMenu()
+	h.click(i18n.T("mail.archive.new"))
 	h.typeText(name)
 	h.click(i18n.T("mail.archive.create"))
+	h.openMenu() // lists it with the other accounts
 	h.see(name)
 	i := slices.IndexFunc(h.app.accounts, func(a core.Account) bool { return a.Kind == core.KindLocalArchive })
 	require.GreaterOrEqual(h.t, i, 0)
@@ -42,7 +44,7 @@ func TestLocalArchiveImport(t *testing.T) {
 	h, _ := mailHarness(t, nil, "alice@example.com")
 	acc := h.newArchive("Old mail")
 	h.plat.files = emls(t, "Old invoice", "Trip photos")
-	require.NoError(t, h.tt.RightClick("Old mail"))
+	require.NoError(t, h.rightClickMenu("Old mail"))
 	require.NoError(t, h.tt.ChooseMenuItem(i18n.T("mail.archive.import_files")))
 	h.see(i18n.Tf("mail.archive.import.done", 2))
 	inbox := h.folderOf(acc, "inbox")

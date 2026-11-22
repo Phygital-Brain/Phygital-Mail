@@ -16,37 +16,49 @@ func TestThemeTokens(t *testing.T) {
 		got  ui.Color
 		want p.OKLCH
 	}{
-		"Window": {l.Window, p.Neutral50}, "Sidebar": {l.Sidebar, p.Neutral50},
-		"Background": {l.Background, p.White}, "Foreground": {l.Foreground, p.Neutral950},
-		"Muted": {l.Muted, p.Neutral500}, "Border": {l.Border, p.Neutral200},
-		"Primary": {l.Primary, p.Neutral900}, "PrimaryText": {l.PrimaryText, p.White},
-		"Hover": {l.Hover, p.Neutral100}, "Success": {l.Success, p.Green600},
+		"Background": {l.Background, p.White}, "PrimaryText": {l.PrimaryText, p.White},
+		"Success":   {l.Success, p.Green600},
 		"SuccessBg": {l.SuccessBg, p.Green50}, "SuccessBorder": {l.SuccessBorder, p.Green200}, "SuccessText": {l.SuccessText, p.Green700},
 		"DangerBorder": {l.DangerBorder, p.Red200}, "DangerText": {l.DangerText, p.Red700},
 		"WarningBg": {l.WarningBg, p.Amber50}, "WarningBorder": {l.WarningBorder, p.Amber300},
 		"WarningText": {l.WarningText, p.Amber800}, "Danger": {l.Danger, p.Red600},
 		"DangerBg": {l.DangerBg, p.Red50}, "InsBg": {l.InsBg, p.Green100}, "InsText": {l.InsText, p.Green800},
-		"DelBg": {l.DelBg, p.Red50}, "DelText": {l.DelText, p.Red700}, "Unread": {l.Unread, p.Blue500},
-		"Input": {l.Input, p.Neutral200}, "Ring": {l.Ring, p.Neutral400},
+		"DelBg": {l.DelBg, p.Red50}, "DelText": {l.DelText, p.Red700},
 	} {
 		if c.got != c.want.Color() {
 			t.Errorf("Light().%s = %v, want %v", name, c.got, c.want.Color())
 		}
 	}
-	if l.Outline != p.Neutral950.Color().Alpha(0.05) || Dark().Outline != p.White.Color().Alpha(0.05) {
-		t.Errorf("Outline %v / %v", l.Outline, Dark().Outline)
-	}
-	if l.DividerHover != p.Neutral300.Color() || Dark().DividerHover != p.Neutral700.Color() {
-		t.Errorf("DividerHover %v / %v", l.DividerHover, Dark().DividerHover)
-	}
-	if l.HoverTint != p.Neutral950.Color().Alpha(0.04) {
-		t.Errorf("Light() HoverTint %v", l.HoverTint)
-	}
 	d := Dark()
-	if !d.Dark || d.Background != p.Neutral950.Color() || d.Window != p.Mid(p.Neutral900, p.Neutral800).Color() ||
-		d.Primary != p.Neutral200.Color() || d.PrimaryText != p.Neutral900.Color() || d.HoverTint != p.White.Color().Alpha(0.08) ||
-		d.Border != p.White.Color().Alpha(0.1) || d.Input != p.White.Color().Alpha(0.15) || d.Ring != p.Neutral500.Color() {
-		t.Errorf("Dark() = %+v", d)
+	if !d.Dark || l.Dark {
+		t.Errorf("Dark %v / %v", d.Dark, l.Dark)
+	}
+	// Aurora (design/SPEC.md): the colours of the two appearances.
+	hex := ui.Hex
+	for _, c := range []struct {
+		name      string
+		got, want ui.Color
+	}{
+		{"dark Text", d.Foreground, hex("#E4EEF7")}, {"light Text", l.Foreground, hex("#141824")},
+		{"dark Muted", d.Muted, hex("#9BA7BB")}, {"light Muted", l.Muted, hex("#5C657C")},
+		{"dark Faint", d.Faint, hex("#7C889C")}, {"light Faint", l.Faint, hex("#68718A")},
+		{"dark Line", d.Line, hex("#E4EEF7").Alpha(0.07)}, {"light Line", l.Line, hex("#141824").Alpha(0.07)},
+		{"dark Hover", d.Hover, hex("#E4EEF7").Alpha(0.05)}, {"light Hover", l.Hover, hex("#2D7CFF").Alpha(0.06)},
+		{"dark Selected", d.Selected, hex("#2D7CFF").Alpha(0.14)}, {"light Selected", l.Selected, hex("#2D7CFF").Alpha(0.10)},
+		{"dark Field", d.Field, ui.RGBA(255, 255, 255, 0.05)}, {"light Field", l.Field, ui.RGBA(20, 24, 36, 0.04)},
+		{"dark Accent", d.Accent, hex("#2D7CFF")}, {"light Accent", l.Accent, hex("#2D7CFF")},
+		{"Primary is the accent", d.Primary, hex("#2D7CFF")}, {"Unread is the accent", l.Unread, hex("#2D7CFF")},
+		{"dark Base", d.Base, hex("#0B0D12")}, {"light Base", l.Base, hex("#EEF2FB")},
+		{"dark GlowA", d.GlowA, hex("#2A3F86")}, {"dark GlowB", d.GlowB, hex("#4A2F80")},
+		{"light GlowA", l.GlowA, hex("#BCD6FF")}, {"light GlowB", l.GlowB, hex("#F0C9EE")},
+		{"dark Window glass", d.WindowGlass, ui.RGBA(16, 19, 28, 0.86)}, {"light Window glass", l.WindowGlass, ui.RGBA(255, 255, 255, 0.82)},
+	} {
+		if c.got != c.want {
+			t.Errorf("%s = %v, want %v", c.name, c.got, c.want)
+		}
+	}
+	if ControlRadius != 14 || RailRadius != 22 || RailWidth != 72 {
+		t.Errorf("Aurora sizes: control %d, rail %d wide %d", ControlRadius, RailRadius, RailWidth)
 	}
 
 	st := core.Settings{Theme: "system", Density: "compact", FontSize: 14, BodyFontSize: 15}

@@ -26,9 +26,8 @@ func TestOutboxResolve(t *testing.T) {
 	}
 	h.env.AdvanceClock(core.UndoSendWindow)
 	_ = h.env.Svc.SyncNow(ctx, acc.ID) // the SMTP connection drops after DATA: send_uncertain
-	h.waitMail("the outbox entry", func() bool { return len(h.app.mail.outbox) == 1 && h.tt.HasText("发件箱") })
-	h.see("1")
-	h.click("发件箱")
+	h.waitMail("the outbox entry", func() bool { return len(h.app.mail.outbox) == 1 })
+	h.folder("发件箱")
 	h.see("lost in transit")
 	h.see("alice@example.com") // the item's account
 	h.see("不确定是否已发出")

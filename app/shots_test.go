@@ -216,7 +216,7 @@ func (s *shotEnv) labelDesignMail() {
 		ids["合同条款已确认"]:  "合同条款已确认",
 	}
 	s.app.mail.reader.gistFn = func(_ context.Context, id int64) (string, error) { return s.gists[id], nil }
-	h.waitMail("the labels", func() bool { return h.tt.HasText("Q4 项目") && h.tt.HasText("航班与出行") })
+	h.waitMail("the labels", func() bool { return h.app.mail.sectionShown("labels") })
 }
 
 // addQQ adds the default account as a QQ mailbox on fake servers, so its
@@ -325,16 +325,28 @@ func TestShots(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// The app's theme is a setting (dark by default): a shot is taken light in
+	// dir and, with PHYGITAL_MAIL_SHOTS_DARK, dark there.
+	setTheme := func(h *harness, th string) {
+		h.t.Helper()
+		h.setSettings(func(st *core.Settings) { st.Theme = th })
+		h.drain() // the saves' events land first, with the theme they carried
+		h.advance(refreshEvery)
+		h.setSettings(func(st *core.Settings) { st.Theme = th })
+		h.tt.SetDark(th == "dark") // a redraw, as the app's own change gives
+		h.tt.Frame()
+	}
 	shot := func(h *harness, name string) {
 		h.t.Helper()
+		setTheme(h, "light")
 		h.tt.Frame()
 		h.advance(refreshEvery)
 		write(h, dir, name)
 		if dark != "" {
-			h.tt.SetDark(true)
+			setTheme(h, "dark")
+			h.advance(refreshEvery)
 			write(h, dark, name)
-			h.tt.SetDark(false)
-			h.tt.Frame()
+			setTheme(h, "light")
 		}
 	}
 	// quick turns quick replies on once the open message is there (they and the
@@ -365,6 +377,44 @@ func TestShots(t *testing.T) {
 		s.see("Hi Lena, thanks! I will review it")
 	}
 	noQuick := func(st *core.Settings) { st.QuickReplies = false }
+	t.Run("Aurora", func(t *testing.T) {
+		s := shotDesignMail(t, noQuick)
+		s.resize(1280, 820)
+		s.see("Q4 partnership proposal")
+		shot(s.harness, "AuroraList")
+		s.app.mail.menuOpen = true
+		shot(s.harness, "AuroraMenu")
+		s.app.mail.menuOpen = false
+		s.click("Q4 partnership proposal")
+		s.see("3 封往来")
+		shot(s.harness, "AuroraRead")
+		s.click("后退")
+		s.see("Q4 partnership proposal")
+		shot(s.harness, "AuroraListBack")
+		r, _ := s.tt.Find("Sofia Rossi, Mark Chen, Alex Kim, Lena Fischer")
+		s.tt.Move(r.X+r.W+300, r.Y+r.H/2) // over the row: its buttons
+		s.tt.Frame()
+		shot(s.harness, "AuroraHover")
+	})
+	t.Run("AuroraEmpty", func(t *testing.T) {
+		h, _ := mailHarness(t, nil, "you@example.com")
+		h.resize(1280, 820)
+		h.see("收件箱已清空")
+		shot(h, "AuroraEmpty")
+		for _, th := range []string{"light", "dark"} { // not through shot: its refresh would end the loading
+			setTheme(h, th)
+			h.post(func() { h.app.mail.list.loading = true })
+			h.drain()
+			h.tt.Frame()
+			dir := dir
+			if th == "dark" {
+				dir = dark
+			}
+			if dir != "" {
+				write(h, dir, "AuroraLoading")
+			}
+		}
+	})
 	t.Run("Contacts", func(t *testing.T) {
 		s := shotMail(t, noAuto)
 		unsub := coretest.Header("List-Unsubscribe: <https://news.northwind.example/u?t=1>")
@@ -411,7 +461,7 @@ func TestShots(t *testing.T) {
 			t.Fatal(err)
 		}
 		s.waitMail("listed under 定时邮件", func() bool { return len(s.app.mail.scheduled) == 1 })
-		s.click("定时邮件")
+		s.folder("定时邮件")
 		s.see("Re: Q4 partnership proposal")
 		shot(s.harness, "Scheduled")
 	})
@@ -420,9 +470,6 @@ func TestShots(t *testing.T) {
 		s := shotDesignMail(t, noQuick)
 		openLena(s)
 		shot(s.harness, "Main")
-		*s.app.mail.accountOpen(s.work.ID) = true
-		shot(s.harness, "MainFolders")
-		*s.app.mail.accountOpen(s.work.ID) = false
 		// Translation keeps the message's body page, below the summary.
 		s.llm.Script(coretest.Turn{Text: []string{`{"texts":["你好，\n\n接着上周的通话，我整理了一份 Q4 合作的提案草稿。要点是 11 月联合发布，以及一场联合网络研讨会。\n\n能否在周五前看一下，告诉我时间安排对你们来说是否可行？\n\n祝好，Lena"],"source":"en"}`}})
 		s.click("翻译")

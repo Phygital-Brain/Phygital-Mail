@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "展开",
   "settings_rules_match_all": "满足全部条件",
   "settings_rules_match_any": "满足任一条件",
-  "settings_rules_edit": "编辑"
+  "settings_rules_edit": "编辑",
+  "mail_menu_folders": "文件夹",
+  "mail_all_read": "全部已读",
+  "mail_inbox_zero": "收件箱已清空",
+  "mail_inbox_zero_desc": "没有新邮件，好好享受这份安静。"
 }

@@ -72,7 +72,8 @@ func TestViewShots(t *testing.T) {
 	h.until("its preview", func() bool { h.advance(debounce); return h.app.mail.viewEdit.prev != nil })
 	shot("SmartMailTodayEdit")
 	h.app.mail.closeViewEditor()
-	h.headerMenu(i18n.T("view.title"), i18n.T("view.new"))
+	h.openMenu()
+	h.click(i18n.T("view.new"))
 	h.see(i18n.T("view.editor.templates"))
 	shot("SmartMailNew")
 	h.app.mail.viewEdit.box.Doc.Conditions = []core.RuleCondition{{Field: core.FieldDate, Op: core.OpIs, Value: "7"}, {Field: core.FieldStarred, Op: core.OpIs, Value: core.RuleYes},

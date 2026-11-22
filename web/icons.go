@@ -7,6 +7,9 @@ import "embed"
 // style, and the fill style of those a selected rail button or sidebar row
 // shows ("mail-fill"). Each value is the path under remix.
 var RemixIcons = map[string]string{
+	"sun":                            "node_modules/remixicon/icons/Weather/sun-line.svg",
+	"moon":                           "node_modules/remixicon/icons/Weather/moon-line.svg",
+	"menu":                           "node_modules/remixicon/icons/System/menu-2-line.svg",
 	"archive":                        "node_modules/remixicon/icons/Business/archive-line.svg",
 	"archive-fill":                   "node_modules/remixicon/icons/Business/archive-fill.svg",
 	"arrow-down":                     "node_modules/remixicon/icons/Arrows/arrow-down-line.svg",
@@ -432,6 +435,9 @@ var BrandIcons = map[string]string{
 //go:embed node_modules/remixicon/icons/System/time-line.svg
 //go:embed "node_modules/remixicon/icons/User & Faces/team-fill.svg"
 //go:embed "node_modules/remixicon/icons/User & Faces/user-fill.svg"
+//go:embed node_modules/remixicon/icons/Weather/sun-line.svg
+//go:embed node_modules/remixicon/icons/Weather/moon-line.svg
+//go:embed node_modules/remixicon/icons/System/menu-2-line.svg
 var remix embed.FS
 
 // RemixIcon returns the SVG of a Phygital Mail icon name, as "trash-2".

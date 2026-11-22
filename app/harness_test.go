@@ -16,6 +16,7 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/coretest"
 	"github.com/Phygital-Brain/phygital-mail/core/events"
 	"github.com/Phygital-Brain/phygital-mail/internal/mcpclients"
+	"github.com/Phygital-Brain/phygital-mail/internal/theme"
 	"github.com/Phygital-Brain/phygital-mail/ownerlock"
 	"github.com/Phygital-Brain/phygital-mail/rpcbind"
 	"github.com/Phygital-Brain/phygital-mail/uiclient"
@@ -73,6 +74,14 @@ func newHarnessDev(t *testing.T, dev bool, opts []coretest.Option, setup ...func
 	h.plat.svc = h.env.Svc
 	for _, s := range setup {
 		s(h.env)
+	}
+	// New installs are dark; the tests read pixels against the light tokens, so a
+	// harness follows the (light) system unless a test sets its own theme.
+	if st, err := h.env.Svc.GetSettings(context.Background()); err == nil && st.Theme == "dark" {
+		st.Theme = "system"
+		if _, err := h.env.Svc.SetSettings(context.Background(), st); err != nil {
+			t.Fatal(err)
+		}
 	}
 	h.home = t.TempDir()
 	h.serve()
@@ -289,6 +298,152 @@ func (h *harness) click(label string) {
 	}
 	h.drain()
 	h.tt.Frame()
+}
+
+// lastRect is the box of the last element showing or named label.
+func (h *harness) lastRect(label string) (ui.Rect, bool) {
+	var r ui.Rect
+	found := false
+	for _, a := range h.tt.AccessAll() {
+		if a.Name == label && a.Bounds.W > 0 {
+			r, found = a.Bounds, true
+		}
+	}
+	if !found {
+		return h.tt.Find(label)
+	}
+	return r, true
+}
+
+// clickLast clicks the last element named label: a page's own control that
+// shares its name with a rail button (助手, 联系人, 设置), which comes first.
+func (h *harness) clickLast(label string) {
+	h.t.Helper()
+	var x, y float32
+	h.until("an element "+label, func() bool {
+		found := false
+		for _, a := range h.tt.AccessAll() {
+			if a.Name == label && a.Bounds.W > 0 {
+				x, y, found = a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2, true
+			}
+		}
+		return found
+	})
+	h.tt.ClickAt(x, y)
+	h.drain()
+	h.tt.Frame()
+}
+
+// clickWith is click with the modifiers held (a Cmd-click chooses a row
+// without opening it).
+func (h *harness) clickWith(mods ui.Modifiers, label string) {
+	h.t.Helper()
+	h.until(fmt.Sprintf("an element %q", label), func() bool { _, ok := h.tt.Find(label); return ok })
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		err := h.tt.ClickWith(mods, label)
+		if err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			h.t.Fatal(err)
+		}
+		h.drain()
+		h.tt.Frame()
+		h.tt.Advance(time.Second / 60)
+		time.Sleep(2 * time.Millisecond)
+	}
+	h.drain()
+	h.tt.Frame()
+}
+
+// titleButton is the view's title in the top bar, which opens the folder menu
+// (its name may be a rail button's too: Starred, Sent): the one in the bar.
+func (h *harness) titleButton() {
+	h.t.Helper()
+	title, _ := h.app.mail.Title()
+	h.until("the title "+title, func() bool {
+		for _, a := range h.tt.AccessAll() {
+			if a.Name == title && a.Bounds.Y < theme.TopBar && a.Bounds.X > theme.RailWidth {
+				h.tt.ClickAt(a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2)
+				return true
+			}
+		}
+		return false
+	})
+	h.drain()
+	h.tt.Frame()
+}
+
+// openMenu opens the Mail page's folder and account menu, under the view's
+// title, if it is not open.
+func (h *harness) openMenu() {
+	h.t.Helper()
+	if h.app.mail.menuOpen {
+		return
+	}
+	h.titleButton()
+	h.until("the folder menu", func() bool { h.tt.Frame(); return h.app.mail.menuOpen })
+}
+
+// closeMenu closes the folder menu, if open, as a click on the title does.
+func (h *harness) closeMenu() {
+	h.t.Helper()
+	if !h.app.mail.menuOpen {
+		return
+	}
+	h.titleButton()
+	h.until("the folder menu closed", func() bool { h.tt.Frame(); return !h.app.mail.menuOpen })
+}
+
+// clickMenu clicks the folder menu's button named label: the rail, the list's
+// rows and their buttons may have one of the name too.
+func (h *harness) clickMenu(label string) {
+	h.t.Helper()
+	h.until("the menu's "+label, func() bool {
+		h.tt.Frame()
+		for _, a := range h.tt.AccessAll() {
+			if (a.Name == label || strings.HasPrefix(a.Name, label+" ")) && a.Role == ui.RoleButton && a.Bounds.X > 90 && a.Bounds.X < 400 && a.Bounds.Y > 80 && a.Bounds.W > 0 {
+				h.tt.ClickAt(a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2)
+				return true
+			}
+		}
+		return false
+	})
+	h.drain()
+	h.tt.Frame()
+}
+
+// rightClickMenu right-clicks the folder menu's button named label, which
+// has the folder's own menu (empty the trash, mark all read…).
+func (h *harness) rightClickMenu(label string) error {
+	h.t.Helper()
+	h.openMenu()
+	var err error
+	h.until("the menu's "+label, func() bool {
+		h.tt.Frame()
+		for _, a := range h.tt.AccessAll() {
+			if (a.Name == label || strings.HasPrefix(a.Name, label+" ")) && a.Role == ui.RoleButton && a.Bounds.X > 90 && a.Bounds.X < 400 && a.Bounds.Y > 80 && a.Bounds.W > 0 {
+				h.tt.RightClickAt(a.Bounds.X+a.Bounds.W/2, a.Bounds.Y+a.Bounds.H/2)
+				return true
+			}
+		}
+		return false
+	})
+	return err
+}
+
+// folder goes to a folder, view or account the folder menu lists, once it does.
+func (h *harness) folder(label string) {
+	h.t.Helper()
+	h.waitMail("the menu's "+label, func() bool {
+		h.tt.Frame()
+		if !h.app.mail.menuOpen {
+			h.openMenu()
+		}
+		return h.tt.HasText(label)
+	})
+	h.clickMenu(label)
 }
 
 func (h *harness) typeText(s string) {

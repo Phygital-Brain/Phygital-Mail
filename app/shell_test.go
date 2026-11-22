@@ -79,7 +79,9 @@ func TestShellNavigation(t *testing.T) {
 	}
 	h.click("后退")
 	want("back", PageMail)
-	h.click("前进")
+	h.tt.Key(ui.Cmd, ui.KeyBracketRight) // the Mail page has no forward button: the key
+	h.drain()
+	h.tt.Frame()
 	want("forward", PageAssistant)
 	h.tt.Key(ui.Cmd, ui.KeyBracketLeft)
 	h.drain()
@@ -109,6 +111,7 @@ func TestSyncStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.settle()
+	h.openMenu() // the quiet "synced" line is the folder menu's
 	h.see("已同步 · 刚刚")
 	h.advance(3 * time.Minute)
 	h.see("3 分钟前")
@@ -137,6 +140,7 @@ func TestSyncRetryTurnsRed(t *testing.T) {
 	h.see("alice@example.com · 同步失败")
 	h.see("30 分钟前开始失败")
 	h.post(func() { h.app.onEvent(events.Event{Type: events.SyncFinished, AccountID: acc.ID}) })
+	h.openMenu()
 	h.see("已同步 · 刚刚")
 }
 
@@ -181,6 +185,7 @@ func TestSyncAllMultiAccountBatch(t *testing.T) {
 	}
 
 	releaseB()
+	h.openMenu()
 	h.until("all finished", func() bool { return h.app.syncBatch == nil && h.tt.HasText(i18n.T("shell.sync.just_now")) })
 }
 
@@ -348,6 +353,7 @@ func TestSyncAllWithBackgroundSync(t *testing.T) {
 	h.app.onEvent(events.Event{Type: events.SyncStarted, AccountID: a.ID})
 	h.app.SyncAll()
 	h.env.Deliver(t, a.ID, "INBOX", coretest.Msg("bob@example.com", "alice@example.com", "Subject", "Body"))
+	h.openMenu()
 	h.waitMail("mail shown and synced", func() bool {
 		return h.app.syncBatch == nil && h.tt.HasText(i18n.T("shell.sync.just_now")) && h.tt.HasText("Subject")
 	})
@@ -544,6 +550,7 @@ func TestReportUnknownErrorOverSocket(t *testing.T) {
 
 func TestTitleBarInset(t *testing.T) {
 	h, _ := withAccount(t)
+	h.click("助手") // a page with a title bar: the Mail page has its own top bar
 	h.see("后退")
 	h.tt.SetTitleBar(ui.TitleBar{Height: 28, Left: 78})
 	r, ok := h.tt.Find("后退")
@@ -595,6 +602,7 @@ func TestRefreshErrorToastsOnce(t *testing.T) {
 
 func TestTitleBarHeight(t *testing.T) {
 	h, _ := withAccount(t)
+	h.click("助手") // a page with a title bar: the Mail page has its own top bar
 	for _, bar := range []ui.TitleBar{{Height: 28, Left: 78}, {Height: 40, Right: 138}} {
 		h.tt.SetTitleBar(bar)
 		barH, _ := chromeMetrics(bar.Height, theme.Light()) // 44 here, the strip's own height on Windows
@@ -652,7 +660,7 @@ func (h *harness) dragDivider(dx float32) {
 // 240 to 480, and the width is saved once the drag rests.
 func TestSidebarWidthSharedAndSaved(t *testing.T) {
 	h, _ := withAccount(t)
-	h.see("全部收件箱")
+	h.click("联系人") // a page with a sidebar: the Mail page has none
 	start, _ := h.tt.Find(i18n.T("shell.resize"))
 	h.dragDivider(100)
 	moved, _ := h.tt.Find(i18n.T("shell.resize"))
@@ -809,83 +817,6 @@ func TestSidebarDragDuringCollapse(t *testing.T) {
 	}
 }
 
-// TestSidebarScrollbarFlushWithContentBorder: the sidebar's scroll container
-// reaches the content panel's left border so its scroll bar runs flush along
-// that border rather than floating beside the sidebar items.
-func TestSidebarScrollbarFlushWithContentBorder(t *testing.T) {
-	h := newHarnessWith(t, []coretest.Option{coretest.WithoutAutoSync()}, func(e *coretest.Env) {
-		for i := 1; i <= 14; i++ {
-			e.AddAccount(t, fmt.Sprintf("account-%02d@example.com", i))
-		}
-	})
-	h.until("initial load", func() bool { return h.app.loaded })
-	h.resize(1280, 620)
-	h.see(i18n.T("mail.compose"))
-	compose, ok := h.tt.Find(i18n.T("mail.compose"))
-	if !ok {
-		t.Fatal("compose row not found")
-	}
-	h.tt.Move(compose.X+compose.W/2, compose.Y+compose.H/2)
-	h.tt.Wheel(compose.X+compose.W/2, compose.Y+compose.H/2, 0, -40)
-	h.tt.Advance(60 * time.Millisecond)
-	h.tt.Frame()
-
-	img := h.tt.Image()
-	bg := img.RGBAAt(2, int(compose.Y)) // sidebar background outside items
-	y := int(compose.Y + compose.H/2)
-	// Locate the white content panel's left border pixel on the same row.
-	panelLeft := -1
-	for x := int(compose.X + compose.W); x < img.Bounds().Dx(); x++ {
-		if px := img.RGBAAt(x, y); px.R >= 254 && px.G >= 254 && px.B >= 254 {
-			panelLeft = x
-			break
-		}
-	}
-	if panelLeft < 0 {
-		t.Fatalf("content panel border not found at y=%d", y)
-	}
-	// Find the rightmost pixel of the scrollbar thumb to the left of the panel border.
-	thumbRight := -1
-	for x := panelLeft - 2; x >= int(compose.X+compose.W); x-- {
-		px := img.RGBAAt(x, y)
-		if int(bg.R)-int(px.R) > 30 {
-			thumbRight = x
-			break
-		}
-	}
-	if thumbRight < 0 {
-		t.Fatalf("sidebar scrollbar thumb not visible at y=%d between x=%v and panelLeft=%d", y, compose.X+compose.W, panelLeft)
-	}
-	if gap := panelLeft - thumbRight; gap > 5 {
-		t.Errorf("sidebar scrollbar thumb ends at x=%d (%d px from panel border x=%d), want flush within 5 px", thumbRight, gap, panelLeft)
-	}
-}
-
-// TestVibrancyShowsThroughTopBar: with the window's material on, the top
-// bar is drawn transparent, with the sidebar beside the content.
-func TestVibrancyShowsThroughTopBar(t *testing.T) {
-	h, _ := withAccount(t)
-	h.app.vibrancy = true
-	h.see("全部收件箱")
-	if _, ok := h.tt.Find(i18n.T("shell.resize")); !ok {
-		t.Fatal("no sidebar divider: the mail page should split")
-	}
-	h.tt.Frame()
-	img := h.tt.Image()
-	tint := float32(theme.MaterialTint)
-	// The top bar's middle, above its text: light, the Window tint over the
-	// material, which still shows a little; dark, the material alone.
-	if px, want := img.RGBAAt(img.Bounds().Dx()/2, 4).A, uint8(255*tint); px < want-1 || px > want+1 {
-		t.Errorf("top bar alpha %d: want %d, the material showing a little through the tint", px, want)
-	}
-	h.tt.SetDark(true)
-	h.tt.Frame()
-	img = h.tt.Image()
-	if px := img.RGBAAt(img.Bounds().Dx()/2, 4); px.A != 0 {
-		t.Errorf("dark top bar pixel %v: want transparent, the material showing", px)
-	}
-}
-
 func TestWindowsChromeRadius(t *testing.T) {
 	tok := theme.Light()
 	for _, tc := range []struct {
@@ -944,25 +875,14 @@ func TestSplitChromeLayout(t *testing.T) {
 			barH, _ := chromeMetrics(bar.Height, theme.Light())
 			ctxBottom := barH + theme.ContextBarHeight
 
-			// Global title bar holds brand menu, nav, and centered search (clear of right window controls).
+			// The Mail page has its own top bar: the app menu is the rail's mark, and the
+			// window's controls at the right keep their room.
 			brand, ok := h.tt.Find("Phygital Mail")
-			if !ok || brand.Y+brand.H > barH {
-				t.Fatalf("brand menu at %+v (found %v), want in title bar (y <= %v)", brand, ok, barH)
+			if !ok || brand.X+brand.W > theme.RailMargin+theme.RailWidth || brand.Y > theme.TopBar {
+				t.Fatalf("brand menu at %+v (found %v), want the rail's mark", brand, ok)
 			}
-			search, ok := h.tt.Find(i18n.T("mail.search"))
-			if !ok || search.Y+search.H > barH {
-				t.Fatalf("global search at %+v (found %v), want in title bar (y <= %v)", search, ok, barH)
-			}
-			if search.X <= brand.X+brand.W || search.X+search.W >= 1280-bar.Right {
-				t.Errorf("global search at %+v is not centered clear of brand %+v and right controls %v", search, brand, bar.Right)
-			}
-
-			// Context bar holds page switch, All/Unread filter, and mail actions on one aligned row below the title bar.
-			for _, label := range []string{i18n.T("shell.nav.mail"), i18n.T("mail.filter.unread"), i18n.T("reader.reply"), i18n.T("reader.more")} {
-				r, ok := h.tt.Find(label)
-				if !ok || r.Y < barH || r.Y+r.H > ctxBottom {
-					t.Errorf("%q at %+v (found %v), want in context bar [%v, %v]", label, r, ok, barH, ctxBottom)
-				}
+			if more, ok := h.tt.Find(i18n.T("reader.more")); !ok || more.X+more.W > 1280-bar.Right || more.Y+more.H > theme.TopBar {
+				t.Errorf("the open mail's actions at %+v (found %v) run into the window's controls %v", more, ok, bar.Right)
 			}
 
 			// Clicking the Phygital Mail brand button opens the compact app menu.
@@ -987,7 +907,7 @@ func TestSplitChromeLayout(t *testing.T) {
 
 			// Settings sub-pages retain the "设置" root segment before parent › current, and parent clicks back up.
 			h.openSettings("masklog")
-			rootSeg, okRoot := h.tt.Find(i18n.T("settings.heading"))
+			rootSeg, okRoot := h.lastRect(i18n.T("settings.heading")) // the rail's Settings button has the name too
 			parentSeg, okParent := h.tt.Find(i18n.T("settings.masking"))
 			curSeg, okCur := h.tt.Find(i18n.T("settings.masking.log"))
 			if !okRoot || !okParent || !okCur ||
@@ -1002,7 +922,7 @@ func TestSplitChromeLayout(t *testing.T) {
 				return h.app.route.Page == PageSettings && h.app.route.Settings == "masking"
 			})
 
-			// Narrow 960x600 window keeps mail actions clear and unclipped in the context bar.
+			// Narrow 960x600 window keeps mail actions clear and unclipped in the top bar.
 			h.post(func() { h.app.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}}) })
 			h.until("back in mail", func() bool { return h.app.route.Page == PageMail })
 			h.resize(960, 600)
@@ -1011,36 +931,12 @@ func TestSplitChromeLayout(t *testing.T) {
 			var prev ui.Rect
 			for _, label := range titleActionLabels() {
 				r, ok := h.tt.Find(label)
-				if !ok || r.Y < barH || r.Y+r.H > ctxBottom || r.X < prev.X+prev.W || r.X+r.W > 960 {
+				if !ok || r.Y < 0 || r.Y+r.H > theme.TopBar || r.X < prev.X+prev.W || r.X+r.W > 960-bar.Right {
 					t.Errorf("960x600 %q at %+v (found %v) clipped or misaligned vs prev %+v", label, r, ok, prev)
 				}
 				prev = r
 			}
 		})
-	}
-}
-
-// TestDialogCoversMaterial: on a window material, the window paints itself
-// opaque while a dialog shows, so that the backdrop's blur covers the
-// sidebar's text, and lets the material show again once it closes.
-func TestDialogCoversMaterial(t *testing.T) {
-	h, _ := withAccount(t)
-	h.app.vibrancy = true
-	h.tt.SetVibrancy(true)
-	h.tt.Frame()
-	edge := func() uint8 { return h.tt.Image().RGBAAt(2, 400).A } // the window's left inset
-	if a := edge(); a == 255 {
-		t.Fatalf("material covered with no dialog: alpha %d", a)
-	}
-	h.app.link, h.app.linkOpen = "https://example.com/", true
-	h.tt.Frame()
-	if a := edge(); a != 255 {
-		t.Errorf("material shows under the dialog: alpha %d", a)
-	}
-	h.tt.Key(0, ui.KeyEscape)
-	h.tt.Frame()
-	if a := edge(); a == 255 {
-		t.Errorf("material still covered after closing: alpha %d", a)
 	}
 }
 
@@ -1087,24 +983,4 @@ func TestReportMasksHostsOutsideTrace(t *testing.T) {
 			t.Fatalf("主机 %q 的报告遮罩错误：%v", host, q)
 		}
 	}
-}
-
-// TestSyncTroubleWithSidebarFolded: with the sidebar folded, whose foot holds
-// the sync status, the title bar shows it, its menu opening below.
-func TestSyncTroubleWithSidebarFolded(t *testing.T) {
-	asMac(t)
-	var acc core.Account
-	h := newHarnessWith(t, []coretest.Option{coretest.WithoutAutoSync()}, func(e *coretest.Env) { acc = e.AddAccount(t, "alice@example.com") })
-	h.until("initial load", func() bool { return h.app.loaded })
-	h.post(func() {
-		h.app.sidebarHidden = true
-		h.app.onEvent(events.Event{Type: events.SyncFailed, AccountID: acc.ID, Error: "dial tcp: connection refused", Kind: "connect"})
-	})
-	title := i18n.T("shell.sync.title")
-	h.until("the sync chip in the title bar", func() bool {
-		r, ok := h.tt.Find(title)
-		return ok && r.Y+r.H <= theme.TopBarHeight
-	})
-	h.click(title)
-	h.see("会自动重试，一般不用处理")
 }

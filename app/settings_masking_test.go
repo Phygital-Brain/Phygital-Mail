@@ -389,7 +389,7 @@ func TestMaskingLogShowsWhatFoundEachValue(t *testing.T) {
 			{At: now, Request: 1, Feature: "assistant", Kind: "BANK_CARD", Category: "ids", First: "4", Len: 19, Action: core.MaskMask, Source: core.MaskSourceRule},
 		}
 	})
-	h.click(i18n.T("settings.masking.feature.assistant"))
+	h.clickLast(i18n.T("settings.masking.feature.assistant")) // the rail has a 助手 too
 	h.see("识别模型")
 	h.see("规则")
 }

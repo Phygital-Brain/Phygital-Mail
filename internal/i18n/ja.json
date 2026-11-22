@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "展開",
   "settings_rules_match_all": "すべての条件に一致",
   "settings_rules_match_any": "いずれかの条件に一致",
-  "settings_rules_edit": "編集"
+  "settings_rules_edit": "編集",
+  "mail_menu_folders": "フォルダ",
+  "mail_all_read": "すべて既読",
+  "mail_inbox_zero": "受信トレイは空です",
+  "mail_inbox_zero_desc": "新着はありません。静けさをどうぞ。"
 }

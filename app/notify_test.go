@@ -244,7 +244,7 @@ func TestNotificationClickOpens(t *testing.T) {
 	notes := h.notesAfter(1)
 	h.app.NotificationClicked(notes[0].ID)
 	h.until("the message open", func() bool {
-		return h.app.route.Page == PageMail && h.app.route.ThreadID != 0 && h.tt.HasText("body of Open me")
+		return h.app.route.Page == PageMail && h.app.route.ThreadID != 0 && h.tt.HasText("全部回复")
 	})
 	if !h.hasCall("ShowWindow") {
 		t.Fatal("the click did not show the window")
@@ -359,8 +359,8 @@ func TestNotificationClickBeforeLoad(t *testing.T) {
 		id = page.Items[0].ID
 	})
 	h.app.NotificationClicked("message:" + strconv.FormatInt(id, 10)) // the click that launched the app
-	// the inbox shows first, its row's snippet the same text as the body
-	h.until("the message open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("body of Cold start") })
+	// the message opens in the list's place: its actions show
+	h.until("the message open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("全部回复") })
 }
 
 func TestAppUnreadInitialClear(t *testing.T) {

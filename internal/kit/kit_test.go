@@ -722,17 +722,22 @@ func TestKitDialogCloseButton(t *testing.T) {
 // TestDialogScrims: as macOS, a dialog dims the window with black at 20% in
 // either appearance; an alert washes it with gray at 60%, light or dark.
 func TestDialogScrims(t *testing.T) {
+	ink := theme.Light().Foreground.R // the near-black column's red
+	over := func(top ui.Color, base uint8) uint8 {
+		a := float32(top.A) / 255
+		return uint8(float32(top.R)*a + float32(base)*(1-a) + 0.5)
+	}
 	for _, c := range []struct {
 		alert, dark bool
-		want        uint8 // over the near-black (#0a) column
+		want        uint8 // over the near-black column
 	}{
-		{false, false, 0x0a * 8 / 10}, {false, true, 0x0a * 8 / 10},
-		{true, false, 107}, {true, true, 18}, // 60% of #ab or #17 over #0a
+		{false, false, over(theme.Light().Scrim, ink)}, {false, true, over(theme.Dark().Scrim, ink)},
+		{true, false, over(theme.Light().AlertScrim, ink)}, {true, true, over(theme.Dark().AlertScrim, ink)},
 	} {
 		open := true
 		tt := ui.NewTester(themed(func(ctx *ui.Context) {
 			ui.Row(ctx).Fill().Children(func() {
-				ui.Box(ctx).Width(200).FillHeight().Background(theme.Light().Foreground) // #0a0a0a
+				ui.Box(ctx).Width(200).FillHeight().Background(theme.Light().Foreground) // the ink
 				ui.Box(ctx).Grow(1).FillHeight().Background(theme.Light().Background)    // #fff
 			})
 			Dialog(ctx, &open, "T", DialogOpts{Size: DialogSm, Close: "Close", Alert: c.alert}, nil, nil)
@@ -1154,7 +1159,7 @@ func TestKitListInactiveSelectionSoft(t *testing.T) {
 				t.Fatal("no row one")
 			}
 			got := tt.Image().RGBAAt(int(r.X)+4, int(r.Y+r.H/2))
-			want := tint(th, 1.25).Over(th.Background)
+			want := th.Selected.Alpha(0.7).Over(th.Background)
 			if !near(got, want) {
 				t.Errorf("inactive selected row %v, want %v", got, want)
 			}
@@ -1242,7 +1247,7 @@ func TestEmptyLayout(t *testing.T) {
 		img, border := tt.Image(), 0
 		for x := int(r.X + r.W/4); x < int(r.X+3*r.W/4); x++ {
 			p := img.RGBAAt(x, int(r.Y))
-			if p.R == tk.Border.R && p.G == tk.Border.G && p.B == tk.Border.B {
+			if bg := tk.Background.SRGB(); diff(p.R, bg.R) > 0 || diff(p.G, bg.G) > 0 || diff(p.B, bg.B) > 0 { // the hairline is faint: any pixel off the page's
 				border++
 			}
 		}
@@ -1427,16 +1432,16 @@ func TestButtonTones(t *testing.T) {
 	}{
 		{"info", func(c *ui.Context, f func()) {
 			Button(c, "Go", ButtonOpts{Variant: Outline, Size: SizeSm, Tone: ToneInfo}).OnClick(f)
-		}, [2]string{"#ffffff", "#0a0a0a"}, [2]string{"#edf5ff", "#101730"}},
+		}, [2]string{"#ffffff", "#0f121b"}, [2]string{"#edf5ff", "#131c39"}},
 		{"warning", func(c *ui.Context, f func()) {
 			Button(c, "Go", ButtonOpts{Variant: Outline, Size: SizeSm, Tone: ToneWarning}).OnClick(f)
-		}, [2]string{"#ffffff", "#0a0a0a"}, [2]string{"#fffbeb", "#461901"}},
+		}, [2]string{"#ffffff", "#0f121b"}, [2]string{"#fffbeb", "#461901"}},
 		{"danger", func(c *ui.Context, f func()) {
 			Button(c, "Go", ButtonOpts{Variant: Outline, Size: SizeSm, Tone: ToneDanger}).OnClick(f)
-		}, [2]string{"#ffffff", "#0a0a0a"}, [2]string{"#fef2f2", "#460809"}},
+		}, [2]string{"#ffffff", "#0f121b"}, [2]string{"#fef2f2", "#460809"}},
 		{"success", func(c *ui.Context, f func()) {
 			Button(c, "Go", ButtonOpts{Variant: Outline, Tone: ToneSuccess}).OnClick(f)
-		}, [2]string{"#ffffff", "#0a0a0a"}, [2]string{"#f0fdf4", "#032e15"}},
+		}, [2]string{"#ffffff", "#0f121b"}, [2]string{"#f0fdf4", "#032e15"}},
 		{"ghost danger", func(c *ui.Context, f func()) {
 			Button(c, "Go", ButtonOpts{Variant: Ghost, Tone: ToneDanger}).OnClick(f)
 		}, [2]string{"", ""}, [2]string{"#fef2f2", "#460809"}},
@@ -1459,7 +1464,7 @@ func TestButtonTones(t *testing.T) {
 			at := func() color.RGBA { return tt.Image().RGBAAt(int(r.X)+3, int(r.Y+r.H/2)) }
 			rest := k.rest[i]
 			if rest == "" {
-				rest = []string{"#ffffff", "#0a0a0a"}[i] // bare on the page's Background
+				rest = []string{"#ffffff", "#0f121b"}[i] // bare on the page's Background
 			}
 			if p := at(); !near(p, hex(rest)) {
 				t.Errorf("%s dark=%v rest %v, want %s", k.name, dark, p, rest)
@@ -1562,8 +1567,8 @@ func TestKitButtonPressed(t *testing.T) {
 	tt.Press(x, y)
 	pressed := corner()
 	tt.Release(x, y)
-	if tok := theme.Light(); hover.R != tok.Hover.R || pressed == hover {
-		t.Errorf("hover %v (want %v), pressed %v: want pressed past hover", hover, tok.Hover, pressed)
+	if tok := theme.Light(); !near(hover, tok.Hover.Over(tok.Background)) || pressed == hover {
+		t.Errorf("hover %v (want %v), pressed %v: want pressed past hover", hover, tok.Hover.Over(tok.Background), pressed)
 	}
 }
 

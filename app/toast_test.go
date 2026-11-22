@@ -126,8 +126,8 @@ func TestToastBeyondReplyBar(t *testing.T) {
 		h.settleToast()
 		w, ht := h.windowSize()
 		right, bottom := h.toastEnd(i18n.T("compose.undo"))
-		if !near(right, w-8-16) || !near(bottom, ht-8-16) {
-			t.Errorf("without the bar the toast ends at (%v, %v), want the panel's corner (%v, %v)", right, bottom, w-24, ht-24)
+		if !near(right, w-16) || !near(bottom, ht-16) {
+			t.Errorf("without the bar the toast ends at (%v, %v), want the window's corner (%v, %v)", right, bottom, w-16, ht-16)
 		}
 	})
 }

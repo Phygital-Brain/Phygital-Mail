@@ -134,7 +134,7 @@ func TestOutboxViewStates(t *testing.T) {
 	h.syncNow(acc)
 	waiting := h.sendNew(acc, "bob@example.com", "to bob")
 	h.waitMail("three in the outbox", func() bool { return len(h.app.mail.outbox) == 3 })
-	h.click("发件箱")
+	h.folder("发件箱")
 	h.see("to bob")
 	h.see("等待撤销")
 	h.see("重试中")

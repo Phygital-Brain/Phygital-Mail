@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Expandir",
   "settings_rules_match_all": "Corresponder a todas as condições",
   "settings_rules_match_any": "Corresponder a qualquer condição",
-  "settings_rules_edit": "Editar"
+  "settings_rules_edit": "Editar",
+  "mail_menu_folders": "Pastas",
+  "mail_all_read": "tudo lido",
+  "mail_inbox_zero": "Caixa de entrada vazia",
+  "mail_inbox_zero_desc": "Nada de novo. Aproveite o sossego."
 }

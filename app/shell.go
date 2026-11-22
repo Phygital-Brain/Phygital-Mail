@@ -112,6 +112,7 @@ func (a *App) setRoute(r Route) {
 		a.mail.stopOlder() // older mail is fetched only while the list shows
 	}
 	a.route = r
+	a.mail.menuOpen = false
 	a.gen++
 	a.page().refresh(nil)
 }
@@ -254,7 +255,7 @@ func (a *App) View(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	root := t.Window
 	if a.route.Page != PageOnboarding {
-		root = a.windowFill(t)
+		root = t.Base // Aurora: the base colour under the glows (backdrop)
 	}
 	kit.ToastNow(c, a.clock.Now())
 	for _, ts := range a.toasts {
@@ -298,11 +299,21 @@ func (a *App) View(c *ui.Context) {
 		if c.Shortcut(ui.Cmd, ui.KeyK) {
 			a.openPalette()
 		}
-		a.titleBar(c, barH)
-		if splitChrome() {
-			a.contextBar(c)
-		}
-		a.body(c)
+		a.backdrop(c)
+		ui.Row(c).Grow(1).AlignItems(ui.Stretch).Children(func() {
+			a.rail(c)
+			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				if a.route.Page == PageMail {
+					a.mailBody(c)
+					return
+				}
+				a.titleBar(c, barH)
+				if splitChrome() {
+					a.contextBar(c)
+				}
+				a.body(c)
+			})
+		})
 		a.palette.view(c)
 	}
 	if a.addAccount != nil {
@@ -322,7 +333,7 @@ func (a *App) View(c *ui.Context) {
 	// attach to: a c.SetTheme mid-frame resets its background to the theme's,
 	// which would cover the window's material.
 	if kit.DialogShown() {
-		root = t.Window
+		root = t.Base
 	}
 	c.Root().Background(root)
 }
@@ -341,7 +352,7 @@ func (a *App) titleBar(c *ui.Context, h float32) {
 	}
 	t, th := theme.Of(c), c.Theme()
 	bar := c.TitleBar()
-	padL := bar.Left + th.Space(3)
+	padL := th.Space(3) // the window's own buttons sit over the rail
 	padR := bar.Right + th.Space(2)
 	ui.Row(c).Height(h).FillWidth().Padding(0, padR, 0, padL).DragWindow().Children(func() {
 		lead := ui.Row(c).Gap(th.Space(1))
@@ -381,9 +392,6 @@ func (a *App) titleBar(c *ui.Context, h float32) {
 			a.titleSearch(c)
 		}
 		ui.Spacer(c)
-		if a.route.Page == PageMail {
-			a.mail.titleActions(c)
-		}
 		if p, ok := a.page().(*contactsPage); ok {
 			p.titleActions(c)
 		}
@@ -415,7 +423,11 @@ func (a *App) splitTitleBar(c *ui.Context, h float32) {
 // brandMenu is the Windows/Linux top-left Phygital Mail mark: clicking it opens the
 // compact application menu (Compose, Sync All, Settings, Check for Updates,
 // About, Quit) without crowding the title bar with a permanent menu strip.
-func (a *App) brandMenu(c *ui.Context) {
+func (a *App) brandMenu(c *ui.Context) { a.brandButton(c, false) }
+
+// brandButton is the brand menu's button: the mark and the name, or with
+// compact the mark alone (the rail's, which holds no room for the name).
+func (a *App) brandButton(c *ui.Context, compact bool) {
 	t, th := theme.Of(c), c.Theme()
 	b := kit.Pressable(c, kit.PressableOpts{}).Label("Phygital Mail").
 		AlignItems(ui.Center).Gap(th.Space(2)).Padding(th.Space(1), th.Space(2), th.Space(1), th.Space(1)).
@@ -446,6 +458,10 @@ func (a *App) brandMenu(c *ui.Context) {
 			}
 		})
 	b.Children(func() {
+		if compact {
+			ui.Icon(c, logo).Size(theme.RailLogo, theme.RailLogo).TextColor(t.Foreground).Role(ui.RoleNone)
+			return
+		}
 		ui.Icon(c, logo).Size(theme.Icon, theme.Icon).TextColor(t.Foreground)
 		kit.Text(c, "Phygital Mail", t.Text.Xs).FontWeight(500).SingleLine().Role(ui.RoleNone)
 	})
@@ -511,13 +527,8 @@ func (a *App) contextBar(c *ui.Context) {
 			ui.Row(c).Width(colW).FillHeight().Shrink(0).Clip().AlignItems(ui.Center).Children(func() {
 				ui.Row(c).Width(width+gap).Shrink(0).AlignItems(ui.Center).Translate(visible-width, 0).
 					Padding(0, sidebarInset(c), 0, th.Space(3)).Disabled(a.sidebarHidden).Children(func() {
-					switch a.route.Page {
-					case PageMail, PageContacts, PageAssistant:
-						a.pageSwitch(c)
-					case PageSettings:
-						if sp, ok := a.pages[PageSettings].(*settingsPage); ok {
-							sp.searchField(c)
-						}
+					if sp, ok := a.pages[PageSettings].(*settingsPage); ok && a.route.Page == PageSettings { // the rail has the pages
+						sp.searchField(c)
 					}
 				})
 			})
@@ -537,23 +548,6 @@ func (a *App) contextBar(c *ui.Context) {
 				return
 			}
 			title, sub := a.page().Title()
-			if a.route.Page == PageMail {
-				ui.Row(c).AlignItems(ui.Center).Gap(th.Space(2)).Width(a.listWidth()+th.Space(2)).MinWidth(0).Shrink(titleShrink).
-					Padding(0, th.Space(2), 0, th.Space(1)).Children(func() {
-					ui.Text(c, title).FontWeight(500).SingleLine().MaxWidth(theme.TitleNameMax).Shrink(1)
-					if sub != "" {
-						kit.Text(c, sub, t.Text.Xs).TextColor(t.Muted).SingleLine().MaxWidth(theme.TitleSubMax).Shrink(1)
-					}
-					a.mail.titleMenu(c)
-					ui.Spacer(c)
-					if a.mail.showsFilterTabs() {
-						a.mail.filterTabs(c)
-					}
-				})
-				ui.Spacer(c)
-				a.mail.titleActions(c)
-				return
-			}
 			if p, ok := a.page().(*contactsPage); ok {
 				ui.Row(c).AlignItems(ui.Center).Gap(th.Space(2)).Width(a.listWidth()+th.Space(2)).MinWidth(0).Shrink(titleShrink).
 					Padding(0, th.Space(2), 0, th.Space(1)).Children(func() {
@@ -759,17 +753,6 @@ func panelRadius(c *ui.Context) float32 {
 	return r
 }
 
-// pageSwitch is the Mail / Contacts / Assistant switch at the top of their sidebars.
-func (a *App) pageSwitch(c *ui.Context) ui.Element {
-	routes := []Route{{Page: PageMail, View: core.View{Unified: "inbox"}}, {Page: PageContacts}, {Page: PageAssistant}}
-	sel := slices.IndexFunc(routes, func(r Route) bool { return r.Page == a.route.Page })
-	return kit.Tabs(c, &sel, kit.TabsOpts{}, []kit.TabItem{
-		{Icon: "mail", Label: i18n.T("shell.nav.mail")},
-		{Icon: "contacts", Label: i18n.T("shell.nav.contacts")},
-		{Icon: "sparkles", Label: i18n.T("shell.nav.assistant")},
-	}).OnChange(func() { a.navigate(routes[sel]) })
-}
-
 // sidebarInset is the sidebar's right inset, including the gap to the content
 // panel. The sidebar itself reaches the content panel's edge so sidebarScroll's
 // scroll bar runs flush along the panel's border, clear of the items and counts.
@@ -820,13 +803,7 @@ func (a *App) sidebarFoot(c *ui.Context) {
 	alertCard, hasAlert := a.syncAlertCard(c, hs)
 	foot := ui.Row(c).FillWidth().AlignItems(ui.Center).Justify(ui.SpaceBetween).Gap(th.Space(1))
 	foot.Children(func() {
-		b := kit.SidebarItem(c, kit.SidebarItemOpts{Small: true, OnClick: func() { a.navigate(Route{Page: PageSettings}) }}).
-			Gap(th.Space(2)).Shrink(0)
-		b.Children(func() {
-			kit.SidebarIcon(c, b, "sliders-horizontal", false)
-			kit.Text(c, i18n.T("shell.nav.settings"), t.Text.Sm).SingleLine()
-		})
-		a.syncStatus(c, hs, hasAlert)
+		a.syncStatus(c, hs, hasAlert) // Settings is the rail's
 	})
 	if len(hs) > 0 {
 		anchor := foot

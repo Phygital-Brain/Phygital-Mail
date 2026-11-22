@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Rozwiń",
   "settings_rules_match_all": "Spełnij wszystkie warunki",
   "settings_rules_match_any": "Spełnij dowolny warunek",
-  "settings_rules_edit": "Edytuj"
+  "settings_rules_edit": "Edytuj",
+  "mail_menu_folders": "Foldery",
+  "mail_all_read": "wszystko przeczytane",
+  "mail_inbox_zero": "Skrzynka pusta",
+  "mail_inbox_zero_desc": "Nic nowego. Ciesz się ciszą."
 }

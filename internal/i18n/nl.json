@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Uitklappen",
   "settings_rules_match_all": "Aan alle voorwaarden voldoen",
   "settings_rules_match_any": "Aan een voorwaarde voldoen",
-  "settings_rules_edit": "Bewerken"
+  "settings_rules_edit": "Bewerken",
+  "mail_menu_folders": "Mappen",
+  "mail_all_read": "alles gelezen",
+  "mail_inbox_zero": "Inbox leeg",
+  "mail_inbox_zero_desc": "Niets nieuws. Geniet van de rust."
 }

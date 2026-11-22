@@ -111,144 +111,14 @@ func sidebarFolders(acc int64, fs []core.Folder) []sideFolder {
 	return out
 }
 
-// Sidebar: the page switch; Compose; the unified views; the label and account
-// groups, each foldable; the outbox and Scheduled while they hold mail.
-func (p *mailPage) Sidebar(c *ui.Context) {
-	a := p.a
-	th := c.Theme()
-	a.sidebarHead(c)
-	sidebarScroll(c, func() {
-		compose := kit.SidebarItem(c, kit.SidebarItemOpts{OnClick: p.compose}).Gap(th.Space(2.5))
-		compose.Children(func() {
-			kit.SidebarIcon(c, compose, "square-pen", false)
-			ui.Text(c, i18n.T("mail.compose"))
-		})
-		ui.Box(c).Height(th.Space(2))
-		p.navItem(c, "inbox", i18n.T("mail.unified.inbox"), core.View{Unified: "inbox"}, p.inboxUnread())
-		for _, acc := range a.accounts {
-			if !isArchive(acc) {
-				if f, ok := p.inboxFolder(acc.ID); ok {
-					p.inboxAccountRow(c, acc, f)
-				}
-			}
-		}
-		p.navItem(c, "star", i18n.T("mail.unified.starred"), core.View{Unified: "starred"}, 0)
-		if n := len(p.outbox); n > 0 {
-			p.navItem(c, "outbox", i18n.T("mail.outbox"), core.View{Unified: "outbox"}, n)
-		}
-		if n := len(p.scheduled); n > 0 {
-			p.navItem(c, "time", i18n.T("mail.scheduled"), core.View{Unified: "scheduled"}, n)
-		}
-		ui.Box(c).Height(th.Space(3.5))
-		order := core.SidebarOrder(a.settings)
-		shown := 0
-		for _, section := range order {
-			if !p.sectionShown(section) {
-				continue
-			}
-			if shown > 0 {
-				ui.Box(c).Height(th.Space(3.5))
-			}
-			shown++
-			var head ui.Element
-			var items func(*ui.Menu)
-			switch section {
-			case "views":
-				head, items = p.viewNav(c), p.viewsMenu
-			case "labels":
-				head, items = p.labelNav(c), p.labelsMenu
-			case "accounts":
-				head, items = p.accountsNav(c), p.accountsMenu
-			}
-			p.sectionHead(c, head, order, section, items)
-		}
-	})
-}
-
-// sidebarSection is a section of core.SidebarSections, as its header drags it.
-type sidebarSection string
-
-// sectionHead lets a section's header be dragged onto another's to take its
-// place, and its menu move it past the shown section above or below; either
-// saves Settings.SidebarOrder. The menu starts with the section's own items, if any.
-func (p *mailPage) sectionHead(c *ui.Context, head ui.Element, order []string, section string, items func(*ui.Menu)) {
-	i := slices.Index(order, section)
-	head.Drag(sidebarSection(section))
-	if head.Dragging() {
-		head.Opacity(0.4)
-	}
-	if v, ok := ui.DragOver[sidebarSection](head); ok && string(v) != section {
-		below := slices.Index(order, string(v)) < i // one from above lands under this header
-		accent := c.Theme().Accent
-		head.DrawOver(func(pt *ui.Painter, r ui.Rect) {
-			y := r.Y
-			if below {
-				y += r.H
-			}
-			// As ui.List draws where dragged rows go: a dot, then the line.
-			pt.Fill(ui.Rect{X: r.X + 4, Y: y - 1, W: r.W - 4, H: 2}, accent, 1)
-			pt.Fill(ui.Rect{X: r.X, Y: y - 4, W: 8, H: 8}, accent, 4)
-		})
-	}
-	if v, ok := ui.Drop[sidebarSection](head); ok {
-		p.moveSection(order, slices.Index(order, string(v)), i)
-	}
-	up, down := -1, -1
-	for k, s := range order {
-		if s != section && p.sectionShown(s) {
-			if k < i {
-				up = k
-			} else if down < 0 {
-				down = k
-			}
-		}
-	}
-	head.ContextMenu(func(m *ui.Menu) {
-		if items != nil {
-			items(m)
-			m.Separator()
-		}
-		if m.Item(i18n.T("mail.section.up")).Disabled(up < 0).Chosen() {
-			p.moveSection(order, i, up)
-		}
-		if m.Item(i18n.T("mail.section.down")).Disabled(down < 0).Chosen() {
-			p.moveSection(order, i, down)
-		}
-	})
-}
-
-// moveSection takes the section at i out of order and puts it at to of
-// what is left, or after the one at to when that is below i, and saves it.
-func (p *mailPage) moveSection(order []string, i, to int) {
-	if i < 0 || to < 0 || i == to {
-		return
-	}
-	next := slices.Clone(order)
-	s := next[i]
-	next = slices.Insert(slices.Delete(next, i, i+1), to, s)
-	st := p.a.settings
-	st.SidebarOrder = strings.Join(next, ",")
-	p.a.changeSettings(st)
-}
+// Sidebar: the Mail page has none (the rail and the folder menu under the
+// title hold what it did; see foldersMenu).
+func (p *mailPage) Sidebar(c *ui.Context) {}
 
 // sectionShown reports whether the sidebar shows the section: labels only
 // while one is on some mail.
 func (p *mailPage) sectionShown(s string) bool {
 	return s != "labels" || slices.ContainsFunc(p.a.labels, func(l core.Label) bool { return l.Count > 0 })
-}
-
-// accountsNav is the sidebar's other-folders section; its header's menu adds an
-// account or local archive (accountsMenu). It returns the header.
-func (p *mailPage) accountsNav(c *ui.Context) ui.Element {
-	a := p.a
-	head := kit.SidebarItem(c, kit.SidebarItemOpts{Muted: true, Open: &p.accountsOpen,
-		Title: func() { ui.Text(c, i18n.T("mail.other_folders")).SingleLine().Shrink(1) },
-		Group: func() {
-			for _, acc := range a.accounts {
-				p.account(c, acc)
-			}
-		}})
-	return head
 }
 
 // inboxFolder returns accID's inbox folder, if loaded.
@@ -261,111 +131,9 @@ func (p *mailPage) inboxFolder(accID int64) (core.Folder, bool) {
 	return core.Folder{}, false
 }
 
-// inboxAccountRow is an account's inbox listed directly under All Inboxes.
-func (p *mailPage) inboxAccountRow(c *ui.Context, acc core.Account, f core.Folder) {
-	t := theme.Of(c)
-	name := accountName(acc)
-	v := core.View{FolderID: f.ID}
-	on := p.viewShown(v)
-	item := kit.SidebarItem(c, kit.SidebarItemOpts{
-		Selected: on, Covered: p.viewEdit != nil, Muted: !on, Indent: 4,
-		OnClick: func() { p.a.navigate(Route{Page: PageMail, View: v}) },
-	}).Label(name + " · " + i18n.T("mail.folder.inbox"))
-	item.Children(func() {
-		p.a.accountMark(c, acc)
-		ui.Text(c, name).SingleLine().Grow(1).Shrink(1).Role(ui.RoleNone)
-		if f.Unread > 0 {
-			kit.Text(c, strconv.Itoa(f.Unread), t.Text.Xs).TextColor(t.Muted)
-		}
-	})
-	item.ContextMenu(func(m *ui.Menu) {
-		if m.Item(i18n.T("mail.mark_all_read")).Disabled(f.Unread == 0).Chosen() {
-			p.markViewAsRead(v)
-		}
-		m.Separator()
-		p.accountItems(m, acc, f.ID)
-	})
-}
-
-// accountsMenu is the accounts header's own menu items: add an account, or a local archive.
-func (p *mailPage) accountsMenu(m *ui.Menu) {
-	if m.Item(i18n.T("mail.add_account")).Icon(menuIcon("plus")).Chosen() {
-		p.a.navigate(Route{Page: PageSettings})
-		p.a.openAddAccount()
-	}
-	if m.Item(i18n.T("mail.archive.new")).Icon(menuIcon("archive")).Chosen() {
-		p.newArchive()
-	}
-}
-
-// navItem is a view in the sidebar, with its icon and count.
-func (p *mailPage) navItem(c *ui.Context, icon, label string, v core.View, count int) {
-	t := theme.Of(c)
-	on := p.viewShown(v)
-	item := kit.SidebarItem(c, kit.SidebarItemOpts{Selected: on, Covered: p.viewEdit != nil, OnClick: func() { p.a.navigate(Route{Page: PageMail, View: v}) }})
-	item.Children(func() {
-		kit.SidebarIcon(c, item, icon, on)
-		ui.Text(c, label).SingleLine().Grow(1).Shrink(1)
-		if count > 0 {
-			kit.Text(c, strconv.Itoa(count), t.Text.Xs).TextColor(t.Muted)
-		}
-	})
-	if v.Unified == "inbox" || v.Unified == "starred" {
-		item.ContextMenu(func(m *ui.Menu) {
-			switch v.Unified {
-			case "inbox":
-				if m.Item(i18n.T("mail.mark_all_read")).Disabled(count == 0).Chosen() {
-					p.markViewAsRead(v)
-				}
-			case "starred":
-				if m.Item(i18n.T("mail.mark_all_read")).Disabled(p.starredUnreadTotal == 0).Chosen() {
-					p.markViewAsRead(v)
-				}
-			}
-		})
-	}
-}
-
 // viewShown is whether the mail page shows v; while results show, no view is.
 func (p *mailPage) viewShown(v core.View) bool {
 	return p.a.route.Page == PageMail && p.a.route.View == v && !p.searched
-}
-
-// account is an account's foldable row under Other folders, its provider's mark
-// (badged while its sync is in trouble) and name over its folders (excluding
-// inbox for mail accounts, whose inboxes sit directly under All Inboxes).
-func (p *mailPage) account(c *ui.Context, acc core.Account) {
-	t := theme.Of(c)
-	name := accountName(acc)
-	_, hasInbox := p.inboxFolder(acc.ID)
-	hideInbox := !isArchive(acc) && hasInbox
-	row := kit.SidebarItem(c, kit.SidebarItemOpts{Open: p.accountOpen(acc.ID),
-		Title: func() {
-			p.a.accountMark(c, acc) // as in the settings sidebar
-			ui.Text(c, name).SingleLine().Shrink(1).TextColor(t.Foreground)
-		},
-		Group: func() {
-			hide := "" // the subtree of a folded folder
-			for _, f := range sidebarFolders(acc.ID, p.folders[acc.ID]) {
-				if hideInbox && f.Role == "inbox" {
-					continue
-				}
-				if f.Role == "drafts" {
-					p.accountLabelsNav(c, acc.ID)
-				}
-				if hide != "" && strings.HasPrefix(f.key, hide) {
-					continue
-				}
-				hide = ""
-				open := boolAt(p.folderOpen, folderKey{acc.ID, f.key}, true)
-				if f.kids && !*open {
-					hide = f.key + "\x00"
-				}
-				p.folderRow(c, f, open)
-			}
-		}}).Label(name + " · " + i18n.T("mail.other_folders"))
-	row.ContextMenu(func(m *ui.Menu) { p.accountItems(m, acc, 0) })
-	p.saveAccountOpen(acc.ID)
 }
 
 // accountItems are a sidebar menu's account entries: sync it now, or edit it
@@ -375,6 +143,7 @@ func (p *mailPage) accountItems(m *ui.Menu, acc core.Account, folderID int64) {
 	if isArchive(acc) {
 		p.archiveItems(m, acc, folderID)
 	} else if m.Item(i18n.Tf("mail.account_sync", name)).Disabled(a.syncBusy(id)).Chosen() {
+		p.menuOpen = false
 		a.syncNow(id)
 	}
 	if m.Item(i18n.Tf("mail.account_edit", name)).Chosen() {
@@ -478,34 +247,6 @@ func (p *mailPage) folderRow(c *ui.Context, f sideFolder, open *bool) {
 	})
 }
 
-// accountOpen is whether an account's folders show in the sidebar: as the
-// user left them (Settings.SidebarAccountsOpen), else only the first account's do.
-func (p *mailPage) accountOpen(id int64) *bool {
-	open, ok := p.a.settings.SidebarAccountsOpen[id]
-	if !ok {
-		open = len(p.a.accounts) > 0 && p.a.accounts[0].ID == id
-	}
-	return boolAt(p.accOpen, id, open)
-}
-
-// saveAccountOpen saves an account's fold once its row changes it; the
-// row's first frame only notes what it starts as.
-func (p *mailPage) saveAccountOpen(id int64) {
-	open := *p.accOpen[id]
-	seen, ok := p.accOpenSeen[id]
-	p.accOpenSeen[id] = open
-	if !ok || seen == open {
-		return
-	}
-	st := p.a.settings
-	st.SidebarAccountsOpen = maps.Clone(st.SidebarAccountsOpen)
-	if st.SidebarAccountsOpen == nil {
-		st.SidebarAccountsOpen = map[int64]bool{}
-	}
-	st.SidebarAccountsOpen[id] = open
-	p.a.changeSettings(st)
-}
-
 // accountLabelsOpen is whether an account's labels show in the sidebar; default false.
 func (p *mailPage) accountLabelsOpen(id int64) *bool {
 	return boolAt(p.accLabelsOpen, id, false)
@@ -592,13 +333,5 @@ func (p *mailPage) newDraft(then func(core.Draft)) {
 	})
 }
 
-// sidebarHead is the top of either page's sidebar: the page switch. Search is
-// the title bar's field. On splitChrome platforms (Windows/Linux), the page
-// switch lives in the aligned Mica context bar above the sidebar.
-func (a *App) sidebarHead(c *ui.Context) {
-	if splitChrome() {
-		return
-	}
-	th := c.Theme()
-	ui.Row(c).Padding(0, sidebarInset(c), th.Space(3), 0).Children(func() { a.pageSwitch(c) })
-}
+// sidebarHead is the top of a page's sidebar: nothing now, the rail has the pages.
+func (a *App) sidebarHead(c *ui.Context) {}

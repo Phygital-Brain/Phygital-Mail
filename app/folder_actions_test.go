@@ -31,7 +31,7 @@ func TestSidebarContextMenuEmptyTrash(t *testing.T) {
 	emptyTrashAct := i18n.T("mail.empty_trash")
 
 	// Right click on Trash in the sidebar
-	require.NoError(t, h.tt.RightClick(trashName))
+	require.NoError(t, h.rightClickMenu(trashName))
 	menu := h.tt.Menu()
 	t.Logf("trashName: %q, menu items: %v", trashName, menu)
 	require.True(t, slices.Contains(menu, emptyTrashAct), "context menu should have Empty Trash")
@@ -71,7 +71,7 @@ func TestSidebarContextMenuEmptyTrashUndo(t *testing.T) {
 	emptyTrashAct := i18n.T("mail.empty_trash")
 
 	// Right click on Trash and choose Empty Trash
-	require.NoError(t, h.tt.RightClick(trashName))
+	require.NoError(t, h.rightClickMenu(trashName))
 	require.NoError(t, h.tt.ChooseMenuItem(emptyTrashAct))
 	h.until("dialog shows", func() bool { return h.app.mail.emptyFolderAsk })
 
@@ -115,7 +115,7 @@ func TestSidebarContextMenuEmptySpam(t *testing.T) {
 	emptySpamAct := i18n.T("mail.empty_spam")
 
 	// Right click on Junk in the sidebar
-	require.NoError(t, h.tt.RightClick(junkName))
+	require.NoError(t, h.rightClickMenu(junkName))
 	menu := h.tt.Menu()
 	require.True(t, slices.Contains(menu, emptySpamAct), "context menu should have Empty Spam")
 
@@ -152,7 +152,7 @@ func TestSidebarContextMenuMarkAllRead(t *testing.T) {
 	markReadAct := i18n.T("mail.mark_all_read")
 
 	// Right click on Unified Inbox in sidebar
-	require.NoError(t, h.tt.RightClick(inboxName))
+	require.NoError(t, h.rightClickMenu(inboxName))
 	menu := h.tt.Menu()
 	require.True(t, slices.Contains(menu, markReadAct), "context menu should have Mark all as read")
 
@@ -173,8 +173,7 @@ func TestSidebarContextMenuAccountItems(t *testing.T) {
 	})
 	name := accountName(accs[0])
 
-	h.until("trash in the sidebar", func() bool { _, ok := h.tt.Find(i18n.T("mail.folder.trash")); return ok }) // the folder list loads after the inbox
-	require.NoError(t, h.tt.RightClick(i18n.T("mail.folder.trash")))
+	require.NoError(t, h.rightClickMenu(i18n.T("mail.folder.trash")))
 	menu := h.tt.Menu()
 	require.Contains(t, menu, i18n.Tf("mail.account_sync", name))
 	require.Contains(t, menu, i18n.Tf("mail.account_edit", name))
@@ -198,7 +197,7 @@ func TestSidebarContextMenuDisabledStates(t *testing.T) {
 
 	inboxName := i18n.T("mail.unified.inbox")
 	markReadAct := i18n.T("mail.mark_all_read")
-	require.NoError(t, h.tt.RightClick(inboxName))
+	require.NoError(t, h.rightClickMenu(inboxName))
 	// Attempting to choose disabled item returns an error
 	err := h.tt.ChooseMenuItem(markReadAct)
 	require.Error(t, err)
@@ -207,7 +206,7 @@ func TestSidebarContextMenuDisabledStates(t *testing.T) {
 	// Right click on Trash: Empty Trash should be disabled (Total == 0)
 	trashName := i18n.T("mail.folder.trash")
 	emptyTrashAct := i18n.T("mail.empty_trash")
-	require.NoError(t, h.tt.RightClick(trashName))
+	require.NoError(t, h.rightClickMenu(trashName))
 	err = h.tt.ChooseMenuItem(emptyTrashAct)
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "disabled")
@@ -215,7 +214,7 @@ func TestSidebarContextMenuDisabledStates(t *testing.T) {
 	// Right click on Sent: only the account's own entries
 	h.tt.CloseMenu()
 	sentName := i18n.T("mail.folder.sent")
-	require.NoError(t, h.tt.RightClick(sentName))
+	require.NoError(t, h.rightClickMenu(sentName))
 	name := accountName(accs[0])
 	assert.Equal(t, []string{i18n.Tf("mail.account_sync", name), i18n.Tf("mail.account_edit", name)}, h.tt.Menu())
 }

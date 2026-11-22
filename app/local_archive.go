@@ -35,6 +35,7 @@ type nameDialog struct {
 }
 
 func (p *mailPage) askName(title, desc, button, name string, save func(ctx context.Context, name string) error) {
+	p.menuOpen = false // the folder menu that offered it: its rows would offer it again
 	p.nameDlg = nameDialog{open: true, title: title, desc: desc, button: button, name: name, save: save}
 }
 
@@ -104,6 +105,7 @@ func (p *mailPage) localFolderItems(m *ui.Menu, f sideFolder) {
 		})
 	}
 	if m.Item(i18n.T("mail.folder.delete")).Disabled(f.Total > 0).Chosen() {
+		p.menuOpen = false
 		a.do(func(ctx context.Context) error { return a.svc.DeleteLocalFolder(ctx, f.ID) }, func(err error) {
 			if err != nil {
 				a.toastErr(err)
@@ -124,6 +126,7 @@ func importToastID(acc int64) string { return fmt.Sprintf("import:%d", acc) }
 // that cancels it; a summary follows.
 func (p *mailPage) importEML(acc, folderID int64, dir bool) {
 	a := p.a
+	p.menuOpen = false
 	if p.imports[acc] != nil {
 		a.toast(i18n.T("mail.archive.import.busy"))
 		return

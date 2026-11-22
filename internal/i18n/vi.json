@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Mở rộng",
   "settings_rules_match_all": "Khớp tất cả điều kiện",
   "settings_rules_match_any": "Khớp bất kỳ điều kiện nào",
-  "settings_rules_edit": "Sửa"
+  "settings_rules_edit": "Sửa",
+  "mail_menu_folders": "Thư mục",
+  "mail_all_read": "đã đọc hết",
+  "mail_inbox_zero": "Hộp thư trống",
+  "mail_inbox_zero_desc": "Không có gì mới. Hãy tận hưởng sự yên tĩnh."
 }

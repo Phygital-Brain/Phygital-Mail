@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Aufklappen",
   "settings_rules_match_all": "Alle Bedingungen erfüllen",
   "settings_rules_match_any": "Beliebige Bedingung erfüllen",
-  "settings_rules_edit": "Bearbeiten"
+  "settings_rules_edit": "Bearbeiten",
+  "mail_menu_folders": "Ordner",
+  "mail_all_read": "alles gelesen",
+  "mail_inbox_zero": "Posteingang leer",
+  "mail_inbox_zero_desc": "Nichts Neues. Genieße die Ruhe."
 }

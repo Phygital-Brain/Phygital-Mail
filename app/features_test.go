@@ -26,7 +26,7 @@ func TestEmptyTrashUnsupported(t *testing.T) {
 		i := slices.IndexFunc(h.app.accounts, func(a core.Account) bool { return a.ID == accs[0].ID })
 		return h.app.mail.roleFolder(accs[0].ID, "trash").Total == 1 && i >= 0 && h.app.accounts[i].Features != nil
 	})
-	require.NoError(t, h.tt.RightClick(i18n.T("mail.folder.trash")))
+	require.NoError(t, h.rightClickMenu(i18n.T("mail.folder.trash")))
 	err := h.tt.ChooseMenuItem(i18n.T("mail.empty_trash"))
 	require.ErrorContains(t, err, "disabled")
 	assert.Equal(t, i18n.T("feature.reason.imap.no_uidplus"), h.app.unsupported(accs[0].ID, backend.FeaturePurge))

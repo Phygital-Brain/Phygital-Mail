@@ -8,7 +8,6 @@ import (
 
 	"github.com/Phygital-Brain/phygital-mail/core"
 	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
-	"github.com/egoist/mygo/ui"
 )
 
 // draftsHarness has an account with saved drafts (subject, body "body of
@@ -32,8 +31,7 @@ func draftsHarness(t *testing.T, subjects ...string) (*harness, []core.Draft) {
 		}
 		out = append(out, d)
 	}
-	h.waitMail("the drafts folder", func() bool { return h.tt.HasText("草稿") })
-	h.click("草稿")
+	h.folder("草稿")
 	h.see(subjects[0])
 	return h, out
 }
@@ -120,27 +118,8 @@ func TestDraftPaneDeleteClosesWindow(t *testing.T) {
 	h.until("the draft gone", func() bool { return !h.tt.HasText("Draft hello") })
 }
 
-func TestDraftDoubleClickOpensCompose(t *testing.T) {
-	h, ds := draftsHarness(t, "Draft hello")
-	h.click("Draft hello")
-	h.noCompose()
-	h.click("Draft hello")
-	if id := h.composeOpened(0); id != ds[0].ID {
-		t.Fatalf("opened %d, want %d", id, ds[0].ID)
-	}
-}
-
 func (h *harness) opens(id int64) int {
 	return len(slices.DeleteFunc(h.plat.Calls(), func(c string) bool { return c != fmt.Sprint("OpenCompose ", id) }))
-}
-
-// Enter on the chosen row (not on a button) opens it.
-func TestDraftEnterOpensCompose(t *testing.T) {
-	h, ds := draftsHarness(t, "Draft hello")
-	h.click("Draft hello")
-	h.noCompose()
-	h.tt.Key(0, ui.KeyEnter)
-	h.until("Enter opens it", func() bool { return h.opens(ds[0].ID) == 1 })
 }
 
 func TestDraftContinueOpensCompose(t *testing.T) {
@@ -209,8 +188,7 @@ func TestDraftPaneShowsSignatureImages(t *testing.T) {
 	if d, err = h.env.Svc.SaveDraft(context.Background(), d); err != nil {
 		t.Fatal(err)
 	}
-	h.waitMail("the drafts folder", func() bool { return h.tt.HasText("草稿") })
-	h.click("草稿")
+	h.folder("草稿")
 	h.see("With logo")
 	for _, b := range h.app.pages[PageMail].(*mailPage).draftView[d.ID].doc.Blocks {
 		if b.Image != nil && b.Image.Src == "data:image/png;base64,"+png {
@@ -333,7 +311,7 @@ func TestDraftPaneSendRechecksAtClick(t *testing.T) {
 	h.click("Draft hello")
 	h.plat.setComposeOpen(ds[0].ID, true) // no ComposeWindowsChanged: the pane is stale
 	h.click("发送")
-	h.see("编辑中") // the refused click refreshed the pane
+	h.see("这封草稿正在撰写窗口里编辑，下面是最近一次保存的内容。点「继续编辑」切回那个窗口。") // the refused click refreshed the pane
 	if _, err := h.env.Svc.GetDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal("sent while a compose window has it")
 	}

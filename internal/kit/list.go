@@ -24,12 +24,13 @@ func List(c *ui.Context, s *ui.ListState, n int, row func(i int)) ui.Element {
 	q, ok := soft.Load(base)
 	if !ok {
 		t, th := theme.Of(c), *base
-		th.Accent, th.AccentText = tint(t, 1.75), t.Foreground
+		th.Accent, th.AccentText = t.Selected, t.Foreground
 		// Without an explicit InactiveAccent, mygo's fallback mixes AccentText
 		// (near-black) toward white, turning this 7% selection gray into a
 		// muddy dark gray when the window loses focus. Keep it a softer tint.
-		th.InactiveAccent = tint(t, 1.25)
-		th.SurfaceHover = tint(t, 1)
+		th.InactiveAccent = t.Selected.Alpha(0.7)
+		th.SurfaceHover = t.Hover
+		th.Radius = theme.ControlRadius // Aurora's rows
 		q, _ = soft.LoadOrStore(base, &th)
 	}
 	c.SetTheme(q.(*ui.Theme))

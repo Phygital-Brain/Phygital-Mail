@@ -46,7 +46,8 @@ func TestViewCreateFromSidebar(t *testing.T) {
 	h.put(accs[0], "INBOX", coretest.Msg("ben@other.example", "alice@example.com", "unrelated", "z"))
 	h.syncNow(accs[0])
 
-	h.headerMenu(i18n.T("view.title"), i18n.T("view.new"))
+	h.openMenu()
+	h.click(i18n.T("view.new"))
 	h.see(i18n.T("view.problem.name"))
 	if !h.tt.HasText(i18n.T("view.editor.create")) {
 		t.Fatal("no create button")
@@ -93,7 +94,7 @@ func TestViewArchiveAndUndo(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.savedViewNamed("Acme")
-	h.click("Acme")
+	h.folder("Acme")
 	h.waitMail("the group", func() bool { return h.groupOf("needs a reply") == "r" })
 	if h.app.route.View != savedRoute(id) {
 		t.Fatalf("route %+v", h.app.route)
@@ -113,9 +114,8 @@ func TestViewArchiveAndUndo(t *testing.T) {
 	}
 }
 
-// TestViewArchiveAdvances: archiving the open conversation in a view moves
-// the reader and the list's choice to the next one, and the choice outlasts
-// the archive's completion.
+// TestViewArchiveAdvances: archiving the open conversation in a view closes it,
+// back to the view's list, which has the rest.
 func TestViewArchiveAdvances(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	base := h.clock.Now()
@@ -127,25 +127,16 @@ func TestViewArchiveAdvances(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.savedViewNamed("Acme")
-	h.click("Acme")
+	h.folder("Acme")
 	h.waitMail("both", func() bool { return len(h.items()) == 2 })
-	var second int64
-	for _, it := range h.items() {
-		if it.Subject == "second" {
-			second = it.ID
-		}
-	}
+	view := h.app.route.View
 	h.click("first")
-	h.click("first") // the list has the focus again
 	h.tt.Key(0, ui.KeyE)
-	if r := h.app.route; r.ThreadID != second {
-		t.Fatalf("the reader shows %+v, want thread %d", r, second)
+	if r := h.app.route; r.ThreadID != 0 || r.View != view {
+		t.Fatalf("the route is %+v, want the view's list", r)
 	}
 	h.waitMail("first archived", func() bool { return h.folderOf(accs[0], "archive").Total == 1 })
-	h.tt.Frame()
-	if sel := h.app.mail.ls().sel; sel.Len() != 1 || !sel.Has((mailItem{ID: second, Thread: true}).key()) {
-		t.Fatalf("the list's choice holds %d, want thread %d alone", sel.Len(), second)
-	}
+	h.see("second")
 }
 
 // TestViewToHandleFirstRun: 待处理 is there from the first run, and a reply takes
@@ -156,7 +147,7 @@ func TestViewToHandleFirstRun(t *testing.T) {
 	h.syncNow(accs[0])
 	h.waitMail("待处理", func() bool { return len(h.app.mail.views) == 1 })
 	toHandle := h.app.mail.views[0]
-	h.click(toHandle.Name)
+	h.folder(toHandle.Name)
 	h.waitMail("the mail in it", func() bool { return h.groupOf("needs a reply") == "reply" })
 	h.waitMail("its count", func() bool { b, _ := h.app.mail.savedView(toHandle.ID); return b.Unread == 1 })
 	h.see(i18n.T("view.status.unreplied.today"))
@@ -185,7 +176,7 @@ func TestViewRefreshNotLostToCached(t *testing.T) {
 	h.syncNow(accs[0])
 	p := h.app.mail
 	h.waitMail("待处理", func() bool { return len(p.views) == 1 })
-	h.click(p.views[0].Name)
+	h.folder(p.views[0].Name)
 	h.waitMail("the mail in it", func() bool { return len(h.items()) == 1 })
 
 	p.items, p.viewGroups = nil, nil // what the list looks like just before a change shows
@@ -205,7 +196,7 @@ func TestViewWhyAndRemove(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.savedViewNamed("Acme")
-	h.click("Acme")
+	h.folder("Acme")
 	h.waitMail("the row", func() bool { return !h.app.mail.list.loading && len(h.items()) == 1 })
 	h.app.mail.open(h.items(), 0)
 	h.see(i18n.T("view.band.unreplied"))
@@ -276,7 +267,7 @@ func TestViewDeletedViewGoesToInbox(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.savedViewNamed("Acme")
-	h.click("Acme")
+	h.folder("Acme")
 	if err := h.env.Svc.DeleteView(context.Background(), id); err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +286,7 @@ func TestViewRefreshesWithTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.savedViewNamed("Acme")
-	h.click("Acme")
+	h.folder("Acme")
 	h.waitMail("the row", func() bool { return !h.app.mail.list.loading && len(h.items()) == 1 })
 	before := h.app.mail.list.Gen()
 	h.advance(time.Minute)
@@ -330,12 +321,12 @@ func TestViewFromMailAndAdd(t *testing.T) {
 	b := h.savedViewNamed("Anna Park")
 	h.waitMail("its list", func() bool { return p.viewEdit == nil && len(h.items()) == 1 })
 
-	h.click(i18n.T("mail.unified.inbox"))
+	h.folder(i18n.T("mail.unified.inbox"))
 	h.waitMail("the inbox", func() bool { return len(h.items()) == 2 })
 	p.addToView(b, []mailItem{row("from ben")})
 	h.see(i18n.Tf("view.added", b.Name))
 
-	h.click(b.Name)
+	h.folder(b.Name)
 	h.waitMail("both", func() bool { return p.savedViewID() == b.ID && len(h.items()) == 2 })
 	if !h.items()[slices.IndexFunc(h.items(), func(it mailItem) bool { return it.Subject == "from ben" })].Manual {
 		t.Fatal("from ben is not marked as added by hand")
@@ -361,16 +352,16 @@ func TestViewEditorLeavesToSidebarRoute(t *testing.T) {
 	b := p.views[0]
 	p.editView(b)
 	h.see(i18n.T("common.save"))
-	clickRow := func(name string) { // the title bar shows the name too
+	clickRow := func(name string) { // the rail's button: the editor covers the list and its bar
 		t.Helper()
 		row, ok := h.tt.AccessByRole(ui.RoleButton, name)
 		if !ok {
-			t.Fatalf("no sidebar row %q", name)
+			t.Fatalf("no rail button %q", name)
 		}
 		h.tt.ClickAt(row.Bounds.X+row.Bounds.W/2, row.Bounds.Y+row.Bounds.H/2)
 	}
-	clickRow(b.Name)
-	h.waitMail("its list", func() bool { return p.viewEdit == nil && p.savedViewID() == b.ID })
+	clickRow(i18n.T("shell.nav.mail"))
+	h.waitMail("the inbox's list", func() bool { return p.viewEdit == nil && h.app.route.View.Unified == "inbox" })
 
 	// The same for the mailbox behind a new view's editor.
 	starred, v := i18n.T("mail.unified.starred"), core.View{Unified: "starred"}
@@ -476,7 +467,7 @@ func TestViewRefreshesAtMidnight(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.savedViewNamed("Acme")
-	h.click("Acme")
+	h.folder("Acme")
 	h.waitMail("the row", func() bool { return !h.app.mail.list.loading && len(h.items()) == 1 })
 	now := h.clock.Now()
 	y, m, d := now.Date()

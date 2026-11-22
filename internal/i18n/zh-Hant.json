@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "展開",
   "settings_rules_match_all": "符合全部條件",
   "settings_rules_match_any": "符合任一條件",
-  "settings_rules_edit": "編輯"
+  "settings_rules_edit": "編輯",
+  "mail_menu_folders": "資料夾",
+  "mail_all_read": "全部已讀",
+  "mail_inbox_zero": "收件匣已清空",
+  "mail_inbox_zero_desc": "沒有新郵件，好好享受這份安靜。"
 }

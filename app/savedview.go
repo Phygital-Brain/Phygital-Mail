@@ -250,26 +250,6 @@ func (p *mailPage) viewEmpty(c *ui.Context) {
 	listEmpty(c, kit.EmptyOpts{Icon: p.viewIcon(), Title: i18n.T("view.empty"), Desc: i18n.T("view.empty.desc")})
 }
 
-// viewNav is the sidebar's 视图: each view with its icon, name, unread
-// count and menu; its header's menu makes one (viewsMenu). It returns the header.
-func (p *mailPage) viewNav(c *ui.Context) ui.Element {
-	head := kit.SidebarItem(c, kit.SidebarItemOpts{Muted: true, Open: &p.viewsOpen,
-		Title: func() { ui.Text(c, i18n.T("view.title")).SingleLine().Shrink(1) },
-		Group: func() {
-			for _, b := range p.views {
-				p.viewRow(c.Key(b.ID), b)
-			}
-		}})
-	return head
-}
-
-// viewsMenu is the views header's own menu item: make a view.
-func (p *mailPage) viewsMenu(m *ui.Menu) {
-	if m.Item(i18n.T("view.new")).Icon(menuIcon("plus")).Chosen() {
-		p.openViewEditor(newViewEditor(p))
-	}
-}
-
 func (p *mailPage) viewRow(c *ui.Context, b core.SavedView) {
 	t := theme.Of(c)
 	v := savedRoute(b.ID)

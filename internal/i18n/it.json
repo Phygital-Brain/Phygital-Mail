@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Espandi",
   "settings_rules_match_all": "Tutte le condizioni",
   "settings_rules_match_any": "Qualsiasi condizione",
-  "settings_rules_edit": "Modifica"
+  "settings_rules_edit": "Modifica",
+  "mail_menu_folders": "Cartelle",
+  "mail_all_read": "tutto letto",
+  "mail_inbox_zero": "Posta in arrivo vuota",
+  "mail_inbox_zero_desc": "Niente di nuovo. Goditi la calma."
 }

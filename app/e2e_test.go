@@ -31,7 +31,7 @@ func TestE2EOnboardToReply(t *testing.T) {
 	h.env.Deliver(t, acc.ID, "INBOX", coretest.Msg("bob@example.com", acc.Email, "Question", "can you come on Friday?"))
 	h.waitMail("the delivered mail", func() bool { return h.tt.HasText("Question") })
 	h.click("Question")
-	h.see("can you come on Friday?")
+	h.see("全部回复") // the message is open, in the list's place
 	h.click("回复")
 	id := h.composeOpened(0)
 	if h.app.route.Page != PageMail {
@@ -79,7 +79,7 @@ func TestE2EQuickReplyAndDraftsList(t *testing.T) {
 	h.env.Deliver(t, acc.ID, "INBOX", coretest.Msg("bob@example.com", acc.Email, "Lunch", "lunch on Friday?"))
 	h.waitMail("the delivered mail", func() bool { return h.tt.HasText("Lunch") })
 	h.click("Lunch")
-	h.see("lunch on Friday?")
+	h.see("Not this week")
 	h.click("Not this week")
 	id := h.composeOpened(0)
 	if d := h.draft(id); !strings.Contains(d.HTML, "Not this week") || strings.Contains(d.HTML, "Sounds good") || d.Subject != "Re: Lunch" {
@@ -87,7 +87,8 @@ func TestE2EQuickReplyAndDraftsList(t *testing.T) {
 	}
 
 	h.advance(time.Second)
-	h.click("草稿")
+	h.click("后退") // to the list
+	h.folder("草稿")
 	h.see("Re: Lunch")
 	h.click("Re: Lunch")
 	h.click("继续编辑")

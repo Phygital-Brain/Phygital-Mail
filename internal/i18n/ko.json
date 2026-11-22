@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "펼치기",
   "settings_rules_match_all": "모든 조건 일치",
   "settings_rules_match_any": "하나라도 일치",
-  "settings_rules_edit": "편집"
+  "settings_rules_edit": "편집",
+  "mail_menu_folders": "폴더",
+  "mail_all_read": "모두 읽음",
+  "mail_inbox_zero": "받은편지함이 비었어요",
+  "mail_inbox_zero_desc": "새 메일이 없어요. 고요함을 즐기세요."
 }

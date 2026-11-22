@@ -349,7 +349,7 @@ func tooltip(c *ui.Context, anchor ui.Element, text string, describe bool) {
 		anchor.Description(text)
 	}
 	ui.TooltipBase(c, anchor, func(tip ui.Element) {
-		tip.Padding(th.Space(1.5), th.Space(3)).Radius(t.Radius.Md).Background(t.Primary).TextColor(t.PrimaryText).FontSize(t.Text.Xs)
+		tip.Padding(th.Space(1.5), th.Space(3)).Radius(t.Radius.Md).Background(t.Foreground).TextColor(t.Background).FontSize(t.Text.Xs)
 		tip.Children(func() { ui.Text(c, text) })
 	})
 }

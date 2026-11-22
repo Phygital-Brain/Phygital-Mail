@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Déplier",
   "settings_rules_match_all": "Toutes les conditions",
   "settings_rules_match_any": "Au moins une condition",
-  "settings_rules_edit": "Modifier"
+  "settings_rules_edit": "Modifier",
+  "mail_menu_folders": "Dossiers",
+  "mail_all_read": "tout lu",
+  "mail_inbox_zero": "Boîte vide",
+  "mail_inbox_zero_desc": "Rien de nouveau. Profitez du calme."
 }

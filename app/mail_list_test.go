@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"fmt"
-	"math"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -116,88 +115,6 @@ func (h *harness) scrollLoad(n int) {
 	})
 }
 
-func TestSidebarAccountsAndViews(t *testing.T) {
-	h, accs := mailHarness(t, nil, "alice@example.com", "carol@example.com")
-	alias := "Work"
-	if _, err := h.env.Svc.UpdateAccount(context.Background(), accs[0].ID, core.AccountPatch{Alias: &alias}); err != nil {
-		t.Fatal(err)
-	}
-	h.put(accs[0], "INBOX", coretest.Msg("bob@example.com", accs[0].Email, "to alice", "x"))
-	h.syncNow(accs[0])
-	h.put(accs[1], "INBOX", coretest.Msg("bob@example.com", accs[1].Email, "to carol", "x"))
-	h.syncNow(accs[1])
-	h.waitMail("both accounts and their mail", func() bool {
-		return h.tt.HasText("Work") && h.tt.HasText("carol@example.com") && h.app.mail.inboxUnread() == 2
-	})
-	for _, s := range []string{"写邮件", "全部收件箱", "已标星", "2"} {
-		h.see(s)
-	}
-	// Per-account inboxes sit directly under All Inboxes; Other folders list
-	// the remaining roles in order (flagged, drafts, sent, archive, trash).
-	allIn, _ := h.tt.Find("全部收件箱")
-	workIn, ok1 := h.tt.Find("Work · 收件箱")
-	carolIn, ok2 := h.tt.Find("carol@example.com · 收件箱")
-	if !ok1 || !ok2 || !(allIn.Y < workIn.Y && workIn.Y < carolIn.Y) {
-		t.Fatalf("inbox rows under All Inboxes: all=%v work=%v(%v) carol=%v(%v)", allIn, workIn, ok1, carolIn, ok2)
-	}
-	h.click("carol@example.com · 收件箱")
-	if v := h.app.route.View; v.FolderID != h.folderOf(accs[1], "inbox").ID {
-		t.Fatalf("clicking carol's inbox sub-row navigated to %+v", v)
-	}
-	var ys []float32
-	for _, name := range []string{"草稿", "已发送", "归档", "已删除"} {
-		r, ok := h.tt.Find(name)
-		if !ok {
-			t.Fatalf("no folder %s: %q", name, h.tt.Texts())
-		}
-		ys = append(ys, r.Y)
-	}
-	if !slices.IsSorted(ys) {
-		t.Fatalf("folders out of order: %v", ys)
-	}
-	count := func(s string) int {
-		n := 0
-		for _, x := range h.tt.Texts() {
-			if x == s {
-				n++
-			}
-		}
-		return n
-	}
-	if n := count("已发送"); n != 1 {
-		t.Fatalf("%d 已发送 folders, want only the first account's", n)
-	}
-	if n := count("已标星"); n != 2 {
-		t.Fatalf("%d 已标星, want the unified one and the first account's", n)
-	}
-	other := i18n.T("mail.other_folders")
-	h.click("carol@example.com · " + other) // unfolds the second account, animated: wait for its end
-	h.until("both accounts' 已发送", func() bool { return count("已发送") == 2 })
-	h.click("Work · " + other)
-	h.until("one 已发送 folder after collapsing", func() bool { return count("已发送") == 1 })
-	h.click("已标星")
-	if v := h.app.route.View; v.Unified != "starred" {
-		t.Fatalf("view %+v", v)
-	}
-	// carol's 已标星 sits right between her account row and local drafts
-	carolRow, _ := h.tt.Find("carol@example.com · " + other)
-	drafts, _ := h.tt.Find("草稿")
-	h.tt.ClickAt(drafts.X+drafts.W/2, (carolRow.Y+carolRow.H+drafts.Y)/2)
-	h.drain()
-	h.tt.Frame()
-	if v := h.app.route.View; v != accountStarred(accs[1].ID) {
-		t.Fatalf("view %+v", v)
-	}
-	h.click("归档") // carol's: alice's group is collapsed
-	if v := h.app.route.View; v.FolderID != h.folderOf(accs[1], "archive").ID {
-		t.Fatalf("view %+v", v)
-	}
-	h.headerMenu(i18n.T("mail.other_folders"), "添加账户")
-	if h.app.route.Page != PageSettings || h.app.addAccount == nil {
-		t.Fatalf("route %+v, sheet %v", h.app.route, h.app.addAccount != nil)
-	}
-}
-
 func TestThreadListShowsThreads(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	base := h.clock.Now()
@@ -209,33 +126,14 @@ func TestThreadListShowsThreads(t *testing.T) {
 		return len(h.items()) == 1 && h.items()[0].Count == 3
 	})
 	h.see("3")
-	h.see("08:00")             // today: HH:mm
-	h.see("alice@example.com") // a lone account is grouped too, as in the design
+	h.see("08:00") // today: HH:mm
+	h.openMenu()
+	h.see("alice@example.com") // a lone account is in the folder menu too, as in the design
 	h.see("收件箱")
+	h.closeMenu()
 	h.click("three")
 	if h.app.route.ThreadID != h.items()[0].ID {
 		t.Fatalf("route %+v", h.app.route)
-	}
-}
-
-// TestTopGroup: the list header names the group at the top of the list, so
-// scrolled past today's rows it reads 昨天, not 今天.
-func TestTopGroup(t *testing.T) {
-	now := time.Date(2026, 10, 9, 9, 0, 0, 0, time.Local)
-	var rows []mailItem
-	for _, d := range []time.Time{now.Add(-time.Hour), now.Add(-2 * time.Hour), now.Add(-20 * time.Hour), now.Add(-21 * time.Hour)} {
-		var it mailItem
-		it.Date = d
-		rows = append(rows, it)
-	}
-	es := (&mailPage{a: &App{clock: newFakeClock()}}).entries(rows) // 今天 ×2, 昨天 heading, 昨天 ×2
-	for _, c := range []struct {
-		first int
-		want  string
-	}{{0, "今天"}, {1, "今天"}, {2, "昨天"}, {3, "昨天"}, {99, "今天"}} {
-		if got := topGroup(now, rows, es, c.first); got != c.want {
-			t.Errorf("topGroup(first %d) = %q, want %q", c.first, got, c.want)
-		}
 	}
 }
 
@@ -337,6 +235,7 @@ func TestRefreshKeepsLoadedRange(t *testing.T) {
 	if h.app.route.ThreadID != first.ID {
 		t.Fatalf("route %+v", h.app.route)
 	}
+	h.click("后退") // the list again, with the mail still the one the route names
 	h.scrollLoad(100)
 	h.scrollLoad(120)
 	// the list counts date headings too: row 60 is the entry after its own
@@ -388,7 +287,7 @@ func TestRefreshKeepsLoadedRange(t *testing.T) {
 	if n := len(h.items()); n != 121 || h.items()[0].Subject != "newcomer" {
 		t.Fatalf("%d items, first %q", n, h.items()[0].Subject)
 	}
-	if h.app.route.ThreadID != first.ID || !h.app.mail.main.sel.Has(first.key()) || h.app.mail.main.sel.Len() != 1 {
+	if !h.app.mail.main.sel.Has(first.key()) || h.app.mail.main.sel.Len() != 1 {
 		t.Fatalf("the choice moved: route %+v", h.app.route)
 	}
 	top, _ := h.app.mail.main.list.Visible()
@@ -536,9 +435,9 @@ func TestKeyboardArchiveDelete(t *testing.T) {
 	h.waitMail("two threads", func() bool { return len(h.items()) == 2 })
 	h.click("first")
 	h.waitMail("first read by the reader", func() bool { return h.items()[0].Unread == 0 })
-	h.click("first") // the list has the focus again
-	h.tt.Key(0, ui.KeyU)
+	h.tt.Key(0, ui.KeyU) // the keys act on the open mail; U marks it unread and goes back to the list
 	h.waitMail("first unread", func() bool { return h.items()[0].Unread == 1 })
+	h.click("first")
 	h.tt.Key(0, ui.KeyS)
 	h.until("first starred", func() bool {
 		page, err := h.env.Svc.ListMessages(context.Background(), core.View{Unified: "starred"}, "", 10)
@@ -550,6 +449,7 @@ func TestKeyboardArchiveDelete(t *testing.T) {
 		t.Fatalf("%d in Archive", n)
 	}
 	h.click("second")
+	h.until("second open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("全部回复") })
 	h.tt.TypeKey(ui.Shift, ui.Key3, "#")
 	h.waitMail("second deleted", func() bool { return len(h.items()) == 0 })
 	if n := h.countIn(h.folderOf(accs[0], "trash")); n != 1 {
@@ -557,8 +457,7 @@ func TestKeyboardArchiveDelete(t *testing.T) {
 	}
 }
 
-// Archiving the open mail moves the reader, and the list's choice, on to the
-// row after it; with no row left the reader closes.
+// Archiving the open mail closes it, back to the list, which has the rest.
 func TestArchiveAdvances(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	base := h.clock.Now()
@@ -566,19 +465,14 @@ func TestArchiveAdvances(t *testing.T) {
 	h.put(accs[0], "INBOX", coretest.Msg("bob@example.com", "alice@example.com", "second", "x", at(base, 2)))
 	h.syncNow(accs[0])
 	h.waitMail("two threads", func() bool { return len(h.items()) == 2 })
-	second := h.items()[1].ID
 	h.click("first")
 	h.waitMail("first read by the reader", func() bool { return h.items()[0].Unread == 0 })
-	h.click("first") // the list has the focus again
 	h.tt.Key(0, ui.KeyE)
-	if r := h.app.route; r.ThreadID != second {
-		t.Fatalf("the reader shows %+v, want thread %d", r, second)
+	if r := h.app.route; r.ThreadID != 0 || r.MessageID != 0 {
+		t.Fatalf("the reader shows %+v, want the list", r)
 	}
 	h.waitMail("first archived", func() bool { return len(h.items()) == 1 })
-	h.tt.Frame()
-	if got := h.app.mail.chosen(h.items()); len(got) != 1 || got[0].ID != second {
-		t.Fatalf("the list chose %+v, want thread %d", got, second)
-	}
+	h.see("second")
 	h.click("second")
 	h.tt.Key(0, ui.KeyE)
 	h.waitMail("second archived", func() bool { return len(h.items()) == 0 })
@@ -587,8 +481,8 @@ func TestArchiveAdvances(t *testing.T) {
 	}
 }
 
-// Two archives in a row, the second before the first leaves the list, close
-// the reader instead of moving it back to the mail the first archived.
+// Two archives in a row, the second before the first leaves the list, end on
+// the list, not on the mail the first archived.
 func TestArchiveTwiceAdvances(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	base := h.clock.Now()
@@ -597,9 +491,9 @@ func TestArchiveTwiceAdvances(t *testing.T) {
 	h.syncNow(accs[0])
 	h.waitMail("two threads", func() bool { return len(h.items()) == 2 })
 	h.click("first")
-	h.click("first") // the list has the focus again
 	h.tt.Key(0, ui.KeyE)
-	h.tt.Key(0, ui.KeyE) // the first still listed
+	h.click("second") // the first still listed
+	h.tt.Key(0, ui.KeyE)
 	if r := h.app.route; r.ThreadID != 0 || r.MessageID != 0 {
 		t.Fatalf("the reader shows %+v, want none", r)
 	}
@@ -616,10 +510,8 @@ func TestKeyboardDeleteKeys(t *testing.T) {
 	h.put(accs[1], "INBOX", coretest.Msg("bob@example.com", "carol@example.com", "third", "x", at(base, 3)))
 	h.syncNow(accs[0])
 	h.syncNow(accs[1])
-	h.click("全部收件箱")
-	h.waitMail("three threads", func() bool { return len(h.items()) == 3 })
-	h.click("first")
-	h.click("first") // the list has the focus again
+	h.waitMail("three threads", func() bool { return len(h.items()) == 3 }) // the unified inbox is the first view
+	h.clickWith(ui.Cmd, "first")                                            // chosen, not opened
 	h.tt.Key(ui.Cmd, ui.KeyA)
 	h.tt.Frame()
 	if n := h.app.mail.main.sel.Len(); n != 3 {
@@ -635,8 +527,7 @@ func TestKeyboardDeleteKeys(t *testing.T) {
 	h.syncNow(accs[0])
 	h.waitMail("fourth", func() bool { return len(h.items()) == 1 })
 	h.click("fourth")
-	h.click("fourth")
-	h.tt.Key(0, ui.KeyDelete)
+	h.tt.Key(0, ui.KeyDelete) // on the open mail
 	h.waitMail("fourth deleted", func() bool { return len(h.items()) == 0 })
 }
 
@@ -670,22 +561,16 @@ func TestRowMenuByState(t *testing.T) {
 	choose("标为未读", "标为已读", "标为未读")
 	h.waitMail("unread", func() bool { return h.items()[0].Unread == 1 })
 	// The context menu selected this row; leave it before reopening it to read.
-	h.click("已标星")
-	h.click("全部收件箱")
-	h.click("first") // reads it; the list has the focus
+	h.folder("已标星")
+	h.folder("全部收件箱")
+	h.click("first") // reads it
 	h.waitMail("read by the reader", func() bool { return h.items()[0].Unread == 0 })
-	h.click("first")
-	h.tt.Key(0, ui.KeyS)
+	h.tt.Key(0, ui.KeyS) // on the open mail
 	h.waitMail("starred by S", func() bool { return h.items()[0].Flagged == 1 })
 	h.tt.Key(0, ui.KeyS)
 	h.waitMail("unstarred by S", func() bool { return h.items()[0].Flagged == 0 })
 	h.tt.Key(0, ui.KeyU)
 	h.waitMail("unread by U", func() bool { return h.items()[0].Unread == 1 })
-	// Click the star button directly on the row:
-	h.click("加星")
-	h.waitMail("starred by direct button", func() bool { return h.items()[0].Flagged == 1 })
-	h.click("取消星标")
-	h.waitMail("unstarred by direct button", func() bool { return h.items()[0].Flagged == 0 })
 }
 
 // TestContextMenuMoveRoleOptions verifies that right-clicking mail in any of
@@ -734,7 +619,7 @@ func TestContextMenuMoveRoleOptions(t *testing.T) {
 	h.waitMail("inbox empty after archive", func() bool { return len(h.items()) == 0 })
 
 	// 2. In Archive: navigate to Archive
-	h.click(i18n.T("mail.folder.archive"))
+	h.folder(i18n.T("mail.folder.archive"))
 	h.waitMail("in archive", func() bool { return len(h.items()) == 1 })
 	assertMenu([]string{inboxAct, junkAct, deleteAct}, []string{archiveAct})
 	if err := h.tt.ChooseMenuItem(junkAct); err != nil {
@@ -743,7 +628,7 @@ func TestContextMenuMoveRoleOptions(t *testing.T) {
 	h.waitMail("archive empty after junk", func() bool { return len(h.items()) == 0 })
 
 	// 3. In Junk: navigate to Junk
-	h.click(i18n.T("mail.folder.junk"))
+	h.folder(i18n.T("mail.folder.junk"))
 	h.waitMail("in junk", func() bool { return len(h.items()) == 1 })
 	assertMenu([]string{inboxAct, archiveAct, deleteAct}, []string{junkAct})
 	if err := h.tt.ChooseMenuItem(deleteAct); err != nil {
@@ -752,7 +637,7 @@ func TestContextMenuMoveRoleOptions(t *testing.T) {
 	h.waitMail("junk empty after delete", func() bool { return len(h.items()) == 0 })
 
 	// 4. In Trash: navigate to Trash
-	h.click(i18n.T("mail.folder.trash"))
+	h.folder(i18n.T("mail.folder.trash"))
 	h.waitMail("in trash", func() bool { return len(h.items()) == 1 })
 	assertMenu([]string{inboxAct, archiveAct, junkAct, deleteAct}, nil)
 	// Delete here is permanent: it asks first, and cancelling keeps the mail.
@@ -771,7 +656,7 @@ func TestContextMenuMoveRoleOptions(t *testing.T) {
 	h.waitMail("trash empty after move to inbox", func() bool { return len(h.items()) == 0 })
 
 	// 5. Back in Inbox
-	h.click(i18n.T("mail.unified.inbox"))
+	h.folder(i18n.T("mail.unified.inbox"))
 	h.waitMail("back in inbox", func() bool { return len(h.items()) == 1 })
 	assertMenu([]string{archiveAct, junkAct, deleteAct}, []string{inboxAct})
 
@@ -780,7 +665,7 @@ func TestContextMenuMoveRoleOptions(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.waitMail("inbox empty after delete", func() bool { return len(h.items()) == 0 })
-	h.click(i18n.T("mail.folder.trash"))
+	h.folder(i18n.T("mail.folder.trash"))
 	h.waitMail("in trash again", func() bool { return len(h.items()) == 1 })
 	assertMenu([]string{deleteAct}, nil)
 	if err := h.tt.ChooseMenuItem(deleteAct); err != nil {
@@ -818,7 +703,7 @@ func TestDeletePermanentlyOptimisticAndUndo(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.waitMail("inbox empty after delete", func() bool { return len(h.items()) == 0 })
-	h.click(i18n.T("mail.folder.trash"))
+	h.folder(i18n.T("mail.folder.trash"))
 	h.waitMail("in trash", func() bool { return len(h.items()) == 1 })
 
 	// Delete in trash -> opens purge dialog
@@ -936,7 +821,7 @@ func TestContextMenuReplyForward(t *testing.T) {
 	h.syncNow(accs[0])
 	h.waitMail("two items", func() bool { return len(h.items()) == 2 })
 
-	h.click("first subject")
+	h.clickWith(ui.Cmd, "first subject") // chosen, not opened
 	h.tt.Key(ui.Cmd, ui.KeyA)
 	h.tt.Frame()
 	if n := h.app.mail.main.sel.Len(); n != 2 {
@@ -958,7 +843,7 @@ func TestContextMenuReplyForward(t *testing.T) {
 	if err := h.tt.ChooseMenuItem(i18n.T("mail.action.delete")); err != nil {
 		t.Fatal(err)
 	}
-	h.click(i18n.T("mail.folder.trash"))
+	h.folder(i18n.T("mail.folder.trash"))
 	h.waitMail("in trash", func() bool { return len(h.items()) >= 1 })
 	if err := h.tt.RightClick("first subject"); err != nil {
 		t.Fatal(err)
@@ -982,7 +867,7 @@ func TestBatchAcrossAccounts(t *testing.T) {
 		h.syncNow(acc)
 	}
 	h.waitMail("three threads", func() bool { return len(h.items()) == 3 })
-	h.click("hello alice@example.com")
+	h.clickWith(ui.Cmd, "hello alice@example.com")
 	h.tt.Key(ui.Cmd, ui.KeyA)
 	h.tt.Frame()
 	if n := h.app.mail.main.sel.Len(); n != 3 {
@@ -1025,6 +910,7 @@ func TestDraftsListRoute(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	h.openMenu()
 	h.waitMail("the drafts folder", func() bool { return h.tt.HasText("草稿") })
 	if n := slices.Index(h.tt.Texts(), "草稿"); n < 0 || slices.Contains(h.tt.Texts()[n+1:], "草稿") {
 		t.Fatalf("one 草稿 entry expected: %q", h.tt.Texts())
@@ -1045,6 +931,7 @@ func TestDraftsListRoute(t *testing.T) {
 	if id := h.composeOpened(0); id != keep.ID {
 		t.Fatalf("opened draft %d, want %d", id, keep.ID)
 	}
+	h.click("后退") // from the draft's pane to the list
 	h.click("写邮件")
 	if id := h.composeOpened(keep.ID); id <= keep.ID {
 		t.Fatalf("写邮件 opened draft %d", id)
@@ -1210,7 +1097,7 @@ func TestSelectionKeepsToMode(t *testing.T) {
 	h.syncNow(accs[0])
 	h.waitMail("two threads", func() bool { return len(h.items()) == 2 })
 	p := h.app.mail
-	h.click("note alpha")
+	h.clickWith(ui.Cmd, "note alpha")
 	h.tt.Key(ui.Cmd, ui.KeyA)
 	h.tt.Frame()
 	if p.main.sel.Len() != 2 {
@@ -1236,8 +1123,8 @@ func TestSelectionKeepsToMode(t *testing.T) {
 	h.typeText("note")
 	h.tt.Key(0, ui.KeyEnter)
 	h.until("both found", func() bool { return p.searched && len(p.results) == 2 })
-	// only the mail open stays chosen, by its own key, not the thread list's
-	if got := p.chosen(p.shown()); len(got) != 1 || got[0].Subject != "note alpha" {
+	// none of the results is chosen by the thread list's choice (no mail is open)
+	if got := p.chosen(p.shown()); len(got) != 0 {
 		t.Fatalf("search results chosen by the thread list's choice: %+v", got)
 	}
 	h.tt.Key(0, ui.KeyEscape)
@@ -1298,39 +1185,12 @@ func TestLocalDraftsEntry(t *testing.T) {
 	if _, err := h.env.Svc.SaveDraft(context.Background(), d); err != nil {
 		t.Fatal(err)
 	}
-	h.click("草稿")
+	h.folder("草稿")
 	h.see("local only")
 	h.click("local only")
 	h.click("继续编辑")
 	if id := h.composeOpened(0); id != d.ID {
 		t.Fatalf("opened draft %d, want %d", id, d.ID)
-	}
-}
-
-func TestAccountFoldPersists(t *testing.T) {
-	h, accs := mailHarness(t, nil, "alice@example.com", "carol@example.com")
-	h.tt.SetPreferences(ui.Preferences{ReduceMotion: true}) // the fold opens and closes at once
-	count := func() int { return h.countTexts("已发送") }
-	h.waitMail("the first account's folders", func() bool { return count() == 1 })
-	if *h.app.mail.accountOpen(accs[1].ID) {
-		t.Fatal("the second account starts unfolded")
-	}
-	aliceFolders := "alice@example.com · " + i18n.T("mail.other_folders")
-	h.click(aliceFolders)
-	if n := count(); n != 0 || *h.app.mail.accountOpen(accs[0].ID) {
-		t.Fatalf("%d 已发送 folders after folding alice, want 0", n)
-	}
-	h.app.navigate(Route{Page: PageSettings})
-	h.tt.Frame()
-	h.app.navigate(Route{Page: PageMail})
-	h.tt.Frame()
-	h.tt.Frame()
-	if n := count(); n != 0 || *h.app.mail.accountOpen(accs[0].ID) {
-		t.Fatalf("%d 已发送 folders back on the mail page, want alice's still folded", n)
-	}
-	h.click(aliceFolders)
-	if n := count(); n != 1 {
-		t.Fatalf("%d 已发送 folders after unfolding alice, want 1", n)
 	}
 }
 
@@ -1419,38 +1279,5 @@ func TestEmptyFolderLoadingOlder(t *testing.T) {
 		if s == "没有邮件" || strings.HasPrefix(s, "正在加载更早") {
 			t.Fatalf("%q while the empty folder loads: %q", s, h.tt.Texts())
 		}
-	}
-}
-
-// List row avatars align to the same 16 px left visual axis as the list header
-// ("今天"), with the unread dot pinned as a badge on the avatar's top-left corner.
-func TestMailListAvatarAlignsWithHeader(t *testing.T) {
-	h, accs := mailHarness(t, []coretest.Option{coretest.WithoutAutoSync()}, "alice@example.com")
-	base := h.clock.Now()
-	h.put(accs[0], "INBOX", coretest.Msg("Kraken <support@kraken.com>", "alice@example.com", "Ready to trade", "verify identity", at(base, 1)))
-	h.syncNow(accs[0])
-	h.waitMail("inbox mail", func() bool { return len(h.items()) == 1 })
-	h.tt.Frame()
-
-	today, ok := h.tt.Find(i18n.T("mail.group.today"))
-	if !ok {
-		t.Fatalf("missing group heading: %q", h.tt.Texts())
-	}
-	who, ok := h.tt.Find("Kraken")
-	if !ok {
-		t.Fatalf("missing sender row: %q", h.tt.Texts())
-	}
-	dot, ok := h.tt.Find(i18n.Tf("mail.row.unread", 1))
-	if !ok {
-		t.Fatalf("missing unread dot: %q", h.tt.Texts())
-	}
-	// Avatar (32 px) + gap (10 px) sits directly to the left of the sender column.
-	avatarX := who.X - 42
-	if math.Abs(float64(avatarX-today.X)) > 1 {
-		t.Fatalf("avatar left X = %.1f, group heading X = %.1f (who.X=%.1f): want aligned to 16 px axis", avatarX, today.X, who.X)
-	}
-	// Unread badge (12 px outer with 2 px ring) pins at (-5, -5) relative to avatar corner.
-	if math.Abs(float64(dot.X-(avatarX-5))) > 1 {
-		t.Fatalf("unread dot X = %.1f, want %.1f (corner badge on avatar at %.1f)", dot.X, avatarX-5, avatarX)
 	}
 }

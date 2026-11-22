@@ -347,7 +347,7 @@ func Separator(c *ui.Context, vertical bool) ui.Element {
 // stays still under ReduceMotion, which Loop does not honor itself.
 func Skeleton(c *ui.Context, w, h float32) ui.Element {
 	t := theme.Of(c)
-	b := ui.Box(c).Height(h).Radius(t.Radius.Md).Background(tint(t, 1))
+	b := ui.Box(c).Height(h).Radius(t.Radius.Md).Background(t.SkeletonA.Mix(t.SkeletonB, 0.5)) // Aurora's loading grey
 	if w == 0 {
 		b.FillWidth()
 	} else {

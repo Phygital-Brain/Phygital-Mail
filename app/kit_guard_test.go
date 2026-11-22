@@ -226,7 +226,7 @@ func TestControlHeightsOnScale(t *testing.T) {
 // title, heading and display weight (Text.Base and up); caption and body
 // text (Xs, Sm) take 400 or 500.
 func TestSemiboldOnlyAtTitleSizes(t *testing.T) {
-	titled := regexp.MustCompile(`Text\.(Base|Xl|X3l)\b`)
+	titled := regexp.MustCompile(`Text\.(Base|Xl|X3l)\b|theme\.ReaderTitle\b`) // the open mail's title is 28 (Aurora)
 	for _, dir := range []string{".", "../internal/kit"} {
 		paths, _ := filepath.Glob(filepath.Join(dir, "*.go"))
 		for _, p := range paths {

@@ -2394,5 +2394,9 @@
   "reader_thread_expand_action": "Expandir",
   "settings_rules_match_all": "Cumplir todas las condiciones",
   "settings_rules_match_any": "Cumplir alguna condición",
-  "settings_rules_edit": "Editar"
+  "settings_rules_edit": "Editar",
+  "mail_menu_folders": "Carpetas",
+  "mail_all_read": "todo leído",
+  "mail_inbox_zero": "Bandeja vacía",
+  "mail_inbox_zero_desc": "Nada nuevo. Disfruta la calma."
 }
