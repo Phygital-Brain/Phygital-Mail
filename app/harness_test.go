@@ -72,6 +72,14 @@ func newHarnessDev(t *testing.T, dev bool, opts []coretest.Option, setup ...func
 	t.Helper()
 	h := &harness{t: t, env: coretest.New(t, opts...), plat: &fakePlatform{}, clock: newFakeClock(), dev: dev}
 	h.plat.svc = h.env.Svc
+	// New installs ask before loading remote images; most reader tests are about
+	// loading, so a harness runs "auto" unless a test's setup sets its own mode.
+	if st, err := h.env.Svc.GetSettings(context.Background()); err == nil && st.RemoteImages == "ask" {
+		st.RemoteImages = "auto"
+		if _, err := h.env.Svc.SetSettings(context.Background(), st); err != nil {
+			t.Fatal(err)
+		}
+	}
 	for _, s := range setup {
 		s(h.env)
 	}

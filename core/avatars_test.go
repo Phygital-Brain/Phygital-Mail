@@ -41,6 +41,12 @@ func avatarPNG(t *testing.T) []byte {
 
 func newAvatarFixture(t *testing.T, handler http.HandlerFunc) *avatarFixture {
 	t.Helper()
+	return newAvatarFixtureWith(t, false, handler)
+}
+
+// newAvatarFixtureWith: defaultSettings true keeps the stored settings as a new install has them.
+func newAvatarFixtureWith(t *testing.T, defaultSettings bool, handler http.HandlerFunc) *avatarFixture {
+	t.Helper()
 	f := &avatarFixture{}
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
@@ -61,6 +67,9 @@ func newAvatarFixture(t *testing.T, handler http.HandlerFunc) *avatarFixture {
 	f.s, err = New(t.Context(), Options{DataDir: t.TempDir(), ImageClient: &http.Client{Transport: tr}})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, f.s.Close()) })
+	if !defaultSettings {
+		setRemoteImages(t, f.s, "auto") // these tests are about loading; the default is "ask"
+	}
 	_, err = f.s.db.Execute(t.Context(), "INSERT INTO accounts(id, email) VALUES (1, 'me@example.com')")
 	require.NoError(t, err)
 	_, err = f.s.db.Execute(t.Context(), "INSERT INTO folders(id, account_id, name, role) VALUES (1, 1, 'INBOX', 'inbox')")
@@ -892,4 +901,25 @@ func TestContactAvatarZeroMailConnectedComponentAndFallback(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "favicon", got.Source)
 	assert.Equal(t, good, got.Data)
+}
+
+// TestRemoteImagesDefaultAsk: a new install loads nothing remote by itself; "auto" turns it on.
+func TestRemoteImagesDefaultAsk(t *testing.T) {
+	f := newAvatarFixtureWith(t, true, func(w http.ResponseWriter, r *http.Request) { w.Write(avatarPNG(t)) })
+	st, err := f.s.GetSettings(t.Context())
+	require.NoError(t, err)
+	assert.Equal(t, "ask", st.RemoteImages)
+	id := addMessage(t, f.s, "s", "Bob <bob@example.com>", "plain", "", 1)
+	ok, err := f.s.ImagesAllowed(t.Context(), id)
+	require.NoError(t, err)
+	assert.False(t, ok, "default settings: remote images wait for the user")
+	got, err := f.s.SenderAvatar(t.Context(), id, false)
+	require.NoError(t, err)
+	assert.Empty(t, got.Data)
+	assert.Empty(t, f.hits(), "no avatar request by default")
+
+	setRemoteImages(t, f.s, "auto")
+	ok, err = f.s.ImagesAllowed(t.Context(), id)
+	require.NoError(t, err)
+	assert.True(t, ok)
 }

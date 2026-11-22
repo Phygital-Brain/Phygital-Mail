@@ -43,7 +43,19 @@ type syncEnv struct {
 
 func newSyncEnv(t *testing.T, opts ...testmail.Option) *syncEnv {
 	t.Helper()
-	return newSyncEnvWith(t, Options{}, opts...)
+	e := newSyncEnvWith(t, Options{}, opts...)
+	setRemoteImages(t, e.s, "auto") // most tests are about loading; the default is "ask"
+	return e
+}
+
+// setRemoteImages sets the RemoteImages setting of s.
+func setRemoteImages(t *testing.T, s *Service, mode string) {
+	t.Helper()
+	st, err := s.GetSettings(bg)
+	require.NoError(t, err)
+	st.RemoteImages = mode
+	_, err = s.SetSettings(bg, st)
+	require.NoError(t, err)
 }
 
 // newSyncEnvWith is newSyncEnv with o's options (DataDir and ImageClient are set here).

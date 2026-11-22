@@ -19,6 +19,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/Phygital-Brain/phygital-mail/internal/imagefetch"
 	"github.com/emersion/go-msgauth/authres"
 	"golang.org/x/net/publicsuffix"
 	"golang.org/x/text/unicode/norm"
@@ -225,6 +226,9 @@ func parseBIMIAuthorityURL(txt string) string {
 	return authority
 }
 
+// vmcTransport connects to public addresses only. A test may swap it for one that reaches loopback.
+var vmcTransport http.RoundTripper = imagefetch.NewTransport(false)
+
 func verifyVMCURL(ctx context.Context, domain, certURL string) bool {
 	u, err := url.Parse(certURL)
 	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
@@ -234,7 +238,10 @@ func verifyVMCURL(ctx context.Context, domain, certURL string) bool {
 	if err != nil {
 		return false
 	}
-	client := &http.Client{Timeout: 2500 * time.Millisecond, CheckRedirect: func(req *http.Request, via []*http.Request) error {
+	// The sender names this URL. It is fetched through the image fetcher's
+	// transport, which connects to public addresses only: a mail cannot make
+	// the app call the local network or this computer.
+	client := &http.Client{Transport: vmcTransport, Timeout: 2500 * time.Millisecond, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if req.URL.Scheme != "https" || req.URL.User != nil || len(via) >= 5 {
 			return http.ErrUseLastResponse
 		}

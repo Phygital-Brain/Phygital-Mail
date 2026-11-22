@@ -51,7 +51,7 @@ func TestTrustImageSenderCap(t *testing.T) {
 }
 
 func TestImagesAllowed(t *testing.T) {
-	e := newSyncEnv(t)
+	e := newSyncEnvWith(t, Options{}) // default settings
 	require.NoError(t, e.im.User.Create("Junk", nil))
 	require.NoError(t, e.im.User.Create("Spam2", nil))
 	e.put(t, "INBOX", eml("a@x", "Bob <bob@example.com>", "alice@example.com", "s", day, "b"))
@@ -71,8 +71,12 @@ func TestImagesAllowed(t *testing.T) {
 		_, err = e.s.SetSettings(bg, st)
 		require.NoError(t, err)
 	}
-	assert.True(t, trusted("a@x"), "automatic by default")
+	assert.False(t, trusted("a@x"), "ask by default: nothing loads by itself")
+	mode("auto")
+	assert.True(t, trusted("a@x"), "auto allows")
 	assert.False(t, trusted("c@x"), "but never in the junk folder")
+	mode("")
+	assert.True(t, trusted("a@x"), "an empty stored value still means auto")
 	mode("ask")
 	require.NoError(t, e.s.TrustImageSender(bg, "bob@example.com"))
 	assert.False(t, trusted("a@x"), "ask: even a trusted sender")

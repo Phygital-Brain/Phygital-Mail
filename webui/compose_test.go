@@ -97,7 +97,7 @@ func TestComposeLoadOwnDraft(t *testing.T) {
 	assert.Equal(t, d.Revision, st.Revision)
 	assert.Equal(t, d.UpdatedAt.UnixMilli(), st.UpdatedAt)
 	assert.NotZero(t, st.UpdatedAt)
-	assert.Equal(t, "system", st.Theme.Mode)
+	assert.Equal(t, "dark", st.Theme.Mode)
 }
 
 func TestComposeSaveThenLoad(t *testing.T) {

@@ -150,8 +150,8 @@ type Settings struct {
 	// default, else 280 to 560.
 	ListWidth int
 	// RemoteImages is when a message's remote images and sender avatars load, through the image
-	// proxy: "auto" (default, "" too) at once, "trusted" for the trusted
-	// senders only, "ask" after 加载图片. Mail in Junk never loads them by itself.
+	// proxy: "ask" (the default) after 加载图片, "auto" ("" too) at once, "trusted" for the trusted
+	// senders only. Mail in Junk never loads them by itself.
 	RemoteImages string
 	// ProxyMode is what mail, remote images, unsubscribes and the update
 	// check connect through (网络代理, Service.Proxy): ProxySystem (the
@@ -269,7 +269,7 @@ const (
 )
 
 func defaultSettings() Settings {
-	return Settings{Theme: "dark", Density: "standard", FontSize: 14, SettingsVersion: settingsVersion, ReplyLanguage: "match", RemoteImages: "auto",
+	return Settings{Theme: "dark", Density: "standard", FontSize: 14, SettingsVersion: settingsVersion, ReplyLanguage: "match", RemoteImages: "ask",
 		BackgroundReceive: BackgroundReceiveUntilQuit, ShowTrayIcon: true, UnreadOnAppIcon: true, NotifyNewMail: true, NotifyPreview: true, ThreadView: true, BackgroundSync: BackgroundSyncInbox,
 		ThreadCollapse: true, ThreadCollapseThreshold: DefaultThreadCollapse, AutoLabel: true, LabelDisplay: LabelDisplayBoth, JudgeThreshold: 0.8,
 		MCPSend: MCPSendConfirm, Masking: true, MaskCategories: defaultMaskCategories(),
