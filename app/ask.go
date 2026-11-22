@@ -215,9 +215,9 @@ func (a *App) EditRule(r core.Rule, conv, approval int64, ask string) {
 // NewConversation shows a new conversation, as the sidebar's 新对话 does.
 func (a *App) NewConversation() { a.navigate(Route{Page: PageAssistant}) }
 
-// Search opens the search palette, as ⌘K and ⌘F do: the Assistant page forwards
-// them, as native shortcuts miss keys it has.
-func (a *App) Search() { a.openPalette() }
+// Search puts the cursor in the mail page's search field, as ⌘K and ⌘F do: the
+// Assistant page forwards them, as native shortcuts miss keys it has.
+func (a *App) Search() { a.openSearch() }
 
 // Navigate goes back (dir < 0) or forward (dir > 0), as ⌘[ and ⌘] do: the
 // Assistant page forwards them, as native shortcuts miss keys it has.

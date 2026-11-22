@@ -2427,10 +2427,10 @@ func (a *App) BodyNavigate(view ui.NativeWebView, dir int) {
 	}
 }
 
-// BodySearch opens the search palette for a body's page (⌘F, ⌘K).
+// BodySearch puts the cursor in the search field for a body's page (⌘F, ⌘K).
 func (a *App) BodySearch(view ui.NativeWebView) {
 	if a.readerOf(view).current(view) {
-		a.openPalette()
+		a.openSearch()
 	}
 }
 

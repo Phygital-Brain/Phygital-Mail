@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/Phygital-Brain/phygital-mail/core"
 	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
@@ -25,11 +26,18 @@ type ComposeFrame struct {
 	toasts        []ui.Toast
 	bar, field    ui.Rect // the page's, in its own coordinates
 	origin        ui.Rect // where the view is in the window, as last laid out
+	painted       bool    // the page has said it is up: before, its view is clear, not the web view's flat grey
 }
+
+// composePaintWait is the longest the view stays clear for a page that has not
+// said it is up: a page that never does is shown after it.
+const composePaintWait = 1500 * time.Millisecond
 
 // NewComposeFrame is the frame of view, which invalidate draws again.
 func NewComposeFrame(view ui.NativeWebView, invalidate func()) *ComposeFrame {
-	return &ComposeFrame{view: view, invalidate: invalidate}
+	f := &ComposeFrame{view: view, invalidate: invalidate}
+	time.AfterFunc(composePaintWait, func() { f.set(func() { f.painted = true }) })
+	return f
 }
 
 func (f *ComposeFrame) set(fn func()) {
@@ -42,7 +50,7 @@ func (f *ComposeFrame) set(fn func()) {
 // SetTitleBar keeps title (the subject, or 新邮件) and shows status (the save
 // state) in the top bar.
 func (f *ComposeFrame) SetTitleBar(title, status string) {
-	f.set(func() { f.title, f.status = title, status })
+	f.set(func() { f.title, f.status, f.painted = title, status, true }) // its page runs: it has painted
 }
 
 // Toast shows text as a toast of kind: kit.ToastSuccess, ToastWarning,
@@ -80,7 +88,6 @@ type inlineCompose struct {
 func (a *App) ShowCompose(f *ComposeFrame, draftID int64) {
 	ic := &inlineCompose{frame: f, draft: draftID}
 	a.compose = ic
-	a.palette.open = false
 	var d core.Draft
 	a.do(func(ctx context.Context) (err error) {
 		d, err = a.svc.GetDraft(ctx, draftID)
@@ -140,11 +147,11 @@ func (a *App) ComposeView(c *ui.Context) {
 	}
 	f := ic.frame
 	t := theme.Of(c)
-	if !a.palette.open && c.Shortcut(0, ui.KeyEscape) { // ⌘[ is the shell's (App.View)
+	if c.Shortcut(0, ui.KeyEscape) { // ⌘[ is the shell's (App.View)
 		a.closeCompose()
 	}
 	f.mu.Lock()
-	status, toasts, bar, field := f.status, f.toasts, f.bar, f.field
+	status, toasts, bar, field, painted := f.status, f.toasts, f.bar, f.field, f.painted
 	f.toasts = nil
 	f.mu.Unlock()
 	for _, ts := range toasts {
@@ -170,6 +177,9 @@ func (a *App) ComposeView(c *ui.Context) {
 				return
 			}
 			view := kit.WebView(c, f.view).Grow(1).FillWidth()
+			if !painted { // the web view is a flat grey until its page paints: leave it clear till then
+				view.Opacity(0)
+			}
 			if b := view.Bounds(); b.W > 0 {
 				f.mu.Lock()
 				f.origin = b

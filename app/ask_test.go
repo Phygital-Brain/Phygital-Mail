@@ -202,11 +202,12 @@ func TestAskDeleteShown(t *testing.T) {
 	}
 }
 
-// The Assistant page's title bar has the search field too: it opens the palette.
+// The Assistant page's title bar has the search field too: it takes you to
+// the mail page's field, with the cursor in it.
 func TestAskSidebarSearch(t *testing.T) {
 	h, _, _ := askHarness(t, true)
 	h.click("搜索")
-	h.until("the palette", func() bool { return paletteShown(h) })
+	h.until("the field on the mail page", func() bool { return h.app.route.Page == PageMail && h.app.mail.fieldFocused })
 }
 
 // The Assistant page's view origin is where the sidebar leaves it once laid out: the

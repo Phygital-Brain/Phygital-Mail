@@ -301,7 +301,7 @@ func (a *App) View(c *ui.Context) {
 		ui.Column(c).Grow(1).Children(func() { a.page().Content(c) })
 	default:
 		if c.Shortcut(ui.Cmd, ui.KeyK) {
-			a.openPalette()
+			a.openSearch()
 		}
 		a.backdrop(c)
 		ui.Row(c).Grow(1).AlignItems(ui.Stretch).Children(func() {
@@ -324,7 +324,6 @@ func (a *App) View(c *ui.Context) {
 				a.body(c)
 			})
 		})
-		a.palette.view(c)
 	}
 	if a.addAccount != nil {
 		a.addAccount.sheetView(c)
@@ -590,15 +589,15 @@ func (a *App) ToggleSidebar() { a.sidebarHidden = !a.sidebarHidden }
 func (a *App) OpenAbout() { a.navigate(Route{Page: PageSettings, Settings: "about"}) }
 
 // titleSearch is the top bar's search field of the mail, contacts and Assistant
-// pages (and all pages in splitChrome): a small flat input that opens the
-// palette (⌘K / Ctrl K) at a click.
+// pages (and all pages in splitChrome): a small flat input that takes you to the
+// mail page's search field (⌘K / Ctrl K) at a click.
 func (a *App) titleSearch(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	w := float32(theme.TitleSearchWidth)
 	if splitChrome() {
 		w = theme.SplitTitleSearchWidth
 	}
-	box := kit.InputButton(c, kit.InputOpts{Size: kit.SizeSm, Flat: true, Tint: true}, a.openPalette).Label(i18n.T("mail.search")).
+	box := kit.InputButton(c, kit.InputOpts{Size: kit.SizeSm, Flat: true, Tint: true}, a.openSearch).Label(i18n.T("mail.search")).
 		Width(w).MinWidth(0).Gap(th.Space(2))
 	if !splitChrome() {
 		box.Margin(0, th.Space(3), 0, 0)

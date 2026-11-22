@@ -388,20 +388,23 @@ func TestSearch(t *testing.T) {
 	h.syncNow(accs[0])
 	h.waitMail("two threads", func() bool { return len(h.items()) == 2 })
 	openListSearch(h)
-	h.see("只搜索已同步到本机的邮件")
+	h.see("有附件")
 	h.typeText("Invoice")
-	h.tt.Key(0, ui.KeyEnter)
-	h.until("the search result", func() bool { return h.app.mail.searched && len(h.app.mail.results) == 1 })
+	h.until("the search result", func() bool {
+		return h.app.mail.searched && !h.app.mail.searching.loading && len(h.app.mail.results) == 1
+	})
 	if h.tt.HasText("Lunch") || !h.tt.HasText("Invoice March") {
 		t.Fatalf("search shows %q", h.tt.Texts())
 	}
-	h.tt.Key(0, ui.KeyEscape)
+	h.tt.Key(0, ui.KeyEscape) // clears the text
 	h.see("Lunch")
 	if h.app.mail.searched || h.tt.HasText("只搜索已同步到本机的邮件") {
 		t.Fatal("Escape did not leave the search")
 	}
-	h.click("搜索") // the sidebar's button opens the palette
-	h.until("the palette", func() bool { return paletteShown(h) })
+	h.tt.Key(0, ui.KeyEscape)
+	h.until("the field left", func() bool { return !h.app.mail.searchOpen })
+	h.click("搜索") // the top bar's field: the cursor goes in it
+	h.until("the field", func() bool { return h.app.mail.fieldFocused })
 }
 
 // The empty search says which range was searched: the account's, the one
@@ -1078,8 +1081,8 @@ func TestSearchDropsStaleResults(t *testing.T) {
 	p.runSearch()
 	h.queued("the late answer", 1)
 	h.tt.Key(0, ui.KeyEscape)
-	if p.searchOpen {
-		t.Fatal("Escape did not leave the search")
+	if p.query != "" || p.searched {
+		t.Fatal("Escape did not clear the text and leave the results")
 	}
 	p.searchOpen = true
 	h.drain()
@@ -1121,10 +1124,9 @@ func TestSelectionKeepsToMode(t *testing.T) {
 	}
 	openListSearch(h)
 	h.typeText("note")
-	h.tt.Key(0, ui.KeyEnter)
-	h.until("both found", func() bool { return p.searched && len(p.results) == 2 })
-	// none of the results is chosen by the thread list's choice (no mail is open)
-	if got := p.chosen(p.shown()); len(got) != 0 {
+	h.until("both found", func() bool { return p.searched && !p.searching.loading && len(p.results) == 2 })
+	// the results have a choice of their own, the first one: not the thread list's two
+	if got := p.chosen(p.shown()); len(got) != 1 {
 		t.Fatalf("search results chosen by the thread list's choice: %+v", got)
 	}
 	h.tt.Key(0, ui.KeyEscape)

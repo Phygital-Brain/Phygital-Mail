@@ -20,6 +20,12 @@ func (p *mailPage) Content(c *ui.Context) {
 	a, th := p.a, c.Theme()
 	p.viewDeleteDialog(c)
 	p.viewLeaveDialog(c)
+	if p.viewEdit != nil || p.reading(p.isDraftsView()) {
+		p.fieldFocused = false // the bar's field is not built: it has no cursor
+		if !p.searched {
+			p.searchOpen = false // the filters wait for the next search
+		}
+	}
 	if e := p.viewEdit; e != nil {
 		kit.Panel(c, theme.RailRadius).Grow(1).Margin(theme.RailMargin, theme.RailMargin, theme.RailMargin, th.Space(2)).Children(func() { e.view(c) })
 		return
@@ -40,6 +46,8 @@ func (p *mailPage) Content(c *ui.Context) {
 	a.statusStrip(c)
 	ui.Column(c).Grow(1).MinHeight(0).Margin(0, 0, theme.RailMargin, 0).Children(func() {
 		switch {
+		case p.searched:
+			p.listView(c)
 		case p.view.Unified == "outbox":
 			p.outboxView(c, i18n.T("mail.outbox"), p.outbox, "")
 		case p.view.Unified == "scheduled":
@@ -98,6 +106,9 @@ func (p *mailPage) listBar(c *ui.Context) {
 	if p.a.route.View.Unified == "inbox" && p.inboxUnread() == 0 {
 		sub = i18n.T("mail.all_read")
 	}
+	if p.searched { // a quiet Search state, with how many were found
+		title, sub = i18n.T("mail.search"), p.searchCount()
+	}
 	p.bar(c).Children(func() {
 		anchor := kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: func() { p.menuOpen = !p.menuOpen }}).
 			Label(title).Height(theme.TileSize).Padding(0, th.Space(2)).Gap(th.Space(2.5)).AlignItems(ui.Center).Shrink(1).MinWidth(0).Expanded(p.menuOpen)
@@ -118,7 +129,7 @@ func (p *mailPage) listBar(c *ui.Context) {
 			p.filterToggle(c)
 		}
 		ui.Spacer(c)
-		a.titleSearchField(c)
+		p.searchField(c)
 		compose := kit.Button(c, i18n.T("mail.compose"), kit.ButtonOpts{Icon: "square-pen"}).Height(theme.ButtonHeight).PaddingX(theme.ButtonPadX).Radius(theme.ControlRadius).FontSize(theme.TextControl).FontWeight(theme.Semibold).Shrink(0)
 		compose.OnClick(p.compose)
 	})
@@ -149,18 +160,41 @@ func (p *mailPage) filterToggle(c *ui.Context) {
 	})
 }
 
-// titleSearchField is the 250 wide search field: it opens the palette (⌘K).
-func (a *App) titleSearchField(c *ui.Context) {
+// searchField is the 250 wide search field of the list's top bar: a real text
+// field. Typing searches as it goes and the results take the list's place;
+// ↑↓ move through them, ↵ opens one, Escape clears the text and then leaves.
+func (p *mailPage) searchField(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
-	b := kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: a.openPalette}).Label(i18n.T("mail.search")).
-		Width(theme.SearchWidth).Height(theme.SearchHeight).Padding(0, theme.SearchPad).Gap(th.Space(2.5)).AlignItems(ui.Center).Radius(theme.ControlRadius).Shrink(1).MinWidth(theme.SearchMin).Background(t.Field)
-	if b.Hovered() {
-		b.Background(t.Field.Mix(t.Foreground, 0.06))
+	box := ui.Row(c.Key("search-field")).Width(theme.SearchWidth).Height(theme.SearchHeight).Padding(0, theme.SearchPad).Gap(th.Space(2.5)).AlignItems(ui.Center).
+		Radius(theme.ControlRadius).Shrink(1).MinWidth(theme.SearchMin).Background(t.Field).Role(ui.RoleGroup).Label(i18n.T("mail.search"))
+	ring := ui.Transparent
+	if box.FocusWithin() {
+		ring = t.Accent.Alpha(0.4) // the design's focus ring: 2 outside, the control's radius
+	} else if box.Hovered() {
+		box.Background(t.Field.Mix(t.Foreground, 0.06))
 	}
-	b.Children(func() {
+	box.Shadow(0, 0, 0, theme.SearchRing, ring)
+	box.Children(func() {
 		ui.Icon(c, icons.Get("search")).Size(theme.SearchIcon, theme.SearchIcon).Shrink(0).TextColor(t.Faint).Role(ui.RoleNone)
-		kit.Text(c, i18n.T("mail.search"), theme.TextControl).TextColor(t.Faint).SingleLine().Shrink(1).Role(ui.RoleNone)
+		in := kit.Input(c, &p.query, kit.InputOpts{Bare: true, Placeholder: i18n.T("mail.search")}).Label(i18n.T("mail.search")).FocusRing(false).
+			Grow(1).Shrink(1).MinWidth(0).Height(theme.SearchHeight).FontSize(theme.TextControl).OnTextKey(p.searchKey)
+		if p.focusSearch {
+			in.Focus()
+			p.focusSearch = false
+		}
+		if focused := in.Focused(); focused != p.fieldFocused {
+			p.fieldFocused = focused
+			if focused {
+				p.searchOpen = true // the filters show under the bar
+			}
+		}
+		if p.query != "" {
+			kit.IconButton(c, "x", i18n.T("mail.search.clear"), kit.ButtonOpts{Variant: kit.Ghost, Size: kit.SizeXs}).Shrink(0).OnClick(p.clearSearch)
+		}
 	})
+	if p.query != p.asked { // typed: search again, as each key comes
+		p.runSearch()
+	}
 }
 
 // statusStrip is the update card and the sync alert, a row between the top bar
@@ -185,7 +219,7 @@ func (a *App) statusStrip(c *ui.Context) {
 // readerBar is the open mail's top bar: back at the left, the actions at the
 // right. Escape goes back too.
 func (p *mailPage) readerBar(c *ui.Context, isDrafts bool) {
-	if !p.a.palette.open && c.Shortcut(0, ui.KeyEscape) {
+	if c.Shortcut(0, ui.KeyEscape) {
 		p.closeReader()
 		return
 	}
@@ -386,7 +420,7 @@ func (p *mailPage) subjectLine(c *ui.Context, subject string, weight int, previe
 		if preview != "" {
 			ui.Text(c, preview).FontSize(theme.TextRow).TextColor(t.Muted).SingleLine().Shrink(subjectShrink)
 		}
-		ui.Row(c).Shrink(0).Children(func() { p.a.rowChips(c, labels) }) // its labels, at the end of the line
+		p.a.rowLabels(c, labels) // its labels, at the end of the line, as quiet dots
 	})
 }
 
@@ -410,9 +444,10 @@ func (p *mailPage) rowActions(c *ui.Context, it mailItem) {
 	one("trash-2", i18n.T("mail.action.delete"), "delete")
 }
 
-// resultRow is a search result in the same grid: no unread dot, the sender (or
-// who a sent mail went to), the subject and the start of the text with the
-// matches marked, and its folder in place of the buttons.
+// resultRow is a search result in the list's own row: the unread dot, the
+// sender (or who a sent mail went to), the subject and the start of the text
+// with the matches marked, the date, and the hover buttons. Its folder, where
+// it is, follows the text, quiet.
 func (p *mailPage) resultRow(c *ui.Context, it mailItem) ui.Element {
 	t := theme.Of(c)
 	q := p.hlQuery
@@ -420,24 +455,29 @@ func (p *mailPage) resultRow(c *ui.Context, it mailItem) ui.Element {
 	if subject == "" {
 		subject = i18n.T("mail.no_subject")
 	}
+	whoW, subjW := 500, 400
+	if it.Unread > 0 {
+		whoW, subjW = theme.Semibold, 500
+	}
 	row := p.rowLine(c, rowOpts{
-		attach: it.Attach, starred: it.Flagged > 0, date: listTime(p.a.clock.Now(), it.Date),
+		unread: it.Unread, attach: it.Attach, starred: it.Flagged > 0, date: listTime(p.a.clock.Now(), it.Date),
 		who: func() {
-			ui.Text(c, p.resultWho(it)).FontSize(theme.TextRow).FontWeight(500).SingleLine().Shrink(1)
+			ui.Text(c, p.resultWho(it)).FontSize(theme.TextRow).FontWeight(whoW).TextColor(t.Foreground).SingleLine().Shrink(1)
 			securityIcon(c, p.a.settings, it.Security)
 		},
 		middle: func() ui.Element {
 			return ui.Row(c).Gap(c.Theme().Space(3)).AlignItems(ui.Center).Children(func() {
-				marked(c, subject, q).FontSize(theme.TextRow).FontWeight(500).TextColor(t.Foreground).SingleLine().Shrink(1)
+				marked(c, subject, q).FontSize(theme.TextRow).FontWeight(subjW).TextColor(t.Foreground).SingleLine().Shrink(1)
 				if it.Snippet != "" {
 					marked(c, it.Snippet, q).FontSize(theme.TextRow).TextColor(t.Muted).SingleLine().Shrink(subjectShrink)
 				}
-				ui.Row(c).Shrink(0).Children(func() { p.a.rowChips(c, it.Labels) })
+				p.a.rowLabels(c, it.Labels)
 				if line := p.folderLine(it); line != "" { // where it is
 					kit.Text(c, line, theme.TextCaption).TextColor(t.Faint).SingleLine().Shrink(subjectShrink)
 				}
 			})
 		},
+		actions: func() { p.rowActions(c, it) },
 	})
 	if row.RowClicked() {
 		p.openItem(it)

@@ -123,7 +123,17 @@ type mailPage struct {
 	results              []mailItem
 	hlQuery              string // the query the results answer: what they highlight
 	sf                   searchFilters
-	searching            latest // left, its answer is dropped
+	searching            latest     // left, its answer is dropped
+	asked                string     // the text the last search ran on: the field changing it searches again
+	focusSearch          bool       // the top bar's field takes the focus when it is built
+	fieldFocused         bool       // it had it in the last frame
+	hits                 []hitGroup // the other kinds' hits above the results: contacts, attachments, commands
+	hitFlat              []hitItem  // hits' lines in order, as the entries index them
+	hitClip              string     // an address to copy in the next frame
+	hitDelAsk            bool       // a conversation hit's delete awaits its confirmation
+	hitDelID             int64
+	shownEntries         []listEntry // as the list last built them, which the search field's keys act on
+	shownRows            []mailItem
 
 	reader *reader // the thread or message the route names
 
@@ -699,46 +709,39 @@ func listTime(now, t time.Time) string {
 	return i18n.FormatDate(t, now)
 }
 
-// listHeader is the search box, or the first date group's heading (the
-// list carries the later ones) with the all/unread tabs.
-func (p *mailPage) listHeader(c *ui.Context, head string) {
+// listHeader is the search's strip above the results: its filters, what was
+// found, the question for Assistant, the other kinds' sections' frame. The
+// field itself is in the top bar. It is nothing while not searching.
+func (p *mailPage) listHeader(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
-	if p.searchOpen {
-		ui.Column(c).Padding(0, theme.MainPadRight, th.Space(2), theme.MainPadLeft).Gap(th.Space(2)).Children(func() {
-			in := kit.Input(c, &p.query, kit.InputOpts{Placeholder: i18n.T("mail.search.placeholder"), Glass: true,
-				Leading: func() { kit.InputIcon(c, "search") },
-				Trailing: func() {
-					if p.query != "" {
-						kit.IconButton(c, "x", i18n.T("mail.search.clear"), kit.ButtonOpts{Variant: kit.Ghost, Size: kit.SizeXs}).OnClick(p.clearSearch)
-					}
-				},
-			}).AutoFocus()
-			if in.Submitted() {
-				p.runSearch()
-			}
-			p.filterChips(c)
+	p.hitFrame(c)
+	if !p.searchOpen && !p.searched {
+		if c.Shortcut(ui.Cmd, ui.KeyF) {
+			p.a.openSearch()
+		}
+		return
+	}
+	ui.Column(c).Padding(0, theme.MainPadRight, th.Space(2), theme.MainPadLeft).Gap(th.Space(2)).Children(func() {
+		p.filterChips(c)
+		if p.searched {
 			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(th.Space(2)).Children(func() {
 				kit.Text(c, p.searchHint(), t.Text.Xs).TextColor(t.Muted).Grow(1).Shrink(1)
 				if p.savableSearch() {
 					kit.Button(c, i18n.T("view.save_search"), kit.ButtonOpts{Variant: kit.Outline, Size: kit.SizeSm}).Shrink(0).OnClick(p.viewFromSearch)
 				}
 			})
+		}
+	})
+	if p.searched && len(p.results) > 0 && p.hlQuery != "" {
+		q := p.hlQuery
+		kit.Block(c, kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: func() { p.a.askAssistant(q) }}), kit.ToneCard).Label(i18n.Tf("mail.search.ask_assistant_row", q)).
+			Margin(0, theme.MainPadRight, th.Space(1), theme.MainPadLeft).Padding(th.Space(2), th.Space(3)).Gap(th.Space(2)).Children(func() {
+			ui.Icon(c, icons.Get("sparkles")).Size(theme.IconSm, theme.IconSm).TextColor(t.Muted)
+			kit.Text(c, i18n.Tf("mail.search.ask_assistant_row", q), t.Text.Xs).SingleLine().Grow(1).Shrink(1)
 		})
-		if p.searched && len(p.results) > 0 && p.hlQuery != "" {
-			q := p.hlQuery
-			kit.Block(c, kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: func() { p.a.askAssistant(q) }}), kit.ToneCard).Label(i18n.Tf("mail.search.ask_assistant_row", q)).
-				Margin(0, theme.MainPadRight, th.Space(1), theme.MainPadLeft).Padding(th.Space(2), th.Space(3)).Gap(th.Space(2)).Children(func() {
-				ui.Icon(c, icons.Get("sparkles")).Size(theme.IconSm, theme.IconSm).TextColor(t.Muted)
-				kit.Text(c, i18n.Tf("mail.search.ask_assistant_row", q), t.Text.Xs).SingleLine().Grow(1).Shrink(1)
-			})
-		}
-		if c.Shortcut(0, ui.KeyEscape) {
-			p.closeSearch()
-		}
-		return
 	}
-	if c.Shortcut(ui.Cmd, ui.KeyF) {
-		p.a.openPalette()
+	if c.Shortcut(0, ui.KeyEscape) {
+		p.escapeSearch()
 	}
 }
 
@@ -867,20 +870,12 @@ func (p *mailPage) listView(c *ui.Context) {
 	rows := p.shown()
 	ls := p.ls()
 	es := p.entries(rows)
+	p.shownEntries, p.shownRows = es, rows
 	p.purgeDialog(c)
-	p.listHeader(c, "") // the search box while searching; the title bar holds the rest
-	ls.list.Key = func(i int) any {
-		if e := es[i]; e.group != "" {
-			return "g:" + e.group // two groups may share a name
-		} else if e.head != "" {
-			return "h:" + e.head
-		}
-		return rows[es[i].row].key()
-	}
-	ls.list.Header = nil
-	if !p.searched { // the date captions are headers: never chosen, the keys skip them
-		ls.list.Header = func(i int) bool { return es[i].head != "" }
-	}
+	p.listHeader(c) // the search's filters while searching; the title bar holds the field
+	ls.list.Key = func(i int) any { return p.entryKey(es[i], rows) }
+	// the date captions and a search's section headings are headers: never chosen, the keys skip them
+	ls.list.Header = func(i int) bool { return es[i].head != "" || es[i].sect != "" }
 	ls.list.Selected, ls.list.Selection = &ls.cur, &ls.sel
 	act, target := "", []mailItem(nil)
 	padR := theme.MainPadRight - th.Space(2)
@@ -890,6 +885,14 @@ func (p *mailPage) listView(c *ui.Context) {
 	l := kit.List(c, ls.list, len(es), func(i int) {
 		if es[i].group != "" {
 			viewHeading(c, es[i])
+			return
+		}
+		if es[i].sect != "" {
+			p.sectionHead(c, es[i].sect)
+			return
+		}
+		if es[i].hit {
+			p.hitRow(c, p.hitFlat[es[i].row])
 			return
 		}
 		if es[i].head != "" { // a date caption: no row, never chosen, quiet
@@ -993,14 +996,14 @@ func (p *mailPage) listView(c *ui.Context) {
 	// Unless the view still counts unread mail beyond the loaded pages: then it pages on, behind placeholder rows.
 	_, unread := p.Title()
 	paging := p.filter != 0 && unread != "" && p.cursor != "" && !p.stalled && !p.searched
-	placeholder := len(rows) == 0 && (loading && p.filter == 0 || paging)
+	placeholder := len(rows) == 0 && (loading && p.filter == 0 && !p.searched || paging) || p.searched && len(es) == 0 && p.searching.loading
 	l.Children(func() {
 		if placeholder { // the first load: placeholder rows
 			for range 6 {
 				p.skeletonRow(c)
 			}
 		}
-		if len(rows) == 0 && !placeholder {
+		if len(rows) == 0 && (!p.searched || len(es) == 0) && !placeholder {
 			switch {
 			case p.searched:
 				p.noResults(c)
@@ -1018,6 +1021,10 @@ func (p *mailPage) listView(c *ui.Context) {
 	if l.Submitted() { // Enter on the chosen row opens it, as a click does
 		if i := rowOf(es, ls.cur); i >= 0 {
 			p.openItem(rows[i])
+		} else if ls.cur >= 0 && ls.cur < len(es) && es[ls.cur].hit {
+			if open := p.hitFlat[es[ls.cur].row].open; open != nil {
+				open()
+			}
 		}
 	}
 	for _, k := range []struct {
@@ -1135,6 +1142,9 @@ type listEntry struct {
 
 	group string // a view group's heading: its id, and its total
 	count int
+
+	sect string // a search section's heading
+	hit  bool   // row indexes p.hitFlat: a line of a section
 }
 
 // entries are the list's lines: each group of rows under its date caption, a search's results
@@ -1144,6 +1154,9 @@ func (p *mailPage) entries(rows []mailItem) []listEntry {
 		return p.viewEntries(rows)
 	}
 	var out []listEntry
+	if p.searched {
+		out = p.hitEntries()
+	}
 	now, last := p.a.clock.Now(), ""
 	for i, it := range rows {
 		if !p.searched {
@@ -1159,7 +1172,7 @@ func (p *mailPage) entries(rows []mailItem) []listEntry {
 
 // rowOf is the row entry cur is, -1 for none or a heading.
 func rowOf(es []listEntry, cur int) int {
-	if cur < 0 || cur >= len(es) || es[cur].head != "" {
+	if cur < 0 || cur >= len(es) || es[cur].head != "" || es[cur].sect != "" || es[cur].hit {
 		return -1
 	}
 	return es[cur].row
@@ -1417,17 +1430,21 @@ func (p *mailPage) runSearch() {
 }
 
 // search runs the query; only the newest request's answer shows, and none
-// once the search is left.
+// once the search is left. The results replace the list as it starts: the
+// ones before stay until the new are in.
 func (p *mailPage) search() {
 	sq := p.searchQuery()
+	p.asked = p.query
 	if sq.Text == "" && !sq.Filtered() {
 		p.searching.Stop()
-		p.searched, p.results = false, nil
+		p.searched, p.results, p.hits, p.hitFlat = false, nil, nil, nil
 		return
 	}
 	a := p.a
 	q := sq.Text
+	p.searchOpen, p.searched = true, true
 	var found []core.MessageSummary
+	var hits []hitGroup
 	labels := map[int64][]core.AppliedLabel{}
 	p.searching.Run(a, func(ctx context.Context) (err error) {
 		if found, err = a.svc.SearchWith(ctx, sq, searchLimit); err != nil {
@@ -1443,37 +1460,51 @@ func (p *mailPage) search() {
 		for i := range found {
 			labels[found[i].ID] = items[i].Labels
 		}
-		return nil
+		hits, err = p.findHits(ctx, sq)
+		return err
 	}, func(err error) {
 		if err != nil {
 			a.toastErr(err)
 			return
 		}
-		p.results, p.hlQuery = nil, q
-		r := p.a.route
+		p.results, p.hlQuery, p.hits = nil, q, hits
+		p.hitFlat = p.hitFlat[:0]
+		for _, g := range hits {
+			p.hitFlat = append(p.hitFlat, g.items...)
+		}
+		r := a.route
+		open := -1
 		for i, m := range found {
 			it := messageItem(m)
 			it.Labels = labels[m.ID]
-			if p.found.cur < 0 && (m.ID == r.MessageID || r.MessageID == 0 && m.ThreadID == r.ThreadID && r.ThreadID != 0) {
-				p.found.cur = i // the mail open stays chosen among the results
-				p.found.sel.Add(it.key())
+			if open < 0 && (m.ID == r.MessageID || r.MessageID == 0 && m.ThreadID == r.ThreadID && r.ThreadID != 0) {
+				open = i // the mail open stays chosen among the results
 			}
 			p.results = append(p.results, it)
 		}
-		p.searched = true
+		// the choice: the open mail, else the first result, as the palette chose
+		p.found.sel.Clear()
+		es := p.entries(p.results)
+		if i := p.firstEntry(es, func(it mailItem) bool { return open >= 0 && it.key() == p.results[open].key() }); i >= 0 {
+			p.found.list.Choose(i)
+			p.found.sel.Add(p.entryKey(es[i], p.results))
+		}
 	})
 }
 
-// clearSearch empties the box; the search stays open, the filters set
+// clearSearch empties the field; the search stays open, the filters set
 // still apply.
 func (p *mailPage) clearSearch() {
 	p.query = ""
 	p.runSearch()
 }
 
+// closeSearch leaves the search: the list shows again, where it was, as it
+// is not built meanwhile.
 func (p *mailPage) closeSearch() {
 	p.searching.Stop()
-	p.searchOpen, p.searched, p.query, p.results = false, false, "", nil
+	p.searchOpen, p.searched, p.query, p.asked, p.results = false, false, "", "", nil
+	p.hits, p.hitFlat, p.hitDelAsk = nil, nil, false
 	p.sf = searchFilters{}
 	p.found.reset()
 }

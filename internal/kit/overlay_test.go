@@ -51,36 +51,24 @@ func firstFilled(img *image.RGBA, y int, backdrop color.RGBA) int {
 	return -1
 }
 
-// A dialog's and a palette's panel is 16 round, which its top rows' fill
-// reaches in from its side by more than a 12 radius would.
+// A dialog's panel is 16 round, which its top rows' fill reaches in from its
+// side by more than a 12 radius would.
 func TestPanelRadius(t *testing.T) {
-	for _, name := range []string{"dialog", "palette"} {
-		open, query := true, ""
-		tt := ui.NewTester(themed(func(c *ui.Context) {
-			ui.Box(c).Fill().Background(theme.Of(c).Background)
-			if name == "dialog" {
-				Dialog(c, &open, "Panel", DialogOpts{Size: DialogSm, Close: "Close"}, nil, nil)
-			} else {
-				Palette(c, &open, &query, PaletteOpts{Label: "Panel", Placeholder: "Search", Close: "Close"}, nil, nil)
-			}
-		}), 800, 600)
-		tt.SetDark(true)
-		tt.Advance(2 * theme.MotionBase)
-		var top float32
-		if name == "dialog" {
-			title, _ := tt.Find("Panel")
-			top = title.Y - 16
-		} else {
-			info, _ := tt.Access("Panel")
-			top = info.Bounds.Y
-		}
-		img := tt.Image()
-		backdrop := img.RGBAAt(2, 2)
-		side := firstFilled(img, int(top)+24, backdrop)
-		round := firstFilled(img, int(top)+2, backdrop)
-		if side < 0 || round-side < 6 {
-			t.Errorf("%s: the top rows' fill starts %d in from the side, want the 16 radius's 6 or more", name, round-side)
-		}
+	open := true
+	tt := ui.NewTester(themed(func(c *ui.Context) {
+		ui.Box(c).Fill().Background(theme.Of(c).Background)
+		Dialog(c, &open, "Panel", DialogOpts{Size: DialogSm, Close: "Close"}, nil, nil)
+	}), 800, 600)
+	tt.SetDark(true)
+	tt.Advance(2 * theme.MotionBase)
+	title, _ := tt.Find("Panel")
+	top := title.Y - 16
+	img := tt.Image()
+	backdrop := img.RGBAAt(2, 2)
+	side := firstFilled(img, int(top)+24, backdrop)
+	round := firstFilled(img, int(top)+2, backdrop)
+	if side < 0 || round-side < 6 {
+		t.Errorf("the top rows' fill starts %d in from the side, want the 16 radius's 6 or more", round-side)
 	}
 }
 

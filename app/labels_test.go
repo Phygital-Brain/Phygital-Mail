@@ -11,6 +11,7 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/store"
 	"github.com/Phygital-Brain/phygital-mail/internal/icons"
 	"github.com/Phygital-Brain/phygital-mail/internal/theme"
+	"github.com/egoist/mygo/ui"
 )
 
 // labelID is the id of a label by slug.
@@ -70,21 +71,30 @@ func TestCoreLabelsHaveTokens(t *testing.T) {
 	}
 }
 
-func TestListRowChips(t *testing.T) {
+// A list row shows its labels as quiet dots (three at most), no chips.
+func TestListRowDots(t *testing.T) {
 	h, _, m := labeledMail(t)
 	h.autoLabel(m.ID, "otp")
 	h.autoLabel(m.ID, "travel")
 	if err := h.env.Svc.SetLabel(context.Background(), []int64{m.ID}, h.labelID("notice"), true); err != nil {
 		t.Fatal(err)
 	}
-	h.waitMail("two chips and +1", func() bool { return h.tt.HasText("航班与出行") && h.tt.HasText("+1") })
-	h.see("验证码")
-	if h.tt.HasText("通知") && h.countTexts("通知") > 1 {
-		t.Errorf("the third label shows in the row: %q", h.tt.Texts())
+	h.waitMail("three dots", func() bool {
+		return h.tt.HasText("航班与出行") && h.tt.HasText("通知") && h.tt.HasText("验证码")
+	})
+	if h.tt.HasText("+1") {
+		t.Errorf("an overflow chip in the row: %q", h.tt.Texts())
+	}
+	for _, a := range h.tt.AccessAll() { // a dot is no chip: no button and no text of its own on the row
+		if a.Name == "通知" && a.Role == ui.RoleButton {
+			t.Errorf("a label chip in the row: %+v", a)
+		}
 	}
 }
 
-func TestSearchRowChips(t *testing.T) {
+// A row's labels are quiet: a dot each in the label's colour, no chip and no
+// name on the row; the dot's name is for assistive technology.
+func TestSearchRowLabelDots(t *testing.T) {
 	h, _, m := labeledMail(t)
 	h.autoLabel(m.ID, "otp")
 	h.autoLabel(m.ID, "travel")
@@ -93,7 +103,18 @@ func TestSearchRowChips(t *testing.T) {
 	p.searchOpen = true
 	p.query = "Check-in"
 	p.runSearch()
-	h.until("results with chips", func() bool { h.tt.Frame(); return p.searched && h.tt.HasText("+1") })
+	h.until("results with dots", func() bool {
+		h.tt.Frame()
+		return p.searched && len(p.results) > 0 && slices.ContainsFunc(h.tt.AccessAll(), func(a ui.AccessInfo) bool { return a.Name == "验证码" })
+	})
+	if h.tt.HasText("+1") {
+		t.Fatalf("a label chip's overflow on the row: %q", h.tt.Texts())
+	}
+	for _, name := range []string{"验证码", "航班与出行", "通知"} { // all three, one dot each
+		if !h.tt.HasText(name) {
+			t.Fatalf("no dot for %q: %q", name, h.tt.Texts())
+		}
+	}
 }
 
 func TestSidebarLabels(t *testing.T) {

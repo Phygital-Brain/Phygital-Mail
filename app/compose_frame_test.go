@@ -210,3 +210,22 @@ func TestComposeInlineDraftNoticeState(t *testing.T) {
 		t.Fatal("Escape did not close the compose")
 	}
 }
+
+// The compose's web view is a flat grey until its page paints: it stays clear
+// until the page says it is up (its title bar call), or a moment has passed.
+func TestComposeFrameClearUntilPainted(t *testing.T) {
+	f := NewComposeFrame(stubView{}, func() {})
+	f.mu.Lock()
+	early := f.painted
+	f.mu.Unlock()
+	if early {
+		t.Fatal("painted before its page said so")
+	}
+	f.SetTitleBar("Hi", "")
+	f.mu.Lock()
+	late := f.painted
+	f.mu.Unlock()
+	if !late {
+		t.Fatal("still clear after its page said it is up")
+	}
+}

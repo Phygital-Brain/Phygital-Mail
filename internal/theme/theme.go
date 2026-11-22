@@ -28,7 +28,7 @@ type Tokens struct {
 	// MaterialPopover, MaterialDialog and MaterialBar are the tints of the
 	// design's frosted materials over a backdrop blurred by MaterialBlur:
 	// popovers, menus and toasts (macOS's menu gray at 84%, 80% in the
-	// dark); dialogs and the search palette (Raised at 80%); a bar the
+	// dark); dialogs (Raised at 80%); a bar the
 	// content scrolls under (Background at 85%). GlassBorder edges them.
 	MaterialPopover, MaterialDialog, MaterialBar ui.Color
 	// HoverTint is a tint of the foreground for what sits on the window's
@@ -181,7 +181,6 @@ const (
 	ServerPortWidth       = 72 // the port field of an account's servers dialog, over its 端口 column
 	SelectMinWidth        = 120
 	FilterMenuMin         = 200 // a search filter chip's menu
-	LabelMenuWidth        = 240 // the palette's menu
 	CiteCardWidth         = 320 // the mail a summary's cite shows on hover, as Assistant's
 	CiteChip              = 16  // a summary's cite: its height, and least width
 	DetailsWidth          = 400 // a message's details popover: who it went to, its date
@@ -219,12 +218,15 @@ const (
 	MenuWidth, MenuIcon, MenuDot                       = 250, 18, 9
 	SearchWidth, SearchHeight, SearchPad, SearchMin    = 250, 38, 14, 120
 	SearchIcon, BarIcon, ChevronIcon                   = 17, 20, 18
+	SearchRing                                         = 2 // the focus ring around the search field
 	ButtonHeight, ButtonPadX                           = 38, 18
 	RowHeight, RowDot, RowWho, RowDate                 = 60, 20, 190, 92
 	RowPadLeft, RowPadRight, RowDotSize                = 8, 16, 8
 	RowAction, RowActionIcon, RowActionGap             = 34, 18, 4
 	RowActionInset                                     = 14
 	FilterHeight                                       = 28
+	LabelDot                                           = 7      // a list row's label dot
+	HitHeight, HitAvatar                               = 44, 24 // a search's section line (contact, attachment, command) and its avatar
 	EmptyDisc, EmptyDiscIcon                           = 84, 34
 	PillHeight, PillWho, PillSubject, PillDate         = 12, 96, 200, 40
 	TextTitle, TextRow, TextDate, TextControl          = 22, 14, 12.5, 13.5
@@ -280,7 +282,7 @@ type Elevation []ShadowLayer
 // Shadows, Tailwind v4's as shadcn uses them: Xs under inputs, selects,
 // checkboxes, outline buttons and the page panel; Sm under cards and the selected tab; Md
 // under popovers and select lists; Lg under toasts and floating cards; Xl
-// for anything above those; X2l under dialogs and the search palette.
+// for anything above those; X2l under dialogs.
 var (
 	ShadowXs  = Elevation{{1, 2, 0, 0.05}}
 	ShadowSm  = Elevation{{1, 3, 0, 0.1}, {1, 2, -1, 0.1}}

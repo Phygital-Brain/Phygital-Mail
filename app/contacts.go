@@ -297,7 +297,7 @@ func (p *contactsPage) Sidebar(c *ui.Context) {
 // Content is the list and the chosen contact, each a panel, as the mail page's.
 func (p *contactsPage) Content(c *ui.Context) {
 	a, th, r := p.a, c.Theme(), panelRadius(c)
-	if !a.palette.open && !p.unsubDlg && c.Shortcut(ui.Cmd, ui.KeyR) {
+	if !p.unsubDlg && c.Shortcut(ui.Cmd, ui.KeyR) {
 		p.syncAddressBooks()
 	}
 	a.listW = a.listWidth()

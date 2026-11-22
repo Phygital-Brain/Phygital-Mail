@@ -7,7 +7,6 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core"
 	"github.com/Phygital-Brain/phygital-mail/core/coretest"
 	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
-	"github.com/egoist/mygo/ui"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -219,35 +218,32 @@ func TestSidebarContextMenuDisabledStates(t *testing.T) {
 	assert.Equal(t, []string{i18n.Tf("mail.account_sync", name), i18n.Tf("mail.account_edit", name)}, h.tt.Menu())
 }
 
-func TestPaletteCommandsFolderActions(t *testing.T) {
+func TestSearchCommandsFolderActions(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	base := h.clock.Now()
 	h.put(accs[0], "INBOX", coretest.Msg("bob@example.com", "alice@example.com", "mail 1", "body", at(base, 1)))
 	h.syncNow(accs[0])
 	h.waitMail("inbox mail", func() bool { return len(h.items()) == 1 && h.app.mail.inboxUnread() == 1 })
 
-	// Open palette
-	h.tt.Key(ui.Cmd, ui.KeyK)
-	h.until("the palette", func() bool { return h.app.palette.open })
-
-	// Mark all as read command should be in actions
-	acts := h.app.palette.actions()
-	hasMarkRead := slices.ContainsFunc(acts, func(it palItem) bool {
+	// The search's commands
+	h.focusSearch()
+	acts := h.app.mail.actions("")
+	hasMarkRead := slices.ContainsFunc(acts, func(it hitItem) bool {
 		return it.title == i18n.T("palette.action.mark_all_read")
 	})
-	assert.True(t, hasMarkRead, "palette actions should contain Mark all as read")
+	assert.True(t, hasMarkRead, "search commands should contain Mark all as read")
 
-	hasEmptyTrash := slices.ContainsFunc(acts, func(it palItem) bool {
+	hasEmptyTrash := slices.ContainsFunc(acts, func(it hitItem) bool {
 		return it.title == i18n.T("palette.action.empty_trash")
 	})
-	assert.True(t, hasEmptyTrash, "palette actions should contain Empty Trash")
+	assert.True(t, hasEmptyTrash, "search commands should contain Empty Trash")
 
-	hasEmptySpam := slices.ContainsFunc(acts, func(it palItem) bool {
+	hasEmptySpam := slices.ContainsFunc(acts, func(it hitItem) bool {
 		return it.title == i18n.T("palette.action.empty_spam")
 	})
-	assert.True(t, hasEmptySpam, "palette actions should contain Empty Spam")
+	assert.True(t, hasEmptySpam, "search commands should contain Empty Spam")
 
-	// Execute mark all read via palette item
+	// Execute mark all read via the search command
 	for _, it := range acts {
 		if it.title == i18n.T("palette.action.mark_all_read") {
 			it.open()
@@ -255,7 +251,7 @@ func TestPaletteCommandsFolderActions(t *testing.T) {
 		}
 	}
 
-	h.until("all marked read via palette", func() bool {
+	h.until("all marked read via the search command", func() bool {
 		return h.app.mail.inboxUnread() == 0
 	})
 	assert.Equal(t, 0, h.app.mail.inboxUnread())

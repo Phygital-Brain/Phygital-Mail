@@ -122,16 +122,15 @@ func TestSearchResultFolderLine(t *testing.T) {
 	}
 }
 
-// openListSearch opens the list's search, which ⌘F no longer does (it opens
-// the palette); the palette's 查看全部 lands there.
+// openListSearch puts the cursor in the top bar's search field, as ⌘K does.
 func openListSearch(h *harness) {
-	h.app.mail.searchOpen = true
-	h.tt.Frame()
+	h.focusSearch()
 }
 
+// searchEmpty shows the results of a search for zzz, which found nothing.
 func searchEmpty(h *harness) {
 	p := h.app.mail
-	p.searchOpen, p.searched, p.query, p.hlQuery, p.results = true, true, "zzz", "zzz", nil
+	p.searchOpen, p.searched, p.query, p.asked, p.hlQuery, p.results = true, true, "zzz", "zzz", "zzz", nil
 	h.tt.Frame()
 }
 
@@ -172,16 +171,15 @@ func TestSearchHandoffRowAndHint(t *testing.T) {
 	var asks []string
 	h.app.SetAssistantAsk(func(q string, _ ...core.MessageSummary) { asks = append(asks, q) })
 	openListSearch(h)
-	h.see("只搜索已同步到本机的邮件")
+	h.see("有附件")
 	h.typeText("Invoice")
-	h.tt.Key(0, ui.KeyEnter)
 	h.until("found", func() bool { return h.app.mail.searched && len(h.app.mail.results) == 1 })
 	h.see("找到 1 封 · 全部账户 · 只搜索已同步到本机的邮件")
 	h.see("让助手帮你找：「Invoice」")
 	h.see("收件箱 · alice@example.com")
 }
 
-// The wording follows the query searched, not what the box holds since.
+// The wording follows the query searched, not what the field holds since.
 func TestSearchEmptyUsesSearchedQuery(t *testing.T) {
 	h, _, _ := askHarness(t, true)
 	var asks []string
@@ -189,7 +187,7 @@ func TestSearchEmptyUsesSearchedQuery(t *testing.T) {
 	h.app.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}})
 	h.tt.Frame()
 	searchEmpty(h)
-	h.app.mail.query = "edited"
+	h.app.mail.query, h.app.mail.asked = "edited", "edited" // edited, not searched
 	h.tt.Frame()
 	h.see("没有找到「zzz」")
 	h.click("让助手帮你找")
@@ -246,7 +244,6 @@ func TestSearchFilterChips(t *testing.T) {
 	}
 	openListSearch(h)
 	h.typeText("Invoice")
-	h.tt.Key(0, ui.KeyEnter)
 	n(3)
 	h.see("找到 3 封 · 全部账户 · 只搜索已同步到本机的邮件")
 

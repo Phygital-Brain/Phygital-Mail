@@ -71,10 +71,10 @@ func TestDraftEditingChipFollowsWindow(t *testing.T) {
 	h.app.ComposeWindowsChanged()
 	h.see("编辑中")
 	h.click("Draft hello")
-	h.see("正在撰写窗口里编辑")
+	h.see("已在编辑器中打开")
 	h.plat.setComposeOpen(ds[0].ID, false)
 	h.app.ComposeWindowsChanged()
-	h.until("the chip gone", func() bool { return !h.tt.HasText("编辑中") && !h.tt.HasText("正在撰写窗口里编辑") })
+	h.until("the chip gone", func() bool { return !h.tt.HasText("编辑中") && !h.tt.HasText("已在编辑器中打开") })
 }
 
 // A window opened since the pane drew refuses the send at click, and says why.
@@ -86,7 +86,7 @@ func TestDraftPaneSendRefusedSays(t *testing.T) {
 	h.until("the toast beside the button's tip", func() bool {
 		n := 0
 		for _, s := range h.tt.Texts() {
-			if s == "正在撰写窗口里编辑，先在那里发送" {
+			if s == "已在编辑器中打开，先在那里发送" {
 				n++
 			}
 		}
@@ -298,8 +298,8 @@ func TestDraftPaneSendDisabledWhileEditing(t *testing.T) {
 	h.plat.setComposeOpen(ds[0].ID, true)
 	h.app.ComposeWindowsChanged()
 	h.click("Draft hello")
-	h.see("正在撰写窗口里编辑，先在那里发送")
-	h.click("正在撰写窗口里编辑，先在那里发送")
+	h.see("已在编辑器中打开，先在那里发送")
+	h.click("已在编辑器中打开，先在那里发送")
 	if _, err := h.env.Svc.GetDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal("sent while a compose window has it")
 	}
@@ -311,7 +311,7 @@ func TestDraftPaneSendRechecksAtClick(t *testing.T) {
 	h.click("Draft hello")
 	h.plat.setComposeOpen(ds[0].ID, true) // no ComposeWindowsChanged: the pane is stale
 	h.click("发送")
-	h.see("这封草稿正在撰写窗口里编辑，下面是最近一次保存的内容。点「继续编辑」切回那个窗口。") // the refused click refreshed the pane
+	h.see("这封草稿正在编辑器里打开，下面是最近一次保存的内容。点「继续编辑」回到编辑器。") // the refused click refreshed the pane
 	if _, err := h.env.Svc.GetDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal("sent while a compose window has it")
 	}
