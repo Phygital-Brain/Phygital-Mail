@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Phygital-Brain/phygital-mail/backend/jmap"
@@ -274,7 +275,7 @@ func (a *App) offerUndo() {
 			a.undoToasts[e.ID] = true
 			window := min(e.SendAfter.Sub(now), core.UndoSendWindow) // the window, should the clocks disagree
 			a.toasts = append(a.toasts, ui.Toast{ID: undoToastID(e.ID), Title: i18n.T("outbox.undo.sending"),
-				Description: subjectOf(e.OutboxItem) + " · " + e.Account, Action: i18n.T("outbox.undo"),
+				Description: undoToastText(e.OutboxItem, e.Account), Action: i18n.T("outbox.undo"),
 				OnAction: func() { a.undoSend(e) }, Timeout: window, Data: kit.ToastData{Deadline: now.Add(window)}})
 		}
 		for id, showing := range a.undoToasts {
@@ -328,4 +329,19 @@ func (a *App) toastUndoErr(err error) {
 	case err != nil:
 		a.toastErr(err)
 	}
+}
+
+// undoToastText is what the undo-send toast says: who the mail goes to (the
+// first two, then how many more), then its subject. The receivers come first
+// on purpose: a mail on its way to someone the user did not mean is seen, and
+// can be undone, before it leaves. Without a To header it names the account.
+func undoToastText(it core.OutboxItem, account string) string {
+	if len(it.To) == 0 {
+		return subjectOf(it) + " · " + account
+	}
+	to := strings.Join(it.To[:min(len(it.To), 2)], ", ")
+	if more := len(it.To) - 2; more > 0 {
+		to += " +" + strconv.Itoa(more)
+	}
+	return to + " · " + subjectOf(it)
 }

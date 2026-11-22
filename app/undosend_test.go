@@ -60,7 +60,7 @@ func TestUndoSendToast(t *testing.T) {
 	acc := accs[0]
 	d := h.sendNew(acc, "bob@example.com", "change of plans")
 	h.see("正在发送")
-	h.see("change of plans · alice@example.com")
+	h.see("bob@example.com · change of plans")
 	h.click("撤销")
 	if id := h.composeOpened(0); id != d.ID {
 		t.Fatalf("opened draft %d, want %d", id, d.ID)
@@ -89,9 +89,9 @@ func TestUndoSendToastOncePerItem(t *testing.T) {
 	h, accs := mailHarness(t, []coretest.Option{coretest.WithoutAutoSync()}, "alice@example.com")
 	acc := accs[0]
 	h.sendNew(acc, "bob@example.com", "first")
-	h.see("first · alice@example.com")
+	h.see("bob@example.com · first")
 	h.sendNew(acc, "bob@example.com", "second") // the outbox changes again
-	h.see("second · alice@example.com")
+	h.see("bob@example.com · second")
 	h.waitMail("both listed", func() bool { return len(h.app.mail.outbox) == 2 })
 	if n := h.count("撤销"); n != 2 {
 		t.Fatalf("%d undo buttons, want 2: %q", n, h.tt.Texts())
@@ -111,7 +111,7 @@ func TestUndoSendTooLate(t *testing.T) {
 	acc := accs[0]
 	d := h.sendNew(acc, "bob@example.com", "on its way")
 	it, _ := h.outboxItem(acc, d.ID)
-	h.see("on its way · alice@example.com")
+	h.see("bob@example.com · on its way")
 	h.env.AdvanceClock(core.UndoSendWindow)
 	h.syncNow(acc)
 	h.post(func() { h.app.undoSend(outboxEntry{it, "alice@example.com"}) }) // the click, before the toast closed

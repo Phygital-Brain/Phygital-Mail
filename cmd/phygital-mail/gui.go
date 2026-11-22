@@ -187,9 +187,15 @@ func gui(ctx context.Context, dataDir, open string) int {
 				f.SetTitleBar(title, status)
 			}
 		},
-		Leave:       func(int) { windows.Leave(func() {}) }, // the App hears it gone (HideCompose)
-		Emit:        emit,
-		OpenURL:     mygo.Shell.OpenExternal,
+		Leave: func(int) { windows.Leave(func() {}) }, // the App hears it gone (HideCompose)
+		Emit:  emit,
+		// A link from the compose page asks first, as a link in a mail does
+		// (app.OpenLink shows the whole address): the page cannot open the
+		// browser by itself.
+		OpenURL: func(u string) error {
+			onApp(func(a *app.App) { a.OpenLink(u) })
+			return nil
+		},
 		OpenCompose: openCompose,
 		OpenModels:  func() { onApp((*app.App).OpenModels) },
 		OpenMessage: func(id int64) { onApp(func(a *app.App) { a.OpenMessage(id) }) },

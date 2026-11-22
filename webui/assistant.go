@@ -393,12 +393,21 @@ func (p *ComposePage) OpenCited(ctx context.Context, message int64) error {
 }
 
 // SearchMail is the quote picker's search (core Search, every account).
+//
+// It finds mail of every account, so it is the Assistant's door only: without
+// a model set up (the Assistant is off) it finds nothing. A compose page then
+// has its own draft and the address completion, and no way to read other mail.
 func (p *ComposePage) SearchMail(ctx context.Context, query string) ([]MailHit, error) {
 	_, svc, s, err := p.open(ctx)
 	if err != nil {
 		return nil, keyed(err)
 	}
 	s.mu.Unlock()
+	if models, err := modelChoices(ctx, svc); err != nil {
+		return nil, err
+	} else if len(models) == 0 {
+		return nil, ErrAssistantOff
+	}
 	return searchMail(ctx, svc, query)
 }
 
@@ -590,6 +599,8 @@ var (
 	ErrBadSelection = errors.New("the selection is empty or outside the text")
 	// ErrBadLink is returned for a link that is not http, https or mailto.
 	ErrBadLink = errors.New("only http, https and mailto links open")
+	// ErrAssistantOff: the call is the Assistant's, and no model is set up.
+	ErrAssistantOff = errors.New("the assistant is off: add a model first")
 )
 
 // pendingApproval is approval id of the draft's conversations, waiting for
