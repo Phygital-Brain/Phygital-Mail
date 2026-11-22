@@ -26,7 +26,7 @@ export function citeDate(ms: number, locale = currentLocale()): string {
 }
 
 /**
- * The mail an answer cites (引用的邮件), unfolded under it: each its number, sender, date and
+ * The mail an answer cites (quoted mail), unfolded under it: each its number, sender, date and
  * subject, two to a row when there is room; a suspect one noted and edged in the warning colour.
  * A click opens it.
  */

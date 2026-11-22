@@ -121,7 +121,7 @@ func skillDefinition(args json.RawMessage) (createSkillArgs, []byte, error) {
 	return in, raw, nil
 }
 
-// 创建入口不继承手工安装时覆盖内置 Skill 的能力。
+// Creation does not inherit the ability of a manual install to overwrite a built-in Skill.
 func (s *Service) newSkillName(name string) error {
 	for _, sk := range skills.Builtins() {
 		if sk.Name == name {
@@ -172,7 +172,7 @@ func (s *Service) createSkill(ctx context.Context, a approvalRow) (any, error) {
 	return map[string]any{"name": in.Name, "created": true, "on": in.On, "output": in.Output}, nil
 }
 
-// 文件写入不能加入审批的数据库事务；external 路径负责崩溃后的不确定结果，绝不重试。
+// The file write cannot join the approval database transaction. The external path handles an uncertain result after a crash, and never retries.
 func (s *Service) saveNewSkill(ctx context.Context, name string, raw []byte) error {
 	root, err := os.OpenRoot(s.dataDir)
 	if err != nil {
@@ -195,7 +195,7 @@ func (s *Service) saveNewSkill(ctx context.Context, name string, raw []byte) err
 	}
 	defer dir.Close()
 
-	// 隐藏目录不参与加载；即使进程中断，也不会占用最终 Skill 名称。
+	// A hidden directory is not loaded. Even if the process is interrupted, it does not take the final Skill name.
 	tmp := ".tmp-" + rand.Text()
 	if err := dir.Mkdir(tmp, 0o700); err != nil {
 		return err
@@ -233,7 +233,7 @@ func (s *Service) saveNewSkill(ctx context.Context, name string, raw []byte) err
 }
 
 var syncSkillDir = func(root *os.Root, name string) error {
-	if runtime.GOOS == "windows" { // NTFS 记录目录变更，但 Windows 不允许 fsync 目录。
+	if runtime.GOOS == "windows" { // NTFS records directory changes, but Windows does not allow fsync on a directory.
 		return nil
 	}
 	f, err := root.Open(name)

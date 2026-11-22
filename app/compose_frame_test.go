@@ -65,7 +65,7 @@ func (h *harness) newDraft(mode string) core.Draft {
 }
 
 // The compose shows in the main window in place of the list (design
-// "Write"): its top bar names it 新邮件 and shows the save status, the page
+// "Write"): its top bar names it New message and shows the save status, the page
 // sits under the bar in the content column, and its toasts rise 8 above its
 // send bar, level with the bar's input, in the window's coordinates.
 func TestComposeInlineFrame(t *testing.T) {
@@ -73,13 +73,13 @@ func TestComposeInlineFrame(t *testing.T) {
 	route := h.app.route
 	in := h.showInline(h.newDraft("new").ID)
 	f := in.frame
-	f.SetTitleBar("Re: Q4 partnership proposal", "草稿已保存 · 11:42")
-	h.see("新邮件")
-	h.see("草稿已保存 · 11:42")
-	if h.tt.HasText("写邮件") {
+	f.SetTitleBar("Re: Q4 partnership proposal", "Draft saved · 11:42")
+	h.see("New message")
+	h.see("Draft saved · 11:42")
+	if h.tt.HasText("Compose") {
 		t.Fatalf("the list still shows beside the compose: %q", h.tt.Texts())
 	}
-	title, _ := h.tt.Find("新邮件")
+	title, _ := h.tt.Find("New message")
 	ox, oy := f.Origin()
 	if float32(oy) < title.Y+title.H || float32(oy) < theme.TopBar {
 		t.Fatalf("the page at (%d, %d) is not under the top bar %v", ox, oy, title)
@@ -90,13 +90,13 @@ func TestComposeInlineFrame(t *testing.T) {
 
 	bar, field := ui.Rect{X: 8, Y: 600, W: 844, H: 112}, ui.Rect{X: 620, Y: 660, W: 220, H: 32}
 	f.SetToastBar(bar, field)
-	f.Toast(kit.ToastError, "出错了：boom")
+	f.Toast(kit.ToastError, "Something went wrong: boom")
 	for range 3 {
 		h.tt.Frame()
 	}
 	h.tt.Advance(2 * theme.MotionBase)
 	h.tt.Frame()
-	msg, ok := h.tt.Find("出错了：boom")
+	msg, ok := h.tt.Find("Something went wrong: boom")
 	if !ok {
 		t.Fatalf("no toast: %q", h.tt.Texts())
 	}
@@ -116,7 +116,7 @@ func TestComposeInlineFrame(t *testing.T) {
 	}
 }
 
-// A reply's top bar says 回复, once the draft's mode is read.
+// A reply's top bar says Reply, once the draft's mode is read.
 func TestComposeInlineReplyTitle(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.env.Deliver(t, accs[0].ID, "INBOX", coretest.Msg("bob@example.com", accs[0].Email, "plan", "the plan"))
@@ -129,9 +129,9 @@ func TestComposeInlineReplyTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.showInline(d.ID)
-	h.see("回复")
-	if h.tt.HasText("新邮件") {
-		t.Fatalf("a reply titled 新邮件: %q", h.tt.Texts())
+	h.see("Reply")
+	if h.tt.HasText("New message") {
+		t.Fatalf("a reply titled New message: %q", h.tt.Texts())
 	}
 }
 
@@ -141,9 +141,9 @@ func TestComposeInlineReplyTitle(t *testing.T) {
 func TestComposeInlineLeaves(t *testing.T) {
 	h, _ := mailHarness(t, nil, "alice@example.com")
 	route := h.app.route
-	for _, how := range []string{"后退", "关闭", "Escape", "Cmd+["} {
+	for _, how := range []string{"Back", "Close", "Escape", "Cmd+["} {
 		in := h.showInline(h.newDraft("new").ID)
-		h.see("新邮件")
+		h.see("New message")
 		switch how {
 		case "Escape":
 			h.tt.Key(0, ui.KeyEscape)
@@ -152,7 +152,7 @@ func TestComposeInlineLeaves(t *testing.T) {
 		default:
 			h.click(how)
 		}
-		h.until("the list after "+how, func() bool { return h.app.compose == nil && h.tt.HasText("写邮件") })
+		h.until("the list after "+how, func() bool { return h.app.compose == nil && h.tt.HasText("Compose") })
 		if in.closes != 1 {
 			t.Fatalf("%s closed through CloseCompose %d times", how, in.closes)
 		}
@@ -169,7 +169,7 @@ func TestComposeInlineRailWaitsForClose(t *testing.T) {
 	route := h.app.route
 	in := h.showInline(h.newDraft("new").ID)
 	in.keep = true
-	h.click("联系人")
+	h.click("Contacts")
 	if in.closes != 1 {
 		t.Fatalf("the rail closed through CloseCompose %d times", in.closes)
 	}
@@ -178,12 +178,12 @@ func TestComposeInlineRailWaitsForClose(t *testing.T) {
 		t.Fatalf("kept compose, yet compose %v, route %+v", h.app.compose, h.app.route)
 	}
 	in.keep = false
-	h.click("联系人")
+	h.click("Contacts")
 	h.until("the contacts", func() bool { return h.app.compose == nil && h.app.route.Page == PageContacts })
 	if in.closes != 2 {
 		t.Fatalf("closes %d", in.closes)
 	}
-	h.click("邮件")
+	h.click("Mail")
 	h.until("the mail", func() bool { return h.app.route.Page == PageMail })
 }
 
@@ -197,14 +197,14 @@ func TestComposeInlineDraftNoticeState(t *testing.T) {
 	h.app.ComposeWindowsChanged()
 	h.showInline(id)
 	h.until("the draft read as edited", func() bool { return h.app.mail.draftView[id].editing })
-	if h.tt.HasText("编辑中") {
+	if h.tt.HasText("Editing") {
 		t.Fatalf("the drafts list shows beside the compose: %q", h.tt.Texts())
 	}
 	h.tt.Key(0, ui.KeyEscape)
 	h.plat.setComposeOpen(id, false)
 	h.app.ComposeWindowsChanged()
 	h.until("the list, the draft saved", func() bool {
-		return h.app.compose == nil && !h.app.mail.draftView[id].editing && h.tt.HasText("Draft hello") && !h.tt.HasText("编辑中")
+		return h.app.compose == nil && !h.app.mail.draftView[id].editing && h.tt.HasText("Draft hello") && !h.tt.HasText("Editing")
 	})
 	if !slices.Contains(h.plat.Calls(), "CloseCompose") {
 		t.Fatal("Escape did not close the compose")

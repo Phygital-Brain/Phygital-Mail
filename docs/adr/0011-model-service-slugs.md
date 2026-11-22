@@ -1,9 +1,9 @@
-# 模型服务用不变的 slug 引用
+# Model services are referenced by a stable slug
 
-skill、Action 和设置里统一用 `服务/模型 ID` 引用模型，其中「服务」是创建时由名称生成的 slug，之后不随改名变化。这些引用会写进用户自己的 skill 文件，改名不能让它们失效。
+Skills, Actions and settings all refer to a model as `service/model ID`. The "service" part is a slug made from the name when the service is created, and it does not change when the service is renamed. These references are written into the user's own skill files, so a rename must not break them.
 
 ## Consequences
 
-- slug 不能和其他服务的 slug、名称或旧名重复；服务名称也不能取其他服务的 slug 或旧名。
-- 升级时每个服务当时的名称记为旧名（别名）：解析时找不到 slug 再按旧名精确匹配。当前名称不参与解析；服务删除后旧名随之失效，不会转指其他服务。
-- `plugin/` 前缀留给插件模型（见 [0020](0020-plugin-models-host-sdk.md)），模型服务不会再分到 slug `plugin`。
+- A slug cannot be the same as the slug, name or old name of another service. A service name also cannot be the slug or old name of another service.
+- On upgrade, the name each service has at that time is recorded as an old name (alias). When resolving, if the slug is not found, we match the old name exactly. The current name does not take part in resolving. When a service is deleted, its old names become invalid and never point to another service.
+- The `plugin/` prefix is reserved for plugin models (see [0020](0020-plugin-models-host-sdk.md)). No model service will be given the slug `plugin` again.

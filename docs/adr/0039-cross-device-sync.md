@@ -2,49 +2,49 @@
 status: proposed
 ---
 
-# 跨设备同步：密文放在用户自己的存储里，同步密钥只在用户的设备上
+# Cross-device sync: ciphertext lives in the user's own storage, the sync key stays on the user's devices
 
-换一台设备，今天要把账户一个一个重新添加（#652 的第 3 项）；账户导出与导入（#739、#740）不带凭据，每个账户还要重新授权一次。用户要的是像 Apple 生态那样自动。Phygital Mail 不运营服务，也没有账号体系，所以这份数据只能放在用户自己已有的存储里，而密钥不能交给那个存储。
+When the user changes device, they must re-add accounts one by one today (item 3 of #652). Account export and import (#739, #740) carry no credentials, so each account must be authorized again. Users want it to be automatic, like in the Apple ecosystem. Phygital Mail runs no service and has no account system. So this data can only live in storage the user already has, and the key must not be given to that storage.
 
-我们定下**跨设备同步**（见 GLOSSARY）：账户、设置与凭据逐条用**同步密钥**加密，只把密文放到用户选的载体上；同步密钥只存在于用户自己的设备上。本 ADR 只是设计，不含实现。
+We settle on **cross-device sync** (see GLOSSARY): accounts, settings and credentials are encrypted record by record with a **sync key**, and only the ciphertext goes to the carrier the user picks. The sync key exists only on the user's own devices. This ADR is only a design and has no implementation.
 
-## 决定
+## Decision
 
-- **同步什么**：账户（协议后端与服务器、登录名、发件人名称、签名、同步范围）、设置、凭据（密码、OAuth 令牌）。邮件不在其中，它在邮件服务器上。本地归档不同步。规则、标签、视图是否加入，另行决定。
-- **载体由用户选一种**，同一时间只用一种：
-  - **iCloud**（CloudKit 私有数据库）：只适用于全部设备都是 Apple 设备的用户。
-  - **WebDAV 或 S3**：用户自己的。有 Windows 或 Linux 设备的用户，所有设备（含 Mac）都连同一个。
-- **一种密文格式，两种载体**。记录在离开设备之前加密，载体只看得到密文。
-- **同步密钥怎么到一台新设备**：
-  - iCloud：同步密钥是 iCloud 钥匙串里一条可同步的条目，新设备登录同一个 Apple 账号就有了，用户什么都不用做。
-  - WebDAV/S3：**设备配对**。旧设备显示二维码或一次性码，新设备扫一下或输一次。第一次打开跨设备同步时给用户一个**恢复码**，全部设备都丢了时靠它恢复；恢复码也丢了，只能重新添加账户。
-- **冲突**：逐条记录，后写的赢。
-- **载体的访问凭据**（WebDAV/S3 的地址、账号、密钥）每台设备各存一份在本机 keychain，不参与同步，新设备要填一次。
-- **凭据落地**：同步进来的邮箱凭据写进本机 keychain，之后和今天一样从本机读，不是每次去载体取。
-- **由后端进程执行**（[0038](0038-backend-process-owns-the-engine.md)），界面不在时照常同步。
-- **默认关闭**。在此之前凭据从不离开本机，这是本 ADR 改变的事。打开时：WebDAV/S3 要一次写明目标主机的审批，并留审计行，因为之后的上传没有用户在场；iCloud 要一次明确同意。
+- **What is synced**: accounts (protocol backend and server, login name, sender name, signature, sync range), settings, and credentials (passwords, OAuth tokens). Mail is not included, because it lives on the mail server. Local archives are not synced. Whether rules, labels and views join is decided separately.
+- **The user picks one carrier**, and only one is used at a time:
+  - **iCloud** (CloudKit private database): only for users whose devices are all Apple devices.
+  - **WebDAV or S3**: the user's own. Users with Windows or Linux devices connect all devices (Mac included) to the same one.
+- **One ciphertext format, two carriers.** Records are encrypted before they leave the device, and the carrier sees only ciphertext.
+- **How the sync key reaches a new device**:
+  - iCloud: the sync key is a syncable item in iCloud Keychain. A new device that signs in to the same Apple account has it, and the user does nothing.
+  - WebDAV/S3: **device pairing**. The old device shows a QR code or a one-time code, and the new device scans it or types it once. The first time cross-device sync is turned on, the user gets a **recovery code**. It is used to recover when all devices are lost. If the recovery code is also lost, the only way is to add the accounts again.
+- **Conflicts**: per record, the later write wins.
+- **Access credentials of the carrier** (address, account and key for WebDAV/S3) are stored on each device in the local keychain. They are not synced, and a new device needs them filled in once.
+- **Where credentials land**: mailbox credentials that are synced in are written into the local keychain, and after that they are read from the local machine as today, not fetched from the carrier each time.
+- **Run by the backend process** ([0038](0038-backend-process-owns-the-engine.md)), so sync works when the UI is not open.
+- **Off by default**. Until now credentials never left the machine, and this ADR changes that. When it is turned on: WebDAV/S3 needs a one-time approval that names the target host, and leaves an audit row, because later uploads happen with no user present. iCloud needs one clear consent.
 
 ## Considered Options
 
-- **只用 CloudKit 的加密字段**：实现最省。但它只有在用户自己开了「高级数据保护」时才是端到端加密，没开的用户密钥在 Apple 手里。同步密钥放 iCloud 钥匙串则对所有用户始终端到端。
-- **邮箱凭据直接存成可同步的钥匙串条目**：同样端到端、全自动，但全部凭据的读写都要换成系统的钥匙串接口，而且只解决 Apple 这一边，WebDAV/S3 还要另一套。
-- **口令派生密钥**：实现最简单，没有旧设备也能恢复。但每台新设备都要输口令，正是要避免的；存储方还可以离线猜口令。
-- **同步密钥和数据放在一起**：新设备只填访问凭据，全自动。但存储方，或拿到访问凭据的任何人，都能读到所有邮箱的密码和令牌。
-- **按平台固定载体**（Apple 用 CloudKit，其他用 WebDAV/S3）：一个既有 Mac 又有 Windows 电脑的用户，两台设备永远同步不到一起。
-- **Mac 同时写两处做桥**：同一份数据有两个载体，冲突与顺序要多处理一层。
-- **Windows 和 Linux 经 CloudKit Web Services 读同一个容器**：要网页登录，一次登录最长两周；开了高级数据保护的账号默认关闭网页访问，有开发者报告重新打开后仍被拒。
-- **用户云盘里的一个目录**（iCloud Drive、OneDrive 之类）：不联网、不算外发，但目录级同步没有条件写，冲突只能靠时间戳猜。
-- **Phygital Mail 自建服务**：三个平台一套，还能推送。但要运营服务器和账号体系，并替用户保管邮箱凭据。
-- **只同步配置，凭据每台设备重新授权**：最安全，就是账户导出与导入已经给的体验，没有回答「换设备要自动」。
+- **Use only the encrypted fields of CloudKit**: the cheapest to build. But it is end-to-end encrypted only when the user has turned on "Advanced Data Protection". For users who have not, Apple holds the key. A sync key in iCloud Keychain is always end-to-end for all users.
+- **Store mailbox credentials directly as syncable keychain items**: also end-to-end and fully automatic. But all credential reads and writes would have to move to the system keychain API, and it solves only the Apple side. WebDAV/S3 would need another scheme.
+- **A key derived from a passphrase**: the simplest to build, and it can recover without an old device. But every new device needs the passphrase, which is exactly what we want to avoid. The storage owner can also guess the passphrase offline.
+- **Keep the sync key together with the data**: a new device only fills in the access credentials, fully automatic. But the storage owner, or anyone who gets the access credentials, can read the passwords and tokens of all mailboxes.
+- **A fixed carrier per platform** (CloudKit for Apple, WebDAV/S3 for others): a user with both a Mac and a Windows computer would never get the two devices in sync.
+- **The Mac writes to both as a bridge**: the same data has two carriers, and conflicts and ordering need one more layer of handling.
+- **Windows and Linux read the same container through CloudKit Web Services**: it needs a web login, and one login lasts at most two weeks. Web access is off by default for accounts with Advanced Data Protection, and some developers report it is still refused after turning it on again.
+- **A folder in the user's cloud drive** (iCloud Drive, OneDrive and the like): no network call and not counted as egress. But folder-level sync has no conditional write, so conflicts can only be guessed from timestamps.
+- **A service run by Phygital Mail**: one scheme for all three platforms, and it can push. But it means running servers and an account system, and holding the user's mailbox credentials for them.
+- **Sync only the configuration, and authorize credentials again on each device**: the safest. It is just the experience that account export and import already give, and it does not answer "changing device should be automatic".
 
 ## Consequences
 
-- **macOS 构建要变**：iCloud 钥匙串和 CloudKit 都要求应用嵌入描述文件并带相应权限。同步密钥要用系统的钥匙串接口读写，现在读写凭据用的 `security` 命令行工具写不了可同步的条目；仍然不用 cgo（[0001](0001-pure-go-no-cgo.md)）。只有同步密钥这一条换接口，邮箱凭据的读写不动。
-- **钥匙串的访问权按进程的主可执行文件判定**。后端进程在 `Phygital Mail.app` 这个 bundle 里（0038）才能读到同步密钥；后端如果是包里的第二个可执行文件，它的权限安排要在真机上核实（#719）。
-- **Windows 和 Linux 做不到全自动**：新设备要填一次载体的访问凭据，再配对一次。调研到的邮件客户端里，自动的要么靠 Apple 账号，要么靠厂商自己的服务器。
-- **换载体是一次迁移**：从 iCloud 换到 WebDAV/S3（比如新添了一台 Windows 电脑）要重新上传，其余设备重新配对。
-- **撤销一台设备**：换一把同步密钥、其余设备重新配对。丢失的那台设备本机 keychain 里仍有邮箱凭据，那得去邮件服务商那里改密码或吊销授权，跨设备同步管不到。
-- **OAuth 令牌多台设备共用一份**。会轮换 refresh token 的服务商上，一台设备刷新可能让另一台手里的失效。实现时要先核实各服务商的行为，再决定是同步新令牌并重试，还是这类账户每台设备各自授权。尚未核实。
-- **后写的赢会丢一边**：两台设备同时改同一个账户时，先写的那次改动没了。
-- **恢复码丢失且没有其他设备时无法恢复**，没有找回。
-- **这些平台结论只来自文档与开发者论坛**，没有在真实的 Developer ID 构建上验证：Developer ID 应用使用 iCloud 钥匙串与 CloudKit 的确切要求、后端进程能否收到 CloudKit 的变更推送。实现前先各做一次验证。
+- **The macOS build has to change**: iCloud Keychain and CloudKit both require the app to embed a provisioning profile with the matching entitlements. The sync key must be read and written with the system keychain API. The `security` command line tool we use today to read and write credentials cannot write syncable items. We still do not use cgo ([0001](0001-pure-go-no-cgo.md)). Only the sync key changes API, and mailbox credential reads and writes stay as they are.
+- **Keychain access is decided by the main executable of the process.** The backend process can read the sync key only if it is inside the `Phygital Mail.app` bundle (0038). If the backend is a second executable in the bundle, its entitlement setup must be verified on a real device (#719).
+- **Windows and Linux cannot be fully automatic**: a new device must fill in the carrier access credentials once and pair once. Among the mail clients we researched, the automatic ones rely either on an Apple account or on the vendor's own servers.
+- **Changing carrier is a migration**: moving from iCloud to WebDAV/S3 (for example after adding a Windows computer) means uploading again, and the other devices pair again.
+- **Revoking a device**: change the sync key, and the other devices pair again. The lost device still has mailbox credentials in its local keychain. For that, the user must change the password or revoke the authorization at the mail provider, and cross-device sync cannot do it.
+- **One copy of an OAuth token is shared by several devices.** For providers that rotate the refresh token, a refresh on one device may invalidate the one held by another. At implementation time we must first verify each provider's behavior, and then decide whether to sync the new token and retry, or to authorize each device separately for such accounts. Not verified yet.
+- **Later write wins loses one side**: when two devices change the same account at the same time, the earlier change is lost.
+- **When the recovery code is lost and no other device exists, recovery is impossible.** There is no way to get it back.
+- **These platform conclusions come only from documentation and developer forums.** They are not verified on a real Developer ID build: the exact requirements for a Developer ID app to use iCloud Keychain and CloudKit, and whether the backend process can receive CloudKit change pushes. Run one verification for each before implementation.

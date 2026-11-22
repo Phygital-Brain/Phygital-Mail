@@ -135,7 +135,7 @@ describe("Panel", () => {
     );
   });
 
-  it("Send is a Primary icon button named 发送, idle while empty; the page's Stop is too while running", async () => {
+  it("Send is a Primary icon button named Send, idle while empty; the page's Stop is too while running", async () => {
     const user = userEvent.setup();
     const { api, unmount } = await setup({ page: true });
     const send = screen.getByRole("button", { name: "发送给助手" });
@@ -308,7 +308,7 @@ describe("Panel", () => {
     expect(await navigator.clipboard.readText()).toBe("答案");
   });
 
-  it("an answer says how many values 脱敏 masked, and those it sent as they are", async () => {
+  it("an answer says how many values redaction masked, and those it sent as they are", async () => {
     const user = userEvent.setup();
     const answer = {
       id: "a0",
@@ -360,7 +360,7 @@ describe("Panel", () => {
     expect(toast).not.toHaveBeenCalledWith("已复制");
   });
 
-  it("translate-only: the 翻译 menu alone, no input, 调整 or chips", async () => {
+  it("translate-only: the Translate menu alone, no input, Adjust or chips", async () => {
     const user = userEvent.setup();
     const { api } = await setup({ info: { ...info, translateOnly: true } });
     expect(screen.queryByRole("button", { name: "调整" })).toBeNull();
@@ -372,7 +372,7 @@ describe("Panel", () => {
     await waitFor(() => expect(api.skill).toHaveBeenCalledWith("translate-draft", "en"));
   });
 
-  it("the compose layout's 调整 / 翻译 tray sits right above the input; the page has none", async () => {
+  it("the compose layout's Adjust / Translate tray sits right above the input; the page has none", async () => {
     const { unmount } = await setup();
     const tray = screen.getByRole("button", { name: "调整" }).closest("[data-tray]");
     expect(tray).not.toBeNull();
@@ -408,7 +408,7 @@ describe("Panel", () => {
     fadeOver(input("向助手提问"), card);
   });
 
-  it("a / at the input's start opens the commands: a skill goes in the input, 新对话 runs", async () => {
+  it("a / at the input's start opens the commands: a skill goes in the input, New chat runs", async () => {
     const user = userEvent.setup();
     const onNew = vi.fn();
     const skills = vi.fn().mockResolvedValue([{ name: "bills", description: "Find bills" }]);
@@ -440,7 +440,7 @@ describe("Panel", () => {
   });
 
   it.each(["邮件", "email-briefing"])(
-    "Skill 菜单按名称或稳定标识筛选，插入仍用标识：%s",
+    "Skill menu filters by name or stable id, and inserts the id: %s",
     async (query) => {
       const user = userEvent.setup();
       const skills = vi.fn().mockResolvedValue([
@@ -484,7 +484,7 @@ describe("Panel", () => {
     );
   });
 
-  it("the / menu's 思考强度 shows what it stands at and opens its choices in place", async () => {
+  it("the / menu's Reasoning effort shows what it stands at and opens its choices in place", async () => {
     const user = userEvent.setup();
     const pick = vi.fn();
     await setup({ page: true, effort: { value: "low", pick } });
@@ -506,7 +506,7 @@ describe("Panel", () => {
     expect(box).toHaveValue("");
   });
 
-  it("in the compose window the / menu runs 调整 and 翻译 as their menus do", async () => {
+  it("in the compose window the / menu runs Adjust and Translate as their menus do", async () => {
     const user = userEvent.setup();
     const { api } = await setup();
     await user.type(input(), "/更正");
@@ -515,7 +515,7 @@ describe("Panel", () => {
     expect(input()).toHaveValue("");
   });
 
-  it("the 调整 menu shows each skill's hint", async () => {
+  it("the Adjust menu shows each skill's hint", async () => {
     const user = userEvent.setup();
     await setup();
     await user.click(screen.getByRole("button", { name: "调整" }));
@@ -565,7 +565,7 @@ describe("Panel", () => {
     expect(screen.queryByRole("button", { name: "重试" })).toBeNull();
   });
 
-  it("reasoning shows as a running 思考中 line, then folds under 思考 · its first sentence", async () => {
+  it("reasoning shows as a running Thinking line, then folds under Thinking · its first sentence", async () => {
     const user = userEvent.setup();
     const { api, emit } = await setup({ page: true });
     await user.type(input("向助手提问"), "hi{Enter}");
@@ -723,7 +723,7 @@ describe("Panel", () => {
     ],
   });
 
-  it("重新生成 asks the last question again in its place, with the mail it quoted", async () => {
+  it("Regenerate asks the last question again in its place, with the mail it quoted", async () => {
     const user = userEvent.setup();
     const { api } = await setup({ page: true, history: turn });
     await user.click(screen.getByRole("button", { name: "重新生成" }));
@@ -732,7 +732,7 @@ describe("Panel", () => {
     expect(screen.getAllByText("总结")).toHaveLength(1);
   });
 
-  it("编辑 puts a question back in the input; sending replaces it and what followed", async () => {
+  it("Edit puts a question back in the input; sending replaces it and what followed", async () => {
     const user = userEvent.setup();
     const { api } = await setup({ page: true, history: turn });
     await user.click(screen.getByRole("button", { name: "编辑" }));
@@ -768,7 +768,7 @@ describe("Panel", () => {
     ).not.toHaveClass("opacity-40");
   });
 
-  it("no 编辑 or 重新生成 while a call waits on the user", async () => {
+  it("no Edit or Regenerate while a call waits on the user", async () => {
     await setup({
       page: true,
       history: hist({
@@ -1036,7 +1036,7 @@ describe("Panel", () => {
     expect(screen.queryByRole("button", { name: "上下文" })).toBeNull();
   });
 
-  it("an error shows 重试, which repeats the last skill", async () => {
+  it("an error shows Retry, which repeats the last skill", async () => {
     const user = userEvent.setup();
     const { api, emit } = await setup();
     await user.click(screen.getByRole("button", { name: "调整" }));
@@ -1062,7 +1062,7 @@ describe("Panel", () => {
     expect(api.ask).toHaveBeenLastCalledWith("hi");
   });
 
-  it("translates to a language from the 翻译 menu", async () => {
+  it("translates to a language from the Translate menu", async () => {
     const user = userEvent.setup();
     const { api } = await setup();
     await user.click(screen.getByRole("button", { name: "翻译" }));
@@ -1071,7 +1071,7 @@ describe("Panel", () => {
     expect(screen.getByText("翻译为English")).toBeInTheDocument();
   });
 
-  it("the 翻译 menu names languages in the app's language, which comes first", async () => {
+  it("the Translate menu names languages in the app's language, which comes first", async () => {
     const user = userEvent.setup(); // jsdom's navigator.language: en-US
     const languages = ["zh-Hans", "de", "en-GB", "en"].map((tag) => ({ tag, name: tag }));
     await setup({ info: { ...info, languages } });
@@ -1085,7 +1085,7 @@ describe("Panel", () => {
     ]);
   });
 
-  it("the 翻译 menu with no language says where to download one", async () => {
+  it("the Translate menu with no language says where to download one", async () => {
     const user = userEvent.setup();
     const { api } = await setup({ info: { ...info, languages: [] } });
     await user.click(screen.getByRole("button", { name: "翻译" }));
@@ -1471,7 +1471,7 @@ describe("Panel", () => {
         actions: <button type="button">全部接受</button>,
       },
     });
-    // one header line: 待确认 and the tool, as the design names it
+    // one header line: Pending and the tool, as the design names it
     expect(screen.getByText("待确认").parentElement).toBe(
       screen.getByText("update_draft").parentElement,
     );
@@ -1731,7 +1731,7 @@ describe("Panel", () => {
     expect(onDecide).toHaveBeenLastCalledWith(b, false, false);
   });
 
-  it("全部允许 decides the run's approvals at once; a failed decision keeps the card", async () => {
+  it("Allow all decides the run's approvals at once; a failed decision keeps the card", async () => {
     const user = userEvent.setup();
     const onDecide = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
     const { emit } = await setup({ onDecide });
@@ -2183,7 +2183,7 @@ describe("Panel", () => {
     expect(onCite).toHaveBeenCalledWith(50);
   });
 
-  it("引用邮件 checks the mail first: one deleted since is not quoted and loses its actions", async () => {
+  it("Quote mail checks the mail first: one deleted since is not quoted and loses its actions", async () => {
     const user = userEvent.setup();
     const onCheckCited = vi.fn().mockRejectedValue(new Error("assistant.mail.gone"));
     await setup({
@@ -2242,7 +2242,7 @@ describe("Panel", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "引用邮件" })).toBeNull());
   });
 
-  it("an @ alone offers the latest mail, under 最近的邮件; typing searches", async () => {
+  it("an @ alone offers the latest mail, under Recent mail; typing searches", async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn((q: string) =>
       Promise.resolve(
@@ -2490,7 +2490,7 @@ describe("Panel", () => {
     expect(screen.queryByRole("button", { name: "引用邮件" })).toBeNull();
   });
 
-  it("citations fold under the answer as 引用了 N 封邮件; a cited click opens", async () => {
+  it("citations fold under the answer as Cited N mails; a cited click opens", async () => {
     const user = userEvent.setup();
     const onCite = vi.fn();
     const cite = (n: number, id: number, suspect = false) => ({
@@ -2556,7 +2556,7 @@ describe("Panel", () => {
     expect(onCite).toHaveBeenCalledWith(51);
   });
 
-  it("引用邮件 @ in the + menu opens the picker; a pick is a chip sent with the question, focus back in the input", async () => {
+  it("Quote mail @ in the + menu opens the picker; a pick is a chip sent with the question, focus back in the input", async () => {
     const user = userEvent.setup();
     const hit: MailHit = { id: 42, subject: "Q4 partnership", from: "Lena <lena@x>", date: 0 };
     const onSearch = vi.fn().mockResolvedValue([hit]);
@@ -2659,7 +2659,7 @@ describe("Panel", () => {
     expect(screen.queryByRole("button", { name: "添加" })).toBeNull();
   });
 
-  it("本次对话都允许 shows on a card that allows it, when the host does", async () => {
+  it("Allow for this chat shows on a card that allows it, when the host does", async () => {
     const user = userEvent.setup();
     const a: Approval = {
       id: 5,
@@ -2709,7 +2709,7 @@ describe("Panel", () => {
     const onDecide = vi.fn().mockResolvedValue(true);
     const r = await setup({ history, onDecide, onSession, page: true });
     const buttons = screen.getAllByRole("button").map((b) => b.textContent);
-    // the primary last, as the design's: 拒绝 / 本次对话都允许 / 允许
+    // the primary last, as the design's: Deny / Allow for this chat / Allow
     expect(buttons.slice(buttons.indexOf("拒绝"), buttons.indexOf("拒绝") + 3)).toEqual([
       "拒绝",
       "本次对话都允许",
@@ -2731,7 +2731,7 @@ describe("Panel", () => {
     expect(screen.queryByRole("button", { name: "本次对话都允许" })).toBeNull(); // not this host (compose)
   });
 
-  it("本次对话都允许 never shows on a card with a destination, whatever the call allows", async () => {
+  it("Allow for this chat never shows on a card with a destination, whatever the call allows", async () => {
     const a: Approval = {
       id: 5,
       run: 7,
@@ -2879,7 +2879,7 @@ describe("ask_user_question", () => {
     expect(onAnswer).toHaveBeenCalledWith(ask(), [["Warm but short"], ["Price", "Venue"]]);
   });
 
-  it("跳过 skips one question", async () => {
+  it("Skip skips one question", async () => {
     const onAnswer = vi.fn().mockResolvedValue(true);
     const { user } = await interrupt({ onAnswer, onDecide: vi.fn() });
     await user.click(await screen.findByRole("button", { name: "跳过" }));
@@ -2897,7 +2897,7 @@ describe("ask_user_question", () => {
     await waitFor(() => expect(onAnswer).toHaveBeenCalledWith(ask(), [[], []]));
   });
 
-  it("全部允许 leaves the question waiting", async () => {
+  it("Allow all leaves the question waiting", async () => {
     const user = userEvent.setup();
     const onDecide = vi.fn().mockResolvedValue(true);
     const { emit } = await setup({ onDecide, onAnswer: vi.fn() });
@@ -2929,7 +2929,7 @@ describe("ask_user_question", () => {
     expect(screen.queryByRole("button", { name: "全部允许" })).toBeNull();
   });
 
-  it("a decided question shows each answer, 未回答 where it was skipped, before the answer it led to", async () => {
+  it("a decided question shows each answer, Unanswered where it was skipped, before the answer it led to", async () => {
     const turn = (a: Approval) =>
       hist({
         messages: [

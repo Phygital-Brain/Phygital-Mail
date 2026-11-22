@@ -69,7 +69,7 @@ type Account struct {
 	Kind                                    string // "" a mail account, KindLocalArchive
 	ReceiveOnly                             bool   // added without working SMTP: it syncs but never sends (ErrReceiveOnly)
 	Position                                int    // its place in the accounts list, shared with standalone address books (ReorderAccountEntries)
-	// Features is what its receiving server can do (协议能力), recorded at
+	// Features is what its receiving server can do (protocol capabilities), recorded at
 	// the add-account check, a server change and each sign-in (ADR 0034);
 	// nil before the first. See Unsupported.
 	Features map[backend.Feature]backend.Support

@@ -1,5 +1,5 @@
-# AI 默认关闭
+# AI is off by default
 
-隐私承诺之一是「AI 默认关闭」：打开邮件时不会自动把内容发给模型。自动总结（「设置 › 智能 › 功能 › 邮件总结」）和即时回复都默认关闭，要用户主动打开；关闭时只有点工具栏的「总结」等按钮才会调用模型。新增任何会自动把邮件内容发给模型的功能，都要遵守这条：默认关闭，并在设置里提供开关。
+One of the privacy promises is "AI is off by default": opening a mail does not send its content to a model automatically. Auto summary ("Settings › Intelligence › Features › Mail summary") and instant reply are both off by default, and the user must turn them on. While they are off, the model is called only when the user clicks a button such as "Summarize" in the toolbar. Any new feature that sends mail content to a model automatically must follow this rule: off by default, with a switch in settings.
 
-例外是用户明确开启、且在设置里有独立开关的后台功能，比如自动给新邮件打标签（`AutoLabel`）。它在用户配置好模型后才会运行。
+The exception is a background feature that the user turns on explicitly and that has its own switch in settings, such as auto labeling of new mail (`AutoLabel`). It runs only after the user has configured a model.

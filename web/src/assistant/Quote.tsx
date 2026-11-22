@@ -19,7 +19,7 @@ const subjectOf = (h: MailHit, t: T) => h.subject || t("mail.no_subject");
 export type PickerKeys = { key(e: KeyboardEvent): boolean };
 
 /**
- * The quote picker (引用邮件): a search of the user's mail over the input, its hits a listbox.
+ * The quote picker (Quote mail): a search of the user's mail over the input, its hits a listbox.
  * From the + menu it has its own search box; from an @ in the text, `query` is what follows the @
  * and the textarea forwards its keys (`keys`). With nothing typed it offers the latest mail. ArrowUp / ArrowDown move, Enter picks, Escape,
  * ✕ or a press outside closes. Invented UI (the mockup shows only its entry point), built from the menu's look.

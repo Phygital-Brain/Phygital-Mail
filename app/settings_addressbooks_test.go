@@ -47,23 +47,23 @@ func TestSettingsAccountLinksAddressBook(t *testing.T) {
 	core.SetAddressBookPresetURLForTest(t, core.PresetICloud, srv.URL())
 
 	h.openSettings(accountRoute(acc.ID))
-	h.see("用这个账户的登录读取，只读，不写回 iCloud")
-	if h.tt.HasText("通讯录同步") {
+	h.see("Read with this account's sign-in; read-only, nothing is written back to iCloud")
+	if h.tt.HasText("Contacts sync") {
 		t.Fatal("sync row shown before the address book is on")
 	}
-	h.click("同步 iCloud 通讯录")
+	h.click("Sync iCloud contacts")
 	h.until("linked with the account's password", func() bool {
 		books := h.addressBooks()
 		return len(books) == 1 && books[0].Account == acc.ID && books[0].Status == "ok"
 	})
-	h.see("1 张名片 · 用这个账户的登录读取，只读，不写回 iCloud")
-	h.see("通讯录同步")
-	h.see("邮件 · 通讯录") // the sidebar row
-	if _, ok := h.tt.Find("启用子地址簿「contacts」"); ok {
+	h.see("1 card · Read with this account's sign-in; read-only, nothing is written back to iCloud")
+	h.see("Contacts sync")
+	h.see("Mail · Address Books") // the sidebar row
+	if _, ok := h.tt.Find("Enable sub-address book “contacts”"); ok {
 		t.Fatal("a one-collection address book lists its collection")
 	}
-	h.click("同步 iCloud 通讯录")
-	h.until("turned off", func() bool { return len(h.addressBooks()) == 0 && !h.tt.HasText("通讯录同步") })
+	h.click("Sync iCloud contacts")
+	h.until("turned off", func() bool { return len(h.addressBooks()) == 0 && !h.tt.HasText("Contacts sync") })
 }
 
 // A reused password the CardDAV server refuses leaves the address book
@@ -80,27 +80,27 @@ func TestSettingsLinkedAddressBookRefusedPassword(t *testing.T) {
 	core.SetAddressBookPresetURLForTest(t, core.PresetICloud, srv.URL())
 
 	h.openSettings(accountRoute(acc.ID))
-	h.click("同步 iCloud 通讯录")
-	h.see("需要更新凭据")
-	h.see("服务器拒绝了用户名或密码，请更新凭据。")
-	h.see("需要处理") // the account's sidebar badge
-	h.click("更新「iCloud」的登录凭据")
-	h.fill("应用专用密码", "contacts-only")
-	h.click("保存")
+	h.click("Sync iCloud contacts")
+	h.see("Credentials required")
+	h.see("The server rejected the username or password; update your credentials.")
+	h.see("Needs attention") // the account's sidebar badge
+	h.click("Update credentials for “iCloud”")
+	h.fill("App password", "contacts-only")
+	h.click("Save")
 	h.until("its own password works", func() bool {
 		books := h.addressBooks()
-		return len(books) == 1 && books[0].Status == "ok" && len(books[0].Collections) == 2 && !h.tt.HasText("需要更新凭据")
+		return len(books) == 1 && books[0].Status == "ok" && len(books[0].Collections) == 2 && !h.tt.HasText("Credentials required")
 	})
 	h.see("Work")
 	h.see("Family")
-	h.click("启用子地址簿「Family」")
+	h.click("Enable sub-address book “Family”")
 	h.until("Family off", func() bool {
 		books := h.addressBooks()
 		return len(books) == 1 && !books[0].Collections[1].Enabled
 	})
 }
 
-// 添加账户's CardDAV 通讯录 adds a standalone address book, with its own page.
+// Add account's CardDAV Address Book adds a standalone address book, with its own page.
 func TestSettingsStandaloneAddressBook(t *testing.T) {
 	h, _ := withAccount(t)
 	srv := h.env.StartCardDAV(t)
@@ -110,35 +110,35 @@ func TestSettingsStandaloneAddressBook(t *testing.T) {
 
 	h.openSettings("general")
 	h.app.openAddAccount()
-	h.click("CardDAV 通讯录")
-	h.see("添加通讯录")
+	h.click("CardDAV Address Book")
+	h.see("Add Address Book")
 	h.post(func() { h.app.pages[PageSettings].(*settingsPage).addressBooks.setup = setupManual })
-	h.fill("CardDAV 服务器地址", srv.URL())
-	h.fill("用户名", "alice")
-	h.fill("密码", "secret")
-	h.fill("显示名称（可选）", "公司通讯录")
-	h.click("连接")
+	h.fill("CardDAV server URL", srv.URL())
+	h.fill("Username", "alice")
+	h.fill("Password", "secret")
+	h.fill("Display name (optional)", "公司通讯录")
+	h.click("Connect")
 	h.until("its page", func() bool {
 		books := h.addressBooks()
 		return len(books) == 1 && h.app.route.Settings == addressBookRoute(books[0].ID)
 	})
 	id := h.addressBooks()[0].ID
-	h.see("侧栏显示名称")
-	h.see("通讯录 · 127.0.0.1")
+	h.see("Name in the sidebar")
+	h.see("Address Books · 127.0.0.1")
 	h.see("Work")
-	h.see("1 张名片")
-	h.see("服务器上的每个地址簿各有一个开关；关掉的那个，名片不会出现在联系人里。")
+	h.see("1 card")
+	h.see("Each address book on the server has its own switch; the cards of one turned off don't show in Contacts.")
 
-	h.fillRow("侧栏显示名称", "同事")
+	h.fillRow("Name in the sidebar", "同事")
 	h.until("renamed", func() bool { return h.addressBooks()[0].Name == "同事" })
 
 	srv.SetBasicAuth("alice", "rotated")
-	h.click("立即同步「同事」")
-	h.until("the sidebar's action badge", func() bool { _, ok := h.tt.Find("需要处理"); return ok })
+	h.click("Sync “同事” now")
+	h.until("the sidebar's action badge", func() bool { _, ok := h.tt.Find("Needs attention"); return ok })
 
-	h.click("删除通讯录「同事」")
-	h.see("删除通讯录「同事」？")
-	h.click("删除")
+	h.click("Remove address book “同事”")
+	h.see("Remove address book “同事”?")
+	h.click("Delete")
 	h.until("removed, back to an account", func() bool {
 		return len(h.addressBooks()) == 0 && h.app.route.Settings != addressBookRoute(id)
 	})
@@ -241,7 +241,7 @@ func TestSettingsAccountsListOrdersAddressBooks(t *testing.T) {
 }
 
 // Adding an iCloud account in the sheet adds its address book with the same
-// sign-in; unticking 邮件 goes to the address book alone.
+// sign-in; unticking Mail goes to the address book alone.
 func TestAddAccountSheetMailAndContacts(t *testing.T) {
 	plaintext(t)
 	h, _ := withAccount(t)
@@ -251,14 +251,14 @@ func TestAddAccountSheetMailAndContacts(t *testing.T) {
 
 	h.app.openAddAccount()
 	h.click("iCloud")
-	h.see("要同步的内容")
-	h.see("只读同步 iCloud 通讯录里的姓名、公司职位、邮箱和头像")
-	h.fill("邮箱地址", "alice@icloud.com")
+	h.see("What to sync")
+	h.see("Read-only sync of names, companies, titles, email addresses and photos from iCloud contacts")
+	h.fill("Email address", "alice@icloud.com")
 	h.manualServers()
-	h.fill("应用专用密码", "secret")
-	h.click("连接")
-	h.see("连接成功")
-	h.click("完成")
+	h.fill("App password", "secret")
+	h.click("Connect")
+	h.see("Connected")
+	h.click("Done")
 	h.until("the account and its address book", func() bool {
 		books := h.addressBooks()
 		return h.app.addAccount == nil && len(books) == 1 && books[0].Account != 0 && books[0].Status == "ok"
@@ -273,10 +273,10 @@ func TestAddAccountSheetMailAndContacts(t *testing.T) {
 	})
 	h.app.openAddAccount()
 	h.click("iCloud")
-	h.post(func() { h.app.addAccount.noMail = true }) // the sheet's 邮件 box; the nav has a 邮件 too
-	h.until("the mail sign-in gone with 邮件 unticked", func() bool { _, ok := h.tt.Find("手动设置服务器"); return !ok })
-	h.click("继续")
-	h.see("添加通讯录")
+	h.post(func() { h.app.addAccount.noMail = true }) // the sheet's Mail box; the nav has a Mail too
+	h.until("the mail sign-in gone with Mail unticked", func() bool { _, ok := h.tt.Find("Set up servers manually"); return !ok })
+	h.click("Continue")
+	h.see("Add Address Book")
 	if v := h.app.pages[PageSettings].(*settingsPage).addressBooks; v.preset != core.PresetICloud || h.app.addAccount != nil {
 		t.Fatalf("dialog on %q, sheet %v", v.preset, h.app.addAccount)
 	}
@@ -288,7 +288,7 @@ func TestSettingsAddressBooksGoogleOAuthAndSearch(t *testing.T) {
 	h.app.oauth = fo
 
 	p := h.openSettings("general")
-	for _, q := range []string{"通讯录", "侧栏显示名称"} {
+	for _, q := range []string{"Address book", "Name in the sidebar"} {
 		if m := p.matching(q); !m.accounts {
 			t.Fatalf("query %q did not match the accounts: %+v", q, m)
 		}
@@ -303,22 +303,22 @@ func TestSettingsAddressBooksGoogleOAuthAndSearch(t *testing.T) {
 
 	// Closing the Add dialog mid-OAuth cancels the active OAuth flow.
 	h.app.openAddressBook(core.PresetGoogle, "", "")
-	h.see("使用前请知悉")
-	h.click("在浏览器中登录")
+	h.see("Before you use it")
+	h.click("Sign in in the browser")
 	h.until("browser opened for f1", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=1")
 	})
-	h.click("取消")
+	h.click("Cancel")
 	h.until("f1 canceled", func() bool {
 		return slices.Equal(fo.Canceled(), []string{"f1"})
 	})
 
 	// Sign in with user's own OAuth client and complete Google CardDAV setup.
 	h.app.openAddressBook(core.PresetGoogle, "", "")
-	h.click("自己创建的")
-	h.fill("客户端 ID", "777-carddav.apps.googleusercontent.com")
+	h.click("Your own")
+	h.fill("Client ID", "777-carddav.apps.googleusercontent.com")
 	v.client.secret = "GOCSPX-carddav"
-	h.click("在浏览器中登录")
+	h.click("Sign in in the browser")
 	h.until("browser opened for f2", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=2")
 	})
@@ -347,8 +347,8 @@ func TestSettingsAddressBooksGoogleOAuthAndSearch(t *testing.T) {
 		}}
 		h.app.navigate(Route{Page: PageSettings, Settings: addressBookRoute(42)})
 	})
-	h.see("登录授权已过期或被撤销，请重新登录。")
-	h.click("更新「Google」的登录凭据")
+	h.see("Sign-in authorization expired or was revoked; sign in again.")
+	h.click("Update credentials for “Google”")
 	h.until("browser opened for f3", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=3")
 	})
@@ -358,7 +358,7 @@ func TestSettingsAddressBooksGoogleOAuthAndSearch(t *testing.T) {
 	})
 }
 
-// The CardDAV 通讯录 dialog asks for a CardDAV server only (iCloud, Fastmail and
+// The CardDAV Address Book dialog asks for a CardDAV server only (iCloud, Fastmail and
 // Gmail are chosen in the add-account sheet), and closes once the address
 // book is saved, while its first sync is still going.
 func TestAddAddressBookDialogClosesBeforeFirstSync(t *testing.T) {
@@ -372,21 +372,21 @@ func TestAddAddressBookDialogClosesBeforeFirstSync(t *testing.T) {
 
 	h.openSettings("general")
 	h.app.openAddressBook(core.PresetCustom, "", "")
-	h.see("账户类型") // 自动 first, as macOS Contacts: no server field
-	if _, ok := h.tt.Find("CardDAV 服务器地址"); ok {
-		t.Fatal("自动 asks for a server")
+	h.see("Account type") // Automatic first, as macOS Contacts: no server field
+	if _, ok := h.tt.Find("CardDAV server URL"); ok {
+		t.Fatal("Automatic asks for a server")
 	}
 	h.post(func() { h.app.pages[PageSettings].(*settingsPage).addressBooks.setup = setupManual })
-	h.see("CardDAV 服务器地址")
+	h.see("CardDAV server URL")
 	for _, tile := range []string{"iCloud", "Fastmail", "Google CardDAV"} {
 		if _, ok := h.tt.Find(tile); ok {
 			t.Fatalf("the dialog offers %s", tile)
 		}
 	}
-	h.fill("CardDAV 服务器地址", srv.URL())
-	h.fill("用户名", "alice")
-	h.fill("密码", "secret")
-	h.click("连接")
+	h.fill("CardDAV server URL", srv.URL())
+	h.fill("Username", "alice")
+	h.fill("Password", "secret")
+	h.click("Connect")
 	v := h.app.pages[PageSettings].(*settingsPage).addressBooks
 	h.until("closed onto the saved address book, its cards still on the way", func() bool {
 		books := h.addressBooks()
@@ -399,8 +399,8 @@ func TestAddAddressBookDialogClosesBeforeFirstSync(t *testing.T) {
 	})
 }
 
-// The dialog's 账户类型 builds where discovery starts: 自动 from the
-// username's domain, 高级 from server, port and path.
+// The dialog's Account type builds where discovery starts: Automatic from the
+// username's domain, Advanced from server, port and path.
 func TestAddAddressBookStartURL(t *testing.T) {
 	for _, tc := range []struct {
 		setup                    int

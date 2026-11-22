@@ -21,7 +21,7 @@ func TestOpenMailReturnsToList(t *testing.T) {
 	open := func() {
 		t.Helper()
 		h.click("first")
-		h.until("the mail open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("全部回复") })
+		h.until("the mail open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("Reply all") })
 		if h.tt.HasText("second") {
 			t.Fatalf("the list still shows beside the mail: %q", h.tt.Texts())
 		}
@@ -31,7 +31,7 @@ func TestOpenMailReturnsToList(t *testing.T) {
 		h.until("the list after "+how, func() bool { return h.app.route.ThreadID == 0 && h.tt.HasText("second") })
 	}
 	open()
-	h.click("后退")
+	h.click("Back")
 	listed("Back")
 	open()
 	h.tt.Key(0, ui.KeyEscape)
@@ -63,7 +63,7 @@ func TestOpenMailKeepsListScroll(t *testing.T) {
 	row := h.items()[first+4]
 	h.click(row.Subject)
 	h.until("the mail open", func() bool { return h.app.route.ThreadID != 0 })
-	h.click("后退")
+	h.click("Back")
 	h.until("the list", func() bool { return h.app.route.ThreadID == 0 && h.tt.HasText(row.Subject) })
 	h.tt.Frame()
 	if again, _ := h.app.mail.ls().list.Visible(); again != first {

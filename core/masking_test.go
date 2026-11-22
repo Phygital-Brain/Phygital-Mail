@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// 脱敏 is on unless the user turned it off: for settings stored before it
+// Masking is on unless the user turned it off: for settings stored before it
 // existed too.
 func TestMaskingIsOnByDefault(t *testing.T) {
 	e := newApprovalEnv(t)
@@ -114,7 +114,7 @@ func TestOnlyAppleIntelligenceRunsOnDevice(t *testing.T) {
 	assert.False(t, m.OnDevice)
 }
 
-// What the user sets for 脱敏 holds from the next request on: their words
+// What the user sets for masking holds from the next request on: their words
 // and rules go as their own kinds, an allowed value and a category turned
 // off go as they are.
 func TestMaskingSettingsHoldFromTheNextRequest(t *testing.T) {
@@ -243,7 +243,7 @@ func setMaskAction(t *testing.T, s *Service, actions map[string]string) {
 	require.NoError(t, err)
 }
 
-// 仅警告 sends the address as it is: the turn says how many values it
+// Warn only sends the address as it is: the turn says how many values it
 // masked and that one went unmasked, and the record has both, never a value.
 func TestWarnedValuesGoAsTheyAreAndAreShown(t *testing.T) {
 	const card, addr = "4111 1111 1111 1111", "ann@example.com"
@@ -281,7 +281,7 @@ func TestWarnedValuesGoAsTheyAreAndAreShown(t *testing.T) {
 	assert.NotContains(t, fmt.Sprint(rows.Values), "ann")
 }
 
-// 拦截 sends nothing: Assistant fails naming the category, and the request is
+// Block sends nothing: Assistant fails naming the category, and the request is
 // recorded as blocked.
 func TestABlockedAssistantQuestionIsNotSent(t *testing.T) {
 	e := newApprovalEnv(t)
@@ -317,7 +317,7 @@ func TestTheMaskingLogKeepsThirtyDays(t *testing.T) {
 
 func withoutRequest(r MaskRecord) MaskRecord { r.Request = 0; return r }
 
-// Each request's values share a number of their own, and 清空记录 deletes
+// Each request's values share a number of their own, and Clear log deletes
 // them all.
 func TestTheMaskingLogTellsRequestsApart(t *testing.T) {
 	e := newApprovalEnv(t)
@@ -443,7 +443,7 @@ func TestAddressBookCardNamesMaskInAssistantAndPreviewAndRetract(t *testing.T) {
 	require.Len(t, gotConv.Turns, 1)
 	assert.Equal(t, "好的，已记录与张伟的会议。", gotConv.Turns[0].Text)
 
-	// Disabling "Friends" collection immediately stops masking Elena Rostova while keeping 张伟 masked.
+	// Disabling "Friends" collection immediately stops masking Elena Rostova while keeping a Chinese name masked.
 	require.NoError(t, e.s.SetAddressBookCollectionEnabled(ctx, friendsColID, false))
 	prevAfterDisable, err := e.s.PreviewMasking(ctx, st, "约张伟和 Elena Rostova")
 	require.NoError(t, err)

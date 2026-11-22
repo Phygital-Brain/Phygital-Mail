@@ -138,7 +138,7 @@ func TestUIExitLeavesBackend(t *testing.T) {
 
 // A backend that a mygo dev session's interface started goes with that
 // interface however it went (mygo dev killing it, a crash, the exit after
-// hiding), even under 一直继续: left running, it keeps the dev data directory
+// hiding), even under Always keep receiving: left running, it keeps the dev data directory
 // and the next dev build's interface connects to its old code.
 func TestDevUIGoneStopsBackend(t *testing.T) {
 	startsBackends(t)
@@ -157,8 +157,8 @@ func TestDevUIGoneStopsBackend(t *testing.T) {
 	exited(t, dir)
 }
 
-// Under 一直继续 the interface's quit leaves the backend it started running,
-// and does not wait on it; under 关窗后继续、退出即停止 the quit stops it again.
+// Under Always keep receiving the interface's quit leaves the backend it started running,
+// and does not wait on it; under Keep after closing, stop on quit the quit stops it again.
 func TestUIQuitUnderAlwaysLeavesBackend(t *testing.T) {
 	s := startsBackends(t)
 	dir := shortDir(t)
@@ -268,7 +268,7 @@ func TestUIReplacesOutdatedBackend(t *testing.T) {
 	if err := oc.RPC().Call(t.Context(), "Send", nil, d.ID); err != nil { // queued for its undo window
 		t.Fatal(err)
 	}
-	var st core.Settings // 一直继续 refuses a quit, not a newer interface
+	var st core.Settings // Always keep receiving refuses a quit, not a newer interface
 	if err := oc.RPC().Call(t.Context(), "GetSettings", &st); err != nil {
 		t.Fatal(err)
 	}
@@ -296,7 +296,7 @@ func TestUIReplacesOutdatedBackend(t *testing.T) {
 	if err != nil || len(out) != 1 || out[0].Subject != "queued" || out[0].State != "queued" {
 		t.Fatalf("outbox %+v, %v", out, err)
 	}
-	replaceBackend(c) // still 一直继续: a plain stop would be refused
+	replaceBackend(c) // still Always keep receiving: a plain stop would be refused
 	exited(t, dir)
 }
 
@@ -386,8 +386,8 @@ func TestUIStartupFailures(t *testing.T) {
 	}
 }
 
-// The backend the interface started serves external clients only while 接入
-// AI 应用 is on, following the setting as it changes; the interface stays on.
+// The backend the interface started serves external clients only while the "Connect AI apps" setting
+// is on, following the setting as it changes; the interface stays on.
 func TestUIStartedBackendFollowsLocalAPI(t *testing.T) {
 	startsBackends(t)
 	dir := shortDir(t)
@@ -592,7 +592,7 @@ func TestTrayQuitCancelledKeepsBackend(t *testing.T) {
 		t.Fatal("the backend stopped under an interface that stayed")
 	}
 	// The user cancelled the quit: the interface's own quit later is an
-	// ordinary one, which 后台收信 decides.
+	// ordinary one, which Background receiving decides.
 	if err := ui.CancelTrayQuit(t.Context()); err != nil {
 		t.Fatal(err)
 	}
@@ -603,8 +603,8 @@ func TestTrayQuitCancelledKeepsBackend(t *testing.T) {
 	}
 }
 
-// Under 一直继续 the interface's stop is refused, except after the tray's
-// 退出并停止收信: the interface quits first, and its stop ends the backend.
+// Under Always keep receiving the interface's stop is refused, except after the tray's
+// Quit and Stop Receiving: the interface quits first, and its stop ends the backend.
 func TestTrayQuitStopsUnderAlways(t *testing.T) {
 	dir := shortDir(t)
 	svc, err := core.New(context.Background(), core.Options{DataDir: dir})

@@ -52,7 +52,7 @@ func BadgeWith(c *ui.Context, text string, o BadgeOpts) ui.Element {
 }
 
 // BadgeButton is a badge that acts, at a badge's size so that it sits in a
-// row of them, as 标签 and 退订 beside a mail's label chips: neutral or
+// row of them, as Label and Unsubscribe beside a mail's label chips: neutral or
 // outline, a step darker hovered and another pressed. Give it its OnClick or
 // its Menu; elsewhere what acts is a Button.
 func BadgeButton(c *ui.Context, text string, o BadgeOpts) ui.Element {

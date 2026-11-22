@@ -46,7 +46,7 @@ function sendBar(r: Result, actions: Actions, rerender: (r: Result, note: string
         ? "Sent: the mail is in Phygital Mail's outbox."
         : "Waiting for you to confirm in Phygital Mail.";
     } else if (said.startsWith("sending through MCP is off")) {
-      // 不允许, or confirm under --headless: the button stays off for this card.
+      // Do not allow, or confirm under --headless: the button stays off for this card.
       status.textContent =
         "Send it in Phygital Mail: sending through MCP is off (Settings › Intelligence › AI apps › Send through MCP).";
     } else if (said.startsWith("draft changed")) {

@@ -166,7 +166,7 @@ func TestPiStaleTargetRejected(t *testing.T) {
 	assert.Contains(t, string(e.srv.Requests()[1].Messages), msgStale)
 }
 
-// 全部允许 approves the writes and leaves the question to the user; the run
+// Allow all approves the writes and leaves the question to the user; the run
 // waits for its answer.
 func TestPiAllowDoesNotAnswerAQuestion(t *testing.T) {
 	e := newPiApprovalEnv(t)
@@ -191,7 +191,7 @@ func TestPiAllowDoesNotAnswerAQuestion(t *testing.T) {
 	assert.Contains(t, string(e.srv.Requests()[1].Messages), "The user answered your questions")
 }
 
-// 本次对话都允许 approves the tool's other pending call of the round, then
+// Allow for this conversation approves the tool's other pending call of the round, then
 // later calls of it in the conversation, on pi as on Genkit.
 func TestPiSessionAllow(t *testing.T) {
 	e := newExtEnv(t)

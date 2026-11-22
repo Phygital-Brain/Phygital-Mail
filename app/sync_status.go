@@ -40,7 +40,7 @@ const (
 type syncHealth struct {
 	acc     core.Account
 	level   syncLevel
-	status  string // 自动重试中, 需要重新登录…
+	status  string // Retrying, Sign-in required…
 	reason  string // what happened, in plain words
 	err     string // the raw error, on hover over the reason
 	actions []syncButton
@@ -102,7 +102,7 @@ func oauthRefused(acc core.Account) bool {
 	return acc.AuthType == "oauth" && acc.Status == "reauth_required" && acc.StatusDetail == "auth_rejected" && !acc.SendRefused
 }
 
-// failCause says what a failure of kind was: 连不上 imap.example.com…
+// failCause says what a failure of kind was: Can't connect to imap.example.com…
 func failCause(kind, host string) string {
 	switch kind {
 	case "dns", "connect", "timeout", "proxy_unreachable", "proxy_refused", "proxy_auth":

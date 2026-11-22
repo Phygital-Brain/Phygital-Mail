@@ -63,7 +63,7 @@ func signInBrowser(ctx context.Context, oauth OAuthFlow, open func(url string) e
 // state lives on the UI thread.
 type browserLogin struct {
 	run latest
-	url string // the sign-in page while it is open, for 重新打开
+	url string // the sign-in page while it is open, for Reopen
 }
 
 // Start signs in off the UI thread, then on it brings the window back from

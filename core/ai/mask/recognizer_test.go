@@ -11,7 +11,7 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/ai/mask"
 )
 
-// model is a fake 识别模型: each value, wherever a text has it, under its
+// model is a fake Recognition model: each value, wherever a text has it, under its
 // label and with its score.
 type model []struct {
 	v, label string

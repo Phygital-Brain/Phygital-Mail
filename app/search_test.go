@@ -64,21 +64,21 @@ func routeTo(h *harness, subject string) {
 func TestSearchTypingShowsResultsInPlace(t *testing.T) {
 	h, _ := invoices(t)
 	before := h.app.route
-	if !h.tt.HasText("今天") {
+	if !h.tt.HasText("Today") {
 		t.Fatalf("the list has no date caption to hide: %q", h.tt.Texts())
 	}
 	h.typeText("invoice")
 	h.until("four results", func() bool { return h.results(4) })
 	h.see("Invoice 4")
-	h.see("4 条结果")
-	h.see("搜索")
-	if h.tt.HasText("今天") || h.tt.HasText("写邮件 ") {
+	h.see("4 results")
+	h.see("Search")
+	if h.tt.HasText("Today") || h.tt.HasText("Compose ") {
 		t.Fatalf("a date caption over the results: %q", h.tt.Texts())
 	}
 	if h.app.route != before {
 		t.Fatalf("route %+v, was %+v", h.app.route, before)
 	}
-	if h.tt.HasText("附件 · ") || h.tt.HasText("对话") {
+	if h.tt.HasText("Attachments · ") || h.tt.HasText("Conversation") {
 		t.Fatalf("a palette's tabs: %q", h.tt.Texts())
 	}
 }
@@ -125,7 +125,7 @@ func TestSearchEscapeTwiceReturnsToTheList(t *testing.T) {
 	h.focusSearch()
 	h.typeText("msg")
 	h.until("results", func() bool { return h.results(60) })
-	h.see("60 条结果")
+	h.see("60 results")
 	h.tt.Key(0, ui.KeyEscape) // the text
 	h.until("the text cleared, the list back", func() bool { return p.query == "" && !p.searched })
 	h.tt.Key(0, ui.KeyEscape) // the search
@@ -138,7 +138,7 @@ func TestSearchEscapeTwiceReturnsToTheList(t *testing.T) {
 	h.focusSearch()
 	h.typeText("msg")
 	h.until("results", func() bool { return h.results(60) })
-	h.click("清除搜索")
+	h.click("Clear search")
 	h.until("the clear button left the search", func() bool { return !p.searched && p.query == "" })
 	if now, _ := p.main.list.Visible(); now != first {
 		t.Fatalf("after the button the list is at row %d, was at %d", now, first)
@@ -162,7 +162,7 @@ func TestSearchBackReturnsToResults(t *testing.T) {
 		t.Fatalf("query %q", p.query)
 	}
 	h.see("Invoice 4")
-	h.see("4 条结果")
+	h.see("4 results")
 }
 
 // A search started while a mail is open shows the results view, not the mail.
@@ -257,9 +257,9 @@ func TestSearchNoResults(t *testing.T) {
 	h, _ := invoices(t)
 	h.typeText("zzz")
 	h.until("none", func() bool { return h.results(0) })
-	h.see("没有找到「zzz」")
-	h.see("让助手帮你找")
-	h.see("0 条结果")
+	h.see("No results for \"zzz\"")
+	h.see("Ask Assistant to find it")
+	h.see("0 results")
 }
 
 // Loading shows the list's pills, not "no results", until the first answer.
@@ -272,30 +272,36 @@ func TestSearchLoadingShowsPills(t *testing.T) {
 	})
 	h.drain()
 	h.tt.Frame()
-	if h.tt.HasText("没有找到「invoice」") || h.tt.HasText("Invoice 4") {
+	if h.tt.HasText("No results for \"invoice\"") || h.tt.HasText("Invoice 4") {
 		t.Fatalf("not the loading rows: %q", h.tt.Texts())
 	}
 	h.post(func() { p.searching.loading = false })
 	h.drain()
 	h.tt.Frame()
-	h.see("没有找到「invoice」")
+	h.see("No results for \"invoice\"")
 }
 
 // The filters are quiet chips under the bar while the field is in use. A
 // filter chosen filters the mail with or without text; its chip takes it off.
 func TestSearchToggleChips(t *testing.T) {
 	h, _ := invoices(t)
-	h.see("有附件")
-	h.see("已标星")
-	if h.tt.HasText("3 条结果") {
+	if h.tt.HasText("3 results") {
 		t.Fatal("a count before a search")
 	}
-	h.click("有附件")
+	h.typeText("invoice") // the chips show only while searching
+	h.until("four", func() bool { return h.results(4) })
+	h.see("Has attachments")
+	h.see("Starred")
+	h.click("Has attachments")
 	h.until("only the mail with an attachment", func() bool { return h.results(1) && h.app.mail.results[0].Subject == "Invoice 3" })
-	h.clickLast("已标星") // the rail's Starred has the name too
+	h.focusSearch() // the chip took the focus
+	h.tt.Key(ui.Cmd, ui.KeyA)
+	h.tt.Key(0, ui.KeyBackspace) // clears the text, not the chip
+	h.until("the chip without text", func() bool { return h.results(1) && h.app.mail.query == "" })
+	h.clickLast("Starred") // the rail's Starred has the name too
 	h.until("nothing starred", func() bool { return h.results(0) })
-	h.see("没有符合筛选的邮件")
-	h.clickLast("已标星")
+	h.see("No mail matches the filters")
+	h.clickLast("Starred")
 	h.until("the attachment again", func() bool { return h.results(1) })
 
 	h.typeText("invoice")
@@ -312,9 +318,9 @@ func TestSearchUnreadChip(t *testing.T) {
 	h, _ := invoices(t)
 	h.typeText("invoice")
 	h.until("four", func() bool { return h.results(4) })
-	h.click("未读")
+	h.click("Unread")
 	h.until("the filter in force", func() bool { return h.app.mail.sf.unread && h.results(4) })
-	h.click("未读")
+	h.click("Unread")
 	h.until("the filter off", func() bool { return !h.app.mail.sf.unread })
 }
 
@@ -342,13 +348,13 @@ func TestSearchAsksNoModelOnlyNavigates(t *testing.T) {
 	var asks []string
 	h.app.SetAssistantAsk(func(q string, _ ...core.MessageSummary) { asks = append(asks, q) })
 	h.focusSearch()
-	h.typeText("发票")
+	h.typeText("receipt")
 	h.tt.Key(ui.Cmd, ui.KeyEnter)
 	h.until("the Assistant page", func() bool { return h.app.route.Page == PageAssistant })
 	if len(asks) != 0 {
 		t.Fatalf("asks %q", asks)
 	}
-	h.see("添加模型服务")
+	h.see("Add a model service")
 }
 
 // The Assistant row in the results asks the query the results answer.
@@ -357,11 +363,11 @@ func TestSearchAssistantRow(t *testing.T) {
 	var asks []string
 	h.app.SetAssistantAsk(func(q string, _ ...core.MessageSummary) { asks = append(asks, q) })
 	h.focusSearch()
-	h.typeText("发票")
+	h.typeText("receipt")
 	h.until("none", func() bool { return h.results(0) })
-	h.click("让助手帮你找")
+	h.click("Ask Assistant to find it")
 	h.until("asked", func() bool { return len(asks) == 1 })
-	if asks[0] != "发票" {
+	if asks[0] != "receipt" {
 		t.Fatalf("asked %q", asks[0])
 	}
 }
@@ -373,8 +379,8 @@ func TestSearchAssistantRow(t *testing.T) {
 func TestSearchSectionsAndMenus(t *testing.T) {
 	h, _ := invoices(t)
 	h.typeText("bob")
-	h.until("Bob's mails", func() bool { return h.tt.HasText("4 封邮件") })
-	h.see("联系人")
+	h.until("Bob's mails", func() bool { return h.tt.HasText("4 emails") })
+	h.see("Contacts")
 	p := h.app.mail
 	var contact hitItem
 	for _, it := range p.hitFlat {
@@ -389,7 +395,7 @@ func TestSearchSectionsAndMenus(t *testing.T) {
 	for _, a := range contact.acts() {
 		titles = append(titles, a.title)
 	}
-	if !slices.Equal(titles, []string{"写邮件", "查看往来邮件", "复制地址"}) {
+	if !slices.Equal(titles, []string{"Compose", "Show their mail", "Copy address"}) {
 		t.Fatalf("contact menu %q", titles)
 	}
 	contact.acts()[2].run()
@@ -420,16 +426,16 @@ func TestSearchSectionsAndMenus(t *testing.T) {
 // filter is in force.
 func TestSearchCommands(t *testing.T) {
 	h, _ := invoices(t)
-	h.typeText("设置")
-	h.until("the command", func() bool { return h.tt.HasText("打开设置") })
-	h.click("打开设置")
+	h.typeText("Settings")
+	h.until("the command", func() bool { return h.tt.HasText("Open Settings") })
+	h.click("Open Settings")
 	h.until("settings", func() bool { return h.app.route.Page == PageSettings })
 
 	h.focusSearch()
-	h.click("有附件")
-	h.typeText("设置")
+	h.click("Has attachments")
+	h.typeText("Settings")
 	h.until("filtered, no commands", func() bool { return h.results(0) })
-	if h.tt.HasText("打开设置") {
+	if h.tt.HasText("Open Settings") {
 		t.Fatal("a command with a filter in force")
 	}
 }
@@ -461,7 +467,7 @@ func TestSearchLeavesDraftsAndOutbox(t *testing.T) {
 			_, drafts := draftsOf(p.folders, p.view)
 			return p.searched && len(p.results) == 4 && !drafts && p.view.Unified != "outbox"
 		})
-		h.see("找到 4 封 · 全部账户 · 只搜索已同步到本机的邮件")
+		h.see("4 found · All accounts · Searches only mail synced to this device")
 		h.tt.Key(0, ui.KeyEscape)
 	}
 }
@@ -475,30 +481,30 @@ func TestSearchConversation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ch, err := h.env.Svc.Ask(ctx, cv.ID, "找一下去年的发票")
+	ch, err := h.env.Svc.Ask(ctx, cv.ID, "find last year's receipt")
 	if err != nil {
 		t.Fatal(err)
 	}
 	for range ch {
 	}
 	h.focusSearch()
-	h.typeText("发票")
+	h.typeText("receipt")
 	h.until("the conversation", func() bool { return len(h.app.mail.hitFlat) == 1 })
-	h.see("对话")
+	h.see("Conversation")
 	acts := h.app.mail.hitFlat[0].acts()
-	if len(acts) != 2 || acts[1].title != "删除" {
+	if len(acts) != 2 || acts[1].title != "Delete" {
 		t.Fatalf("menu %+v", acts)
 	}
 	acts[1].run()
-	h.see("删除这个对话？")
-	h.click("取消")
-	h.until("cancelled", func() bool { return !h.tt.HasText("删除这个对话？") })
+	h.see("Delete this conversation?")
+	h.click("Cancel")
+	h.until("cancelled", func() bool { return !h.tt.HasText("Delete this conversation?") })
 	if cs, _ := h.env.Svc.ListConversations(ctx, "ask"); len(cs) != 1 {
 		t.Fatalf("conversations %v", cs)
 	}
 	h.app.mail.hitFlat[0].acts()[1].run()
-	h.see("删除这个对话？")
-	h.click("删除")
+	h.see("Delete this conversation?")
+	h.click("Delete")
 	h.until("deleted", func() bool {
 		cs, _ := h.env.Svc.ListConversations(ctx, "ask")
 		return len(cs) == 0 && len(h.app.mail.hitFlat) == 0

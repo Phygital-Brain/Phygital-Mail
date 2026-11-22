@@ -43,7 +43,7 @@ func TestExternalAssistantRunNeedsUI(t *testing.T) {
 	assert.Equal(t, "done", evs[len(evs)-1].Kind)
 }
 
-// The tray's 退出并停止收信 stays armed while the interface shows its
+// The tray's Quit and Stop Receiving stays armed while the interface shows its
 // unsaved-changes prompt (which brings it to the front): only an explicit
 // cancel disarms it.
 func TestTrayQuitStopSurvivesForeground(t *testing.T) {

@@ -66,7 +66,7 @@ describe("SignatureEditor", () => {
     );
   });
 
-  it("插入图片 inserts the picked image; a refused one is said", async () => {
+  it("Insert image inserts the picked image; a refused one is said", async () => {
     const onChange = vi.fn();
     const pick = vi.fn().mockResolvedValueOnce(png).mockRejectedValueOnce(new Error("no"));
     render(<SignatureEditor initial="<p>Bob</p>" onChange={onChange} pickImage={pick} t={t} />);
@@ -80,7 +80,7 @@ describe("SignatureEditor", () => {
     );
   });
 
-  it("链接 asks native for the address, with the link already there, and applies its answer", async () => {
+  it("Link asks native for the address, with the link already there, and applies its answer", async () => {
     const onChange = vi.fn();
     const askLink = vi
       .fn()

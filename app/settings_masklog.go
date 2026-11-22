@@ -16,15 +16,15 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// maskLogFilter is what 脱敏记录 lists: the result picked by its tiles
+// maskLogFilter is what Masking log lists: the result picked by its tiles
 // (maskAll, MaskBlock: the blocked requests, MaskWarn: the sent ones that
 // held a value sent as it was, MaskMask: the sent ones that masked one),
 // a category ("" all, maskOwn the user's own) and a feature ("" all).
 type maskLogFilter struct {
 	result, cat, feature string
 	open                 map[string]bool // the requests shown open, by maskRequest.key
-	clearing             bool            // 清空记录's confirmation is open
-	pages                int             // 显示更多 pressed: how many pages past the first are shown
+	clearing             bool            // Clear log's confirmation is open
+	pages                int             // Show more pressed: how many pages past the first are shown
 }
 
 // maskLogPage is how many requests show at a time; the tiles count them all.
@@ -106,7 +106,7 @@ func (q maskRequest) shows(f maskLogFilter) bool {
 	return (f.cat == "" || q.holds(f.cat)) && (f.feature == "" || q.feature == f.feature)
 }
 
-// maskLogSummary is the entry row's line under 查看脱敏记录.
+// maskLogSummary is the entry row's line under View the masking log.
 func maskLogSummary(reqs []maskRequest) string {
 	if len(reqs) == 0 {
 		return i18n.T("settings.masking.log.empty")
@@ -121,7 +121,7 @@ func maskLogSummary(reqs []maskRequest) string {
 	return i18n.Tf("settings.masking.log.summary", len(reqs), blocked, warned)
 }
 
-// maskLogEntry is 隐私脱敏's way into 脱敏记录.
+// maskLogEntry is Privacy masking's way into Masking log.
 func (p *settingsPage) maskLogEntry(c *ui.Context) {
 	t, th, a := theme.Of(c), c.Theme(), p.a
 	settingsSection(c, i18n.T("settings.masking.log"), "", func() {
@@ -137,7 +137,7 @@ func (p *settingsPage) maskLogEntry(c *ui.Context) {
 	})
 }
 
-// maskLogPage is 脱敏记录, a subpage of 隐私脱敏: tiles that count and
+// maskLogPage is Masking log, a subpage of Privacy masking: tiles that count and
 // pick the requests by what was done, the category and feature filters, and
 // the requests by day, each opening on the values it held.
 func (p *settingsPage) maskLogPage(c *ui.Context) {
@@ -320,7 +320,7 @@ func (p *settingsPage) maskRequestRow(c *ui.Context, q maskRequest) {
 
 // maskValueRow is a value a request held: its category and kind, its shape
 // (first character and length; only the length when short), what found it
-// (a rule or 识别模型) and what was done with it. In a blocked request the
+// (a rule or Recognition model) and what was done with it. In a blocked request the
 // values not blocked were not sent.
 func (p *settingsPage) maskValueRow(c *ui.Context, r core.MaskRecord, blocked bool) {
 	t, th := theme.Of(c), c.Theme()

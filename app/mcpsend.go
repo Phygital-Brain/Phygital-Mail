@@ -15,11 +15,11 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// mcpSendState is the confirmation of phygital-mail mcp's send requests (每次确认):
+// mcpSendState is the confirmation of phygital-mail mcp's send requests (Confirm each time):
 // the oldest waiting one in a dialog over the window, which comes to the
-// front with a notification pointing to it. Only its 发送 sends; closing it
-// drops the request. A plugin's warnings on 发送 show as the draft list's,
-// with 仍然发送; closing them drops the request too.
+// front with a notification pointing to it. Only its Send sends; closing it
+// drops the request. A plugin's warnings on Send show as the draft list's,
+// with Send anyway; closing them drops the request too.
 type mcpSendState struct {
 	open     bool
 	req      core.MCPSend
@@ -28,11 +28,11 @@ type mcpSendState struct {
 	warnID   int64          // the request warned about
 	warnings core.SendCheck
 	changed  bool   // the shown request was replaced: the dialog says so
-	hold     bool   // 发送 waits mcpSendHold after a replacement, so what it sends was seen
+	hold     bool   // Send waits mcpSendHold after a replacement, so what it sends was seen
 	unhold   func() // stops the hold's timer
 }
 
-// mcpSendHold is how long 发送 stays off after the shown request changes.
+// mcpSendHold is how long Send stays off after the shown request changes.
 const mcpSendHold = 2 * time.Second
 
 // loadMCPSends reads the waiting requests after mcp_sends.changed, at the
@@ -98,7 +98,7 @@ func (a *App) showMCPSends(ps []core.MCPSend) {
 }
 
 // mcpSendDialog is the request's sending account, every recipient (a
-// first-time one marked), subject, body and attachments; 发送 sends it, closing drops it.
+// first-time one marked), subject, body and attachments; Send sends it, closing drops it.
 func (a *App) mcpSendDialog(c *ui.Context) {
 	s := &a.mcpSend
 	if s.warned {

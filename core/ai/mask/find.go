@@ -73,7 +73,7 @@ type span struct {
 	start, end int
 	kind       string
 	own        bool // the user's rule or word: always masked, whatever its kind's category is set to
-	recognized bool // 识别模型 found it, now or before (foundSpans)
+	recognized bool // the recognition model found it, now or before (foundSpans)
 }
 
 // find is the values in s, in order, none overlapping: of the user's rules

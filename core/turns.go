@@ -36,8 +36,8 @@ type Turn struct {
 	Cited   []Cited
 	Runs    []int64
 	Elapsed time.Duration // how long its runs worked (Run.Active)
-	// Masked is how many values 脱敏 masked in what its runs sent (已脱敏 N
-	// 处), Warned how many it sent as they are (仅警告).
+	// Masked is how many values masking masked in what its runs sent (Masked N
+	// places), Warned how many it sent as they are (Warn only).
 	Masked, Warned int
 	// Asked is when its first run began, Answered when its last one last
 	// moved on (zero: none).

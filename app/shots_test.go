@@ -93,9 +93,9 @@ func shotMailWith(t *testing.T, set func(*core.Settings), design bool) *shotEnv 
 	m := func(from, subj, body, id string, when time.Time, o ...coretest.MsgOption) []byte {
 		return coretest.Msg(from, you.Email, subj, body, append([]coretest.MsgOption{coretest.MessageID(id), coretest.Date(when)}, o...)...)
 	}
-	flightHTML := `<p>尊敬的旅客：</p><p>你预订的 NW 1858 航班将于明天 14:20 起飞。</p>` + strings.Repeat(`<img src="https://img.northwind.example/p.png">`, 3)
-	h.put(you, "INBOX", m("Code Host <noreply@codehost.example>", "[Code Host] 你的登录验证码", "有人正在尝试登录你的账户，验证码 482913，10 分钟内有效。", "otp@x", day(10, 9, 9, 41)))
-	h.put(you, "INBOX", m("Northwind Airlines <checkin@northwind.example>", "值机提醒：NW 1858 上海 → 成都", "你的航班将于明天 14:20 起飞，现已开放在线值机。", "fl@x", day(10, 9, 8, 15), coretest.HTML(flightHTML)))
+	flightHTML := `<p>Dear passenger,</p><p>Your flight NW 1858 departs tomorrow at 14:20.</p>` + strings.Repeat(`<img src="https://img.northwind.example/p.png">`, 3)
+	h.put(you, "INBOX", m("Code Host <noreply@codehost.example>", "[Code Host] Your sign-in code", "Someone is trying to sign in to your account. Your code is 482913, valid for 10 minutes.", "otp@x", day(10, 9, 9, 41)))
+	h.put(you, "INBOX", m("Northwind Airlines <checkin@northwind.example>", "Check-in reminder: NW 1858 Shanghai → Chengdu", "Your flight departs tomorrow at 14:20. Online check-in is now open.", "fl@x", day(10, 9, 8, 15), coretest.HTML(flightHTML)))
 	lena := []coretest.MsgOption{coretest.Attachment("Q4-proposal.pdf", "application/pdf", make([]byte, 218*1024*3/4))}
 	if design {
 		lena = append(lena, coretest.InReplyTo("alex@x"))
@@ -104,16 +104,16 @@ func shotMailWith(t *testing.T, set func(*core.Settings), design bool) *shotEnv 
 	h.putSeen(you, "INBOX", m("Lena Fischer <lena@partner.example>", "Q4 partnership proposal",
 		"Hi,\n\nFollowing up on our call last week, I put together a draft proposal for the Q4 partnership. The main points are a shared launch in November and a joint webinar.\n\nCould you take a look and let me know by Friday whether the timeline works on your side?\n\nBest, Lena",
 		"lena@x", day(10, 8, 21, 3), lena...))
-	h.putSeen(you, "INBOX", m("财务部 <finance@company.example>", "10 月报销单已审批通过", "你提交的 10 月差旅报销单已审批通过，款项将于 3 个工作日内到账。", "fin@x", day(10, 5, 11, 0)))
+	h.putSeen(you, "INBOX", m("Finance <finance@company.example>", "October expense report approved", "Your October travel expense report has been approved. The payment arrives within 3 business days.", "fin@x", day(10, 5, 11, 0)))
 	h.putSeen(you, "INBOX", m("Acme Cloud <billing@acme.example>", "Your receipt for October", "Thanks for your payment. Amount: [AMOUNT]", "acme@x", day(10, 2, 9, 0)))
 	h.putSeen(you, "Sent", coretest.Msg("Me <you@example.com>", "Lena Fischer <lena@partner.example>", "Re: proposal timeline", "Sounds good. Let us aim to finalize the proposal by Friday.", coretest.MessageID("sent@x"), coretest.Date(day(10, 3, 10, 0))))
 	h.putSeen(work, "Archive", coretest.Msg("Mark Chen <mark@partner.example>", work.Email, "Partnership proposal — revised deck", "Attached is the revised proposal deck with the pricing.", coretest.MessageID("mark@x"), coretest.Date(day(9, 28, 15, 0))))
-	for _, f := range []string{"项目/Q4/合同", "项目/Q4/发票", "项目/报销"} { // the design's nested folders
+	for _, f := range []string{"Projects/Q4/Contracts", "Projects/Q4/Invoices", "Projects/Expenses"} { // the design's nested folders
 		if err := h.env.IMAP(work.ID).User.Create(f, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
-	h.put(work, "项目/Q4/合同", coretest.Msg("Mark Chen <mark@partner.example>", work.Email, "合同终稿", "请查收合同终稿。", coretest.MessageID("contract@x"), coretest.Date(day(10, 7, 16, 0))))
+	h.put(work, "Projects/Q4/Contracts", coretest.Msg("Mark Chen <mark@partner.example>", work.Email, "Final contract", "Please find the final contract attached.", coretest.MessageID("contract@x"), coretest.Date(day(10, 7, 16, 0))))
 	h.syncNow(you)
 	h.syncNow(work)
 	h.waitMail("the sample mail", func() bool {
@@ -129,22 +129,22 @@ func shotMailWith(t *testing.T, set func(*core.Settings), design bool) *shotEnv 
 // thread, before the proposal that answers them (m builds a message to you).
 func (h *harness) putDesignThreads(you core.Account, m func(from, subj, body, id string, when time.Time, o ...coretest.MsgOption) []byte) {
 	lena, alex := "Lena Fischer <lena@partner.example>", "Alex Kim <alex@partner.example>"
-	h.putSeen(you, "INBOX", m(lena, "Q4 partnership proposal", "提议 10 月底联合发布，附初版方案。", "lena0@x", day(10, 2, 10, 0)))
-	h.putSeen(you, "INBOX", m(alex, "Re: Q4 partnership proposal", "10 月排不开，建议改到 11 月。", "alex@x", day(10, 3, 15, 0), coretest.InReplyTo("lena0@x")))
+	h.putSeen(you, "INBOX", m(lena, "Q4 partnership proposal", "Proposing a joint launch at the end of October. First draft attached.", "lena0@x", day(10, 2, 10, 0)))
+	h.putSeen(you, "INBOX", m(alex, "Re: Q4 partnership proposal", "October is too tight for us. Could we move it to November?", "alex@x", day(10, 3, 15, 0), coretest.InReplyTo("lena0@x")))
 	people := []string{"Mark Chen <mark@partner.example>", lena, alex, "Mark Chen <mark@partner.example>", lena, alex, "Mark Chen <mark@partner.example>", "Sofia Rossi <sofia@partner.example>"}
-	notes := []string{"法务审完了第一版协议", "研讨会的嘉宾名单有变动", "预算表更新了，见附件", "新闻稿第二稿，请批注", "落地页文案定稿", "发布日期待定", "合同条款已确认", "汇总一下目前的结论"}
+	notes := []string{"Legal finished reviewing the first draft of the agreement", "The webinar guest list has changed", "The budget sheet is updated, see attached", "Second draft of the press release, please comment", "Landing page copy is final", "Launch date still to be decided", "Contract terms confirmed", "Summing up where we are"}
 	parent := ""
 	for i, from := range people {
 		id := fmt.Sprintf("long%d@x", i)
-		body := notes[i] + "。"
+		body := notes[i] + "."
 		if i == len(people)-1 {
-			body = "Hi all,\n\n汇总一下目前的结论，按模块列在下面。每一块后面写了负责人，请各自确认，有出入的直接回复这封。\n\n发布日期：定在 11 月的第二周。具体哪一天，等场地确认之后再定，两边都留了机动时间。\n\n下一步：请各位在周五前回复确认自己负责的部分。"
+			body = "Hi all,\n\nSumming up where we are so far, by area below. Each area names its owner: please confirm yours, and reply to this mail if anything is off.\n\nLaunch date: the second week of November. The exact day waits on the venue, and both sides kept some slack.\n\nNext step: please reply by Friday to confirm the parts you own."
 		}
 		opts := []coretest.MsgOption{}
 		if parent != "" {
 			opts = append(opts, coretest.InReplyTo(parent))
 		}
-		h.putSeen(you, "INBOX", m(from, "11 月联合发布：计划与分工", body, id, day(10, 1+i, 18, 40), opts...))
+		h.putSeen(you, "INBOX", m(from, "November joint launch: plan and owners", body, id, day(10, 1+i, 18, 40), opts...))
 		parent = id
 	}
 }
@@ -170,7 +170,7 @@ func (s *shotEnv) labelDesignMail() {
 	h := s.harness
 	ctx := context.Background()
 	ids := map[string]int64{} // by a phrase of the message's start
-	for _, phrase := range []string{"验证码 482913", "现已开放在线值机", "提议 10 月底", "10 月排不开", "Following up on our call", "汇总一下目前", "报销单已审批通过", "新闻稿第二稿", "落地页文案定稿", "发布日期待定", "合同条款已确认"} {
+	for _, phrase := range []string{"code is 482913", "Online check-in is now open", "Proposing a joint launch", "October is too tight", "Following up on our call", "Summing up where we are", "expense report has been approved", "Second draft of the press release", "Landing page copy is final", "Launch date still to be decided", "Contract terms confirmed"} {
 		ids[phrase] = s.idOf(phrase)
 	}
 	labels, err := h.env.Svc.ListLabels(ctx)
@@ -182,8 +182,8 @@ func (s *shotEnv) labelDesignMail() {
 		named[l.Slug] = l.ID
 	}
 	for name, in := range map[string]core.LabelInput{
-		"q4":      {Name: "Q4 项目", Color: "violet", Icon: "briefcase-4"},
-		"expense": {Name: "报销", Color: "pink", Icon: "money-dollar-circle"},
+		"q4":      {Name: "Q4 Project", Color: "violet", Icon: "briefcase-4"},
+		"expense": {Name: "Expenses", Color: "pink", Icon: "money-dollar-circle"},
 	} {
 		l, err := h.env.Svc.CreateLabel(ctx, in)
 		if err != nil {
@@ -195,11 +195,11 @@ func (s *shotEnv) labelDesignMail() {
 		phrase string
 		labels []string
 	}{
-		{"验证码 482913", []string{"otp"}},
-		{"现已开放在线值机", []string{"travel", "calendar", "order"}}, // not notice: core gives a notice no quick replies
+		{"code is 482913", []string{"otp"}},
+		{"Online check-in is now open", []string{"travel", "calendar", "order"}}, // not notice: core gives a notice no quick replies
 		{"Following up on our call", []string{"q4"}},
-		{"汇总一下目前", []string{"q4"}},
-		{"报销单已审批通过", []string{"expense", "notice"}},
+		{"Summing up where we are", []string{"q4"}},
+		{"expense report has been approved", []string{"expense", "notice"}},
 	} {
 		for _, slug := range put.labels {
 			if err := h.env.Svc.SetLabel(ctx, []int64{ids[put.phrase]}, named[slug], true); err != nil {
@@ -208,12 +208,12 @@ func (s *shotEnv) labelDesignMail() {
 		}
 	}
 	s.gists = map[int64]string{
-		ids["提议 10 月底"]: "提议 10 月底联合发布，附初版方案",
-		ids["10 月排不开"]:  "10 月排不开，建议改到 11 月",
-		ids["新闻稿第二稿"]:   "新闻稿第二稿，请批注",
-		ids["落地页文案定稿"]:  "落地页文案定稿",
-		ids["发布日期待定"]:   "发布日期待定",
-		ids["合同条款已确认"]:  "合同条款已确认",
+		ids["Proposing a joint launch"]:          "Proposing a joint launch at the end of October, first draft attached",
+		ids["October is too tight"]:              "October is too tight, suggests moving to November",
+		ids["Second draft of the press release"]: "Second draft of the press release, please comment",
+		ids["Landing page copy is final"]:        "Landing page copy is final",
+		ids["Launch date still to be decided"]:   "Launch date still to be decided",
+		ids["Contract terms confirmed"]:          "Contract terms confirmed",
 	}
 	s.app.mail.reader.gistFn = func(_ context.Context, id int64) (string, error) { return s.gists[id], nil }
 	h.waitMail("the labels", func() bool { return h.app.mail.sectionShown("labels") })
@@ -240,8 +240,8 @@ func (s *shotEnv) shotDrafts() {
 	}
 	h.syncNow(s.you)
 	for _, d := range []struct{ to, subj, html string }{
-		{"", "", "<p>周会要点：发布时间、研讨会议程、预算……</p>"},
-		{"财务部 <finance@company.example>", "差旅报销补充材料", "<p>附件是 10 月出差的酒店发票，请查收。</p>"},
+		{"", "", "<p>Weekly meeting notes: launch date, webinar agenda, budget…</p>"},
+		{"Finance <finance@company.example>", "Travel expenses: extra receipts", "<p>Attached are the hotel invoices for the October trip.</p>"},
 		{"Lena Fischer <lena@partner.example>", "Re: Q4 partnership proposal", "<p>Hi Lena,</p><p>Thank you for the proposal. November works well for us; would it be possible to move the webinar back by one week?</p><p>Best,</p>"},
 	} {
 		dr, err := h.env.Svc.NewDraft(context.Background(), s.you.ID, "new", 0)
@@ -258,7 +258,7 @@ func (s *shotEnv) shotDrafts() {
 	}
 	f := h.folderOf(s.you, "drafts")
 	h.post(func() { h.app.navigate(Route{Page: PageMail, View: core.View{FolderID: f.ID}}) })
-	h.see("差旅报销补充材料")
+	h.see("Travel expenses: extra receipts")
 }
 
 // shotInstall installs a plugin made on the spot; grant also approves its
@@ -287,7 +287,7 @@ func shotInstall(t *testing.T, h *harness, name, manifest, index string, grant b
 }
 
 // shotDescs are the design's plugin descriptions.
-var shotDescs = map[string]string{"flight-cards": "航班邮件显示行程卡片", "attachment-check": "发送前检查遗漏的附件"}
+var shotDescs = map[string]string{"flight-cards": "Shows a trip card on flight mail", "attachment-check": "Checks for missing attachments before sending"}
 
 // shotPlugin installs an enabled plugin with a card on the messages whose
 // subject has match.
@@ -360,19 +360,19 @@ func TestShots(t *testing.T) {
 	// openLena opens the proposal thread and waits for its summary and quick
 	// replies (the fake model answers in the order scripted).
 	openLena := func(s *shotEnv) {
-		writeSkill(t, s.env, "brief") // the design's 更多 Skill
-		todo := "需要你在周五前确认"
+		writeSkill(t, s.env, "brief") // the design's skill under More
+		todo := "Needs your confirmation by Friday"
 		if s.design { // the thread's digest, each step citing its message
 			cite := func(phrase string) string { return fmt.Sprintf(` <mail id="%d"/>`, s.idOf(phrase)) }
-			todo = "周五前回复，确认 11 月的时间是否可行"
-			s.llm.Script(coretest.Turn{Text: []string{"- 提议 10 月底联合发布" + cite("提议 10 月底") + "\n- 你回复 10 月排不开，希望改到 11 月" + cite("10 月排不开") +
-				"\n- 发来修订提案：11 月联合发布，加一场联合研讨会（附件 PDF）" + cite("Following up on our call") + "\nTODO: " + todo + "\n"}})
+			todo = "Reply by Friday to confirm whether November works"
+			s.llm.Script(coretest.Turn{Text: []string{"- Lena proposed a joint launch at the end of October" + cite("Proposing a joint launch") + "\n- Alex said October is too tight and asked for November" + cite("October is too tight") +
+				"\n- Lena sent a revised proposal: a joint launch in November plus a joint webinar (PDF attached)" + cite("Following up on our call") + "\nTODO: " + todo + "\n"}})
 		} else {
-			s.llm.Script(coretest.Turn{Text: []string{"- 对方发来 Q4 合作提案草稿（附件 PDF）。\n- 要点：11 月联合发布、一场联合网络研讨会。\n- 需要你在周五前确认时间安排是否可行。\n"}})
+			s.llm.Script(coretest.Turn{Text: []string{"- Lena sent a draft Q4 partnership proposal (PDF attached).\n- Main points: a joint launch in November and a joint webinar.\n- Needs your confirmation by Friday on whether the timeline works.\n"}})
 		}
 		s.click("Q4 partnership proposal")
 		s.see(todo)
-		s.llm.Script(coretest.Turn{Text: []string{`{"replies":[{"label":"同意","html":"<p>Hi Lena, thanks for the proposal. November works for us, happy to move ahead.</p>"},{"label":"同意但调整","html":"<p>Hi Lena, November works, but could we move the webinar one week later?</p>"},{"label":"稍后答复","html":"<p>Hi Lena, thanks! I will review it with the team and get back to you by Friday.</p>"}]}`}})
+		s.llm.Script(coretest.Turn{Text: []string{`{"replies":[{"label":"Agree","html":"<p>Hi Lena, thanks for the proposal. November works for us, happy to move ahead.</p>"},{"label":"Agree with a change","html":"<p>Hi Lena, November works, but could we move the webinar one week later?</p>"},{"label":"Reply later","html":"<p>Hi Lena, thanks! I will review it with the team and get back to you by Friday.</p>"}]}`}})
 		quick(s)
 		s.see("Hi Lena, thanks! I will review it")
 	}
@@ -386,9 +386,9 @@ func TestShots(t *testing.T) {
 		shot(s.harness, "AuroraMenu")
 		s.app.mail.menuOpen = false
 		s.click("Q4 partnership proposal")
-		s.see("3 封往来")
+		s.see("3 messages")
 		shot(s.harness, "AuroraRead")
-		s.click("后退")
+		s.click("Back")
 		s.see("Q4 partnership proposal")
 		shot(s.harness, "AuroraListBack")
 		r, _ := s.tt.Find("Sofia Rossi, Mark Chen, Alex Kim, Lena Fischer")
@@ -399,7 +399,7 @@ func TestShots(t *testing.T) {
 	t.Run("AuroraEmpty", func(t *testing.T) {
 		h, _ := mailHarness(t, nil, "you@example.com")
 		h.resize(1280, 820)
-		h.see("收件箱已清空")
+		h.see("Inbox zero")
 		shot(h, "AuroraEmpty")
 		for _, th := range []string{"light", "dark"} { // not through shot: its refresh would end the loading
 			setTheme(h, th)
@@ -418,16 +418,16 @@ func TestShots(t *testing.T) {
 	t.Run("Contacts", func(t *testing.T) {
 		s := shotMail(t, noAuto)
 		unsub := coretest.Header("List-Unsubscribe: <https://news.northwind.example/u?t=1>")
-		for i, subj := range []string{"本周特价机票", "会员积分即将过期", "秋季目的地推荐"} {
-			s.put(s.you, "INBOX", coretest.Msg("Northwind Airlines <news@northwind.example>", s.you.Email, subj, "精选优惠。",
+		for i, subj := range []string{"This week's fare deals", "Your miles expire soon", "Autumn destinations we love"} {
+			s.put(s.you, "INBOX", coretest.Msg("Northwind Airlines <news@northwind.example>", s.you.Email, subj, "Hand-picked offers.",
 				coretest.MessageID(fmt.Sprint("nw", i, "@x")), coretest.Date(day(10, 9-i, 7, 30)), unsub))
 		}
 		s.syncNow(s.you)
-		s.click("联系人")
+		s.click("Contacts")
 		s.see("news@northwind.example")
 		shot(s.harness, "Contacts")
 		s.app.contacts().choose("lena@partner.example")
-		s.see("最近往来")
+		s.see("Last Exchanged")
 		shot(s.harness, "ContactsPerson")
 	})
 	noAuto := func(st *core.Settings) { st.QuickReplies, st.Summary = false, false }
@@ -435,15 +435,15 @@ func TestShots(t *testing.T) {
 	t.Run("SettingsRulesForward", func(t *testing.T) {
 		s := shotMail(t, noAuto)
 		s.openSettings("rules")
-		s.click("新建规则")
-		s.click("值")
+		s.click("New rule")
+		s.click("Value")
 		s.typeText("billing@")
-		s.click("动作 1")
-		s.click("转发给")
-		s.click("收件人邮箱")
+		s.click("Action 1")
+		s.click("Forward to")
+		s.click("Recipient’s address")
 		s.typeText("accountant@company.example")
-		s.click("保存")
-		s.see("第一次发往这个地址")
+		s.click("Save")
+		s.see("First time to this address")
 		shot(s.harness, "SettingsRulesForward")
 	})
 	t.Run("Scheduled", func(t *testing.T) {
@@ -460,8 +460,8 @@ func TestShots(t *testing.T) {
 		if err := s.env.Svc.SendLater(ctx, d.ID, d.Revision, day(10, 12, 8, 0), ""); err != nil {
 			t.Fatal(err)
 		}
-		s.waitMail("listed under 定时邮件", func() bool { return len(s.app.mail.scheduled) == 1 })
-		s.folder("定时邮件")
+		s.waitMail("listed under Scheduled", func() bool { return len(s.app.mail.scheduled) == 1 })
+		s.folder("Scheduled")
 		s.see("Re: Q4 partnership proposal")
 		shot(s.harness, "Scheduled")
 	})
@@ -470,10 +470,12 @@ func TestShots(t *testing.T) {
 		s := shotDesignMail(t, noQuick)
 		openLena(s)
 		shot(s.harness, "Main")
-		// Translation keeps the message's body page, below the summary.
+		// Translation keeps the message's body page, below the summary. The mail is
+		// English, so the reading language is Chinese: this shot shows a Chinese translation.
+		s.setSettings(func(st *core.Settings) { st.ReadingLanguage = "zh-Hans" })
 		s.llm.Script(coretest.Turn{Text: []string{`{"texts":["你好，\n\n接着上周的通话，我整理了一份 Q4 合作的提案草稿。要点是 11 月联合发布，以及一场联合网络研讨会。\n\n能否在周五前看一下，告诉我时间安排对你们来说是否可行？\n\n祝好，Lena"],"source":"en"}`}})
-		s.click("翻译")
-		s.see("显示原文")
+		s.click("Translate")
+		s.see("Show original")
 		m, _ := s.app.mail.reader.last()
 		s.seeTranslation(m.ID, "能否在周五前看一下")
 		shot(s.harness, "MainTranslated")
@@ -533,11 +535,11 @@ func TestShots(t *testing.T) {
 	})
 	t.Run("MainLongThread", func(t *testing.T) { // a long thread under its history card, no summary (129:303)
 		s := shotDesignMail(t, noQuick)
-		todo := "周五前确认自己负责的部分"
-		s.llm.Script(coretest.Turn{Text: []string{"- 目前的结论已按模块汇总\nTODO: " + todo + "\n"}})
-		s.click("11 月联合发布：计划与分工")
+		todo := "Confirm the parts you own by Friday"
+		s.llm.Script(coretest.Turn{Text: []string{"- The conclusions so far, summed up by area\nTODO: " + todo + "\n"}})
+		s.click("November joint launch: plan and owners")
 		s.see(todo)
-		s.see("3 封较早的邮件")
+		s.see("3 earlier emails")
 		s.post(func() { s.app.mail.reader.toggleSummary() }) // the design shows the thread without it
 		s.until("the summary hidden", func() bool { s.tt.Frame(); return !s.tt.HasText(todo) })
 		shot(s.harness, "MainLongThread")
@@ -577,10 +579,10 @@ func TestShots(t *testing.T) {
 		s := shotMail(t, noAuto)
 		s.shotDrafts()
 		s.click("Re: Q4 partnership proposal")
-		s.see("继续编辑")
+		s.see("Continue editing")
 		s.plat.setComposeOpen(s.app.mail.draftSel, true) // the design's editing state
 		s.app.ComposeWindowsChanged()
-		s.see("已在编辑器中打开")
+		s.see("Open in the editor")
 		shot(s.harness, "MainDrafts")
 	})
 	t.Run("MainWrite", func(t *testing.T) { // the design's Write: a reply in the main window, in the list's place (the page itself is a web view: blank here)
@@ -616,16 +618,16 @@ func TestShots(t *testing.T) {
 			t.Fatal(err)
 		}
 		s.click("Q4 partnership proposal")
-		s.see("程序写好了一封回复：Hi Lena,")
+		s.see("A program drafted a reply: Hi Lena,")
 		shot(s.harness, "MainProgramDraft")
 		s.shotDrafts()
 		s.post(func() { s.app.mail.draftSel = d.ID })
-		s.see("由 AI 工具、脚本、插件或助手写入")
+		s.see("Written or changed by an AI tool")
 		shot(s.harness, "MainProgramDraftFolder")
 		// open in a compose window too: both notices, as wide as each other
 		s.plat.setComposeOpen(d.ID, true)
 		s.post(func() { s.app.mail.setDrafts() })
-		s.see("来自程序的草稿")
+		s.see("Draft from a program")
 		shot(s.harness, "MainProgramDraftEditing")
 	})
 	t.Run("MainOlder", func(t *testing.T) { // the row while older mail loads (no artboard: compared by eye)
@@ -639,30 +641,31 @@ func TestShots(t *testing.T) {
 	t.Run("Search", func(t *testing.T) { // the in-window search: the field in the top bar, the results in the list's place
 		s := shotMail(t, noAuto)
 		s.focusSearch()
-		s.click("有附件")
+		s.typeText("proposal") // the filter chips show only while searching
+		s.until("the first results", func() bool { return s.app.mail.searched && !s.app.mail.searching.loading })
+		s.click("Has attachments")
 		s.until("the filter", func() bool { return s.app.mail.sf.attach && !s.app.mail.searching.loading })
 		shot(s.harness, "SearchFilters")
-		s.click("有附件")
+		s.click("Has attachments")
 		s.until("the filter off", func() bool { return !s.app.mail.sf.attach })
-		s.focusSearch()
-		s.typeText("proposal")
 		s.until("the results", func() bool {
 			return s.app.mail.searched && !s.app.mail.searching.loading && len(s.app.mail.results) > 0
 		})
 		shot(s.harness, "SearchResults")
+		s.focusSearch()
 		s.tt.Key(ui.Cmd, ui.KeyA)
 		s.typeText("zzzz")
-		s.until("no results", func() bool { return s.tt.HasText("没有找到「zzzz」") })
+		s.until("no results", func() bool { return s.tt.HasText("No results for \"zzzz\"") })
 		shot(s.harness, "SearchNoResults")
 	})
 	t.Run("MainSearch", func(t *testing.T) {
 		s := shotMail(t, noAuto)
 		search := func(q string) {
-			s.post(func() { s.app.mail.searchFor(q, searchFilters{}) }) // the palette's 查看全部 opens the list's search with its query
+			s.post(func() { s.app.mail.searchFor(q, searchFilters{}) }) // the palette's View all opens the list's search with its query
 			s.advance(debounce)
 		}
-		search("Q3 预算 v4")
-		s.waitMail("no results", func() bool { return s.tt.HasText("没有找到「Q3 预算 v4」") })
+		search("Q3 budget v4")
+		s.waitMail("no results", func() bool { return s.tt.HasText("No results for \"Q3 budget v4\"") })
 		shot(s.harness, "MainSearchEmpty")
 		// the design's results: the proposal open, and chosen among them
 		s.tt.Key(0, ui.KeyEscape)
@@ -678,17 +681,18 @@ func TestShots(t *testing.T) {
 		s := shotDesignMail(t, noAuto)
 		writeSkill(t, s.env, "brief")
 		// the built-in sign-in codes plugin draws the card
-		s.click("[Code Host] 你的登录验证码")
-		s.see("复制")
+		s.click("[Code Host] Your sign-in code")
+		s.see("482913") // the code, on its copy button
+		s.see("Copied") // the label the button is sized for
 		shot(s.harness, "MainOTP")
 	})
 	t.Run("MainFlight", func(t *testing.T) {
 		s := shotDesignMail(t, noAuto)
 		writeSkill(t, s.env, "brief")
-		shotPlugin(t, s.harness, "flight-cards", "NW 1858", `{ title: "航班 NW 1858 · 明天 14:20 起飞 · 登机口 [待定]", fields: [{ label: "", value: "PVG → CTU" }, { label: "座位", value: "[待选] · 行李额 [待确认]" }], buttons: [{ label: "在线值机", kind: "open-url", value: "https://northwind.example/checkin" }] }`)
-		s.click("值机提醒：NW 1858 上海 → 成都")
-		s.see("在线值机")
-		s.llm.Script(coretest.Turn{Text: []string{`{"replies":[{"label":"确认","html":"<p>Thanks, checked in. See you on board.</p>"},{"label":"改签","html":"<p>你好，我想把航班改到后一天，请问怎么操作？</p>"}]}`}})
+		shotPlugin(t, s.harness, "flight-cards", "NW 1858", `{ title: "Flight NW 1858 · departs tomorrow 14:20 · gate [TBD]", fields: [{ label: "", value: "PVG → CTU" }, { label: "Seat", value: "[to pick] · baggage [to confirm]" }], buttons: [{ label: "Check in online", kind: "open-url", value: "https://northwind.example/checkin" }] }`)
+		s.click("Check-in reminder: NW 1858 Shanghai → Chengdu")
+		s.see("Check in online")
+		s.llm.Script(coretest.Turn{Text: []string{`{"replies":[{"label":"Confirm","html":"<p>Thanks, checked in. See you on board.</p>"},{"label":"Change flight","html":"<p>Hi, I would like to move my flight to the next day. How do I do that?</p>"}]}`}})
 		quick(s)
 		s.see("Thanks, checked in. See you on board.")
 		shot(s.harness, "MainFlight")
@@ -719,7 +723,7 @@ func TestShots(t *testing.T) {
 			{Name: "OpenAI", Kind: "openai-responses", BaseURL: "https://api.openai.com/v1", APIKey: "k1", Models: []string{"[MODEL A]", "[MODEL B]"}, JudgeFormat: "decisions", JudgeModel: "gpt-6-luna"},
 			{Name: "Anthropic", Kind: "anthropic", BaseURL: "https://api.anthropic.com/v1", APIKey: "k2", Models: []string{"[MODEL D]"}},
 			// the design's address is http://127.0.0.1:[PORT]/v1, which no service can store
-			{Name: "本地网关", Kind: "openai", BaseURL: "http://127.0.0.1:8080/v1", APIKey: "k3", Models: []string{"[MODEL F]", "[MODEL G]", "[MODEL H]"}},
+			{Name: "Local gateway", Kind: "openai", BaseURL: "http://127.0.0.1:8080/v1", APIKey: "k3", Models: []string{"[MODEL F]", "[MODEL G]", "[MODEL H]"}},
 		}
 		if view == "gen-only" {
 			all = all[1:]
@@ -776,12 +780,12 @@ func TestShots(t *testing.T) {
 	t.Run("Settings", func(t *testing.T) {
 		s := shotMail(t, noAuto)
 		modelsSetup(s, "normal")
-		// The design's account has the 个人签名 signature as its default and an Assistant instruction.
-		sig, err := s.env.Svc.CreateSignature(context.Background(), "个人签名")
+		// The design's account has the Personal signature as its default and an Assistant instruction.
+		sig, err := s.env.Svc.CreateSignature(context.Background(), "Personal")
 		if err != nil {
 			t.Fatal(err)
 		}
-		html, ai := "you\nyou@example.com", "姓名：you\n提示：回复同事时简短直接，给财务部的邮件附上报销单号。"
+		html, ai := "you\nyou@example.com", "Name: you\nNote: keep replies to colleagues short and direct; add the expense report number to mail for Finance."
 		if _, err := s.env.Svc.UpdateSignature(context.Background(), sig.ID, core.SignaturePatch{HTML: &html}); err != nil {
 			t.Fatal(err)
 		}
@@ -790,17 +794,17 @@ func TestShots(t *testing.T) {
 		}
 		s.post(s.app.load)
 		s.openSettings(accountRoute(s.you.ID))
-		s.see("签名")
-		s.see("预览")
+		s.see("Signature")
+		s.see("Preview")
 		shot(s.harness, "SettingsAccounts")
-		// The whole account page, as SettingsAccountsReauth draws it (邮箱行为 below the fold).
+		// The whole account page, as SettingsAccountsReauth draws it (Mailbox behaviour below the fold).
 		for _, n := range []string{"Drafts", "Junk Email"} {
 			if err := s.env.IMAP(s.work.ID).User.Create(n, nil); err != nil {
 				t.Fatal(err)
 			}
 		}
 		s.syncNow(s.work)
-		name, alias := "[你的名字]", "工作"
+		name, alias := "[Your name]", "Work"
 		if _, err := s.env.Svc.UpdateAccount(context.Background(), s.work.ID, core.AccountPatch{Name: &name, Alias: &alias}); err != nil {
 			t.Fatal(err)
 		}
@@ -827,9 +831,9 @@ func TestShots(t *testing.T) {
 		s.see("Junk Email")
 		s.until("the reauth banner", func() bool {
 			s.advance(refreshEvery) // the throttled refresh reloads the accounts
-			return s.tt.HasText("需要重新登录")
+			return s.tt.HasText("Sign-in required")
 		})
-		s.advance(3 * time.Hour) // the design's 3 小时前起停止同步
+		s.advance(3 * time.Hour) // the design's "stopped syncing 3 hours ago"
 		shot(s.harness, "SettingsAccountsReauth")
 		s.resize(1440, 900)
 		// The design's sending-refused account: QQ, receive-only.
@@ -848,8 +852,8 @@ func TestShots(t *testing.T) {
 		}
 		s.openSettings(accountRoute(s.you.ID))
 		s.post(s.app.load) // no event comes: the page reads the account again
-		s.until("the receive-only rows", func() bool { return s.tt.HasText("重新检查发信") })
-		scrolled(s, "登录与服务器", "SettingsAccountsReceiveOnly")
+		s.until("the receive-only rows", func() bool { return s.tt.HasText("Check sending again") })
+		scrolled(s, "Sign-in and servers", "SettingsAccountsReceiveOnly")
 		// Fastmail over JMAP: the one server row is the session's address.
 		s.app.fetch = func(ctx context.Context) (core.Settings, []core.Account, error) {
 			st, accs, err := outlook(ctx)
@@ -875,25 +879,25 @@ func TestShots(t *testing.T) {
 			}}
 		})
 		s.tt.Frame()
-		scrolled(s, "登录与服务器", "SettingsAccountsJMAP")
+		scrolled(s, "Sign-in and servers", "SettingsAccountsJMAP")
 		s.app.fetch = outlook
 		s.openSettings("labels")
-		s.see("回扫已有邮件")
+		s.see("Rescan existing mail")
 		s.post(func() { // a rescan under way, as the design has it
 			v := s.app.pages[PageSettings].(*settingsPage).labels
 			v.started, v.total, v.pending = true, 3560, 3036
 		})
 		s.tt.Frame()
-		s.see("正在回扫")
-		scrolled(s, "回扫已有邮件", "SettingsLabelsRescan")
+		s.see("Rescanning")
+		scrolled(s, "Rescan existing mail", "SettingsLabelsRescan")
 		s.openSettings("general")
-		s.see("界面密度")
+		s.see("Density")
 		shot(s.harness, "SettingsGeneral")
 		s.openSettings("rules")
-		s.click("新建规则")
-		s.click("添加条件")
+		s.click("New rule")
+		s.click("Add condition")
 		shot(s.harness, "SettingsRulesEditor")
-		s.click("添加条件组")
+		s.click("Add condition group")
 		shot(s.harness, "SettingsRulesOr")
 		s.openSettings("models")
 		s.see("OpenAI")
@@ -919,17 +923,17 @@ func TestShots(t *testing.T) {
 			m.downloads = map[string]*modelDownload{"plugin/startlux/4b": {cancel: func() {},
 				status: core.ModelStatus{State: core.ModelDownloading, DownloadedBytes: 1_220_000_000, TotalBytes: 2_710_000_000}}}
 		})
-		s.see("本地模型")
-		scrolled(s, "本地模型", "SettingsModelsLocal")
+		s.see("Local models")
+		scrolled(s, "Local models", "SettingsModelsLocal")
 		s.post(func() {
 			m := s.app.pages[PageSettings].(*settingsPage).models
 			m.plugins, m.downloads = m.plugins[:len(m.plugins)-1], nil
 		})
-		s.click("添加服务")
+		s.click("Add service")
 		s.see("Continue with ChatGPT")
 		shot(s.harness, "SettingsModelsSheetSubscription")
-		s.click("API 密钥")
-		s.see("其他服务")
+		s.click("API key")
+		s.see("Other service")
 		s.see("https://api.openai.com/v1")
 		shot(s.harness, "SettingsModelsSheet")
 	})
@@ -957,7 +961,7 @@ func TestShots(t *testing.T) {
 			"SettingsModelsAddFetchFailed": func(m *modelsView) {
 				m.addLocal()
 				f := m.form
-				f.name, f.baseURL, f.list, f.offered, f.models = "公司网关", "https://llm.example.com/v1", listing{state: "fail", err: "404"}, []string{"[MODEL X]"}, []string{"[MODEL X]"}
+				f.name, f.baseURL, f.list, f.offered, f.models = "Company gateway", "https://llm.example.com/v1", listing{state: "fail", err: "404"}, []string{"[MODEL X]"}, []string{"[MODEL X]"}
 			},
 			"SettingsModelsAddOther": func(m *modelsView) {
 				f := newForm(core.ProviderOther)
@@ -999,12 +1003,12 @@ func TestShots(t *testing.T) {
 			s := shotMail(t, noAuto)
 			modelsSetup(s, v.view)
 			s.openSettings("models")
-			s.see("模型服务")
+			s.see("Add service")
 			if v.view != "empty" {
 				s.see("Anthropic")
 				modelsStatus(s, v.view)
 			} else {
-				s.see("还没有接入模型服务")
+				s.see("No model service yet")
 			}
 			shot(s.harness, v.name)
 		})
@@ -1013,25 +1017,25 @@ func TestShots(t *testing.T) {
 		rs := coretest.NewRegistryServer(t)
 		dlx := regPlugin("dlx", rs.NativeRelease(t, "dlx", "0.1.0", nil))
 		dlx["title"], dlx["publisher"], dlx["category"], dlx["dataFlow"] = "DLX", "Phygital Mail Community", "translate", "third-party"
-		dlx["summary"] = "翻译邮件与选中文本，无需设置。文本会通过非官方接口发送到第三方翻译服务，可能被限流或失效。"
+		dlx["summary"] = "Translates mail and selected text, with no setup. The text goes to a third-party translation service through an unofficial API, which may be rate-limited or stop working."
 		lux := regPlugin("startlux", rs.NativeRelease(t, "startlux", "0.1.0", nil))
 		lux["title"], lux["publisher"], lux["category"], lux["dataFlow"] = "StartLux", "Phygital Mail", "models", "local"
-		lux["summary"] = "本地判断模型：在本机给邮件打标签、回答是非题，邮件内容不发往任何地方。"
+		lux["summary"] = "Local judge model: labels mail and answers yes/no questions on this computer. Mail never leaves it."
 		zen := regPlugin("zen-free", rs.ScriptRelease("zen-free", "0.1.0", `{"net":["opencode.ai","models.opencode.ai","raw.githubusercontent.com"]}`, `export default function () {}`))
 		zen["title"], zen["publisher"], zen["category"], zen["dataFlow"] = "Zen Free", "Phygital Mail", "models", "third-party"
-		zen["summary"] = "OpenCode Zen 免费模型。提示、上下文与工具会通过非官方接口发送到第三方服务。"
+		zen["summary"] = "OpenCode Zen's free models. Prompts, context and tools go to a third-party service through an unofficial API."
 		zen["homepage"] = "https://github.com/Phygital-Brain/plugins/tree/main/packages/zen-free"
 		rs.Publish(t, coretest.Registry(regT0, dlx, lux, zen))
 		rs.Src.Client = &http.Client{Transport: &rawGitHub{base: rs.Src.Client.Transport, files: map[string]string{
-			"/Phygital-Brain/plugins/main/packages/zen-free/README.zh-Hans.md": "# Zen Free for Phygital Mail\n\n在 Phygital Mail 中使用 OpenCode Zen 的免费模型，无需 API Key。\n\n## 使用\n\n1. 打开 Phygital Mail「设置 → 扩展」，在插件目录中安装 Zen Free。\n2. 启用插件，允许它声明的网络权限。\n",
+			"/Phygital-Brain/plugins/main/packages/zen-free/README.md": "# Zen Free for Phygital Mail\n\nUse OpenCode Zen's free models in Phygital Mail, with no API key.\n\n## Usage\n\n1. In Phygital Mail, open Settings → Extensions and install Zen Free from the plugin directory.\n2. Enable the plugin and allow the network access it asks for.\n",
 		}}}
 		h := newHarnessWith(t, []coretest.Option{coretest.WithRegistry(rs.Src)}, func(e *coretest.Env) { e.AddAccount(t, "alice@example.com") })
 		h.until("initial load", func() bool { return h.app.loaded })
 		h.resize(1440, 900)
 		h.openSettings("plugins")
-		h.see("浏览插件目录")
+		h.see("Browse the plugin directory")
 		shot(h, "SettingsExtensionsPlugins")
-		h.click("浏览插件目录")
+		h.click("Browse the plugin directory")
 		h.see("Zen Free")
 		shot(h, "SettingsPluginDirectory")
 		ext := h.app.pages[PageSettings].(*settingsPage).ext
@@ -1045,32 +1049,32 @@ func TestShots(t *testing.T) {
 		ext.reg.Stale = ""
 		shot(h, "SettingsPluginDirectoryEmpty")
 		ext.reg.Entries = entries
-		h.click("安装 zen-free")
-		h.see("以下说明来自插件的 GitHub 主页，不在审核范围内。")
+		h.click("Install zen-free")
+		h.see("The text below comes from the plugin's GitHub page and isn't part of the review.")
 		shot(h, "SettingsPluginInstallDialog")
 	})
 	t.Run("SettingsExtensions", func(t *testing.T) {
 		s := shotMail(t, noAuto)
-		shotInstall(t, s.harness, "deepl-translate", `{"name":"deepl-translate","version":"0.1.0","description":"用 DeepL 翻译邮件，不经过大模型","main":"index.ts",
+		shotInstall(t, s.harness, "deepl-translate", `{"name":"deepl-translate","version":"0.1.0","description":"Translates mail with DeepL, without a language model","main":"index.ts",
 			"permissions":{"mail":["read"],"net":["api-free.deepl.com","api.deepl.com"]},
 			"config":[{"key":"apiKey","type":"secret","label":"DeepL API Key"},
-				{"key":"plan","type":"select","label":"套餐","options":[{"value":"free","label":"Free"},{"value":"pro","label":"Pro"}],"default":"free"}]}`,
+				{"key":"plan","type":"select","label":"Plan","options":[{"value":"free","label":"Free"},{"value":"pro","label":"Pro"}],"default":"free"}]}`,
 			`export default function (_ctx: any) {}`, false)
-		shotPlugin(t, s.harness, "flight-cards", "NW", `{ title: "航班", fields: [] }`)
-		shotPlugin(t, s.harness, "attachment-check", "-", `{ title: "附件", fields: [] }`)
+		shotPlugin(t, s.harness, "flight-cards", "NW", `{ title: "Flight", fields: [] }`)
+		shotPlugin(t, s.harness, "attachment-check", "-", `{ title: "Attachment", fields: [] }`)
 		s.openSettings("plugins")
 		s.see("deepl-translate")
 		s.see("attachment-check")
 		shot(s.harness, "SettingsExtensions")
 
 		p := s.aiTab(aiFeatures)
-		s.see("阅读语言")
+		s.see("Reading language")
 		shot(s.harness, "SettingsAIFeatures")
 		s.aiTab(aiMCP)
-		s.see("添加服务器")
+		s.see("Add server")
 		shot(s.harness, "SettingsAIMCP")
 		s.aiTab(aiApps)
-		s.see("允许外部应用和脚本接入")
+		s.see("Allow external apps and scripts")
 		shot(s.harness, "SettingsAIApps")
 		e, _ := s.app.mcpEnv() // Claude connected, Codex, Antigravity and Grok there but not
 		for _, dir := range []string{".codex", ".gemini/antigravity", ".grok"} {
@@ -1107,7 +1111,7 @@ func TestShots(t *testing.T) {
 			}
 			p.logFilter.open = map[string]bool{"2": true}
 		})
-		s.see("被拦截的请求")
+		s.see("Blocked requests")
 		shot(s.harness, "SettingsMaskLog")
 	})
 	t.Run("SettingsStates", func(t *testing.T) {
@@ -1132,7 +1136,7 @@ func TestShots(t *testing.T) {
 				st.ProxyMode, st.ProxyURL, st.ProxyBypass = core.ProxyCustom, "socks5://127.0.0.1:1080", []string{"localhost", "127.0.0.1", "*.corp.example"}
 			})
 			s.openSettings("general")
-			s.see("网络代理")
+			s.see("Network proxy")
 			for range 3 { // the page's height is only known as it is laid out
 				s.tt.Frame()
 				s.tt.Scroll(900, 400, 0, 100000)
@@ -1143,12 +1147,12 @@ func TestShots(t *testing.T) {
 		t.Run("SettingsLabelsEdit", func(t *testing.T) {
 			s := shotDesignMail(t, noAuto)
 			s.openSettings("labels")
-			s.see("Q4 项目")
+			s.see("Q4 Project")
 			p := page(s)
 			s.post(func() {
-				i := slices.IndexFunc(s.app.labels, func(l core.Label) bool { return l.Name == "Q4 项目" })
+				i := slices.IndexFunc(s.app.labels, func(l core.Label) bool { return l.Name == "Q4 Project" })
 				l := s.app.labels[i]
-				l.Description = "和 Q4 项目有关的排期、评审和交付，Lena Fischer 和 Mark Chen 常发"
+				l.Description = "Schedules, reviews and deliverables for the Q4 project. Lena Fischer and Mark Chen send most of it."
 				p.labels.open(l)
 			})
 			shot(s.harness, "SettingsLabelsEdit")
@@ -1157,10 +1161,10 @@ func TestShots(t *testing.T) {
 			s := shotMail(t, noAuto)
 			var out []core.Rule
 			for _, r := range []core.Rule{
-				{Enabled: true, Background: true, Doc: core.RuleDoc{Name: "账单归档", Conditions: []core.RuleCondition{{Field: core.FieldSubject, Op: core.OpContains, Value: "invoice"}, {Field: core.FieldAttachments, Op: core.OpIs, Value: core.RuleYes}},
-					Actions: []core.RuleAction{{Kind: core.ActionLabel, Label: "bill"}, {Kind: core.ActionPDF, Dir: "/Users/you/账单", Naming: core.NamingPresets[0]}, {Kind: core.ActionArchive}}}},
-				{Enabled: true, Doc: core.RuleDoc{Name: "订阅邮件不进收件箱", Trigger: core.TriggerLabel, TriggerArg: "newsletter", Actions: []core.RuleAction{{Kind: core.ActionRead}, {Kind: core.ActionArchive}}}},
-				{Enabled: false, Doc: core.RuleDoc{Name: "发票转给会计", Conditions: []core.RuleCondition{{Field: core.FieldFrom, Op: core.OpContains, Value: "acme.example"}, {Field: core.FieldSubject, Op: core.OpContains, Value: "invoice"}},
+				{Enabled: true, Background: true, Doc: core.RuleDoc{Name: "File bills", Conditions: []core.RuleCondition{{Field: core.FieldSubject, Op: core.OpContains, Value: "invoice"}, {Field: core.FieldAttachments, Op: core.OpIs, Value: core.RuleYes}},
+					Actions: []core.RuleAction{{Kind: core.ActionLabel, Label: "bill"}, {Kind: core.ActionPDF, Dir: "/Users/you/Bills", Naming: core.NamingPresets[0]}, {Kind: core.ActionArchive}}}},
+				{Enabled: true, Doc: core.RuleDoc{Name: "Keep newsletters out of the inbox", Trigger: core.TriggerLabel, TriggerArg: "newsletter", Actions: []core.RuleAction{{Kind: core.ActionRead}, {Kind: core.ActionArchive}}}},
+				{Enabled: false, Doc: core.RuleDoc{Name: "Forward invoices to your accountant", Conditions: []core.RuleCondition{{Field: core.FieldFrom, Op: core.OpContains, Value: "acme.example"}, {Field: core.FieldSubject, Op: core.OpContains, Value: "invoice"}},
 					Actions: []core.RuleAction{{Kind: core.ActionForward, To: "accountant@company.example"}}}},
 			} {
 				r.Doc.Version, r.Doc.Match = core.RuleVersion, core.MatchAll
@@ -1175,14 +1179,14 @@ func TestShots(t *testing.T) {
 				out = append(out, r)
 			}
 			s.openSettings("rules")
-			s.see("订阅邮件不进收件箱")
+			s.see("Keep newsletters out of the inbox")
 			now := s.clock.Now()
 			act := func(kind, state, failure string, a core.RuleAction) core.RuleActionResult {
 				return core.RuleActionResult{Kind: kind, State: state, Failure: failure, Action: a}
 			}
 			ok := []core.RuleActionResult{
-				act(core.ActionLabel, core.RuleActionDone, "", core.RuleAction{Kind: core.ActionLabel, Label: "账单"}),
-				act(core.ActionPDF, core.RuleActionDone, "", core.RuleAction{Kind: core.ActionPDF, Dir: "/Users/you/账单", Naming: core.NamingPresets[0]}),
+				act(core.ActionLabel, core.RuleActionDone, "", core.RuleAction{Kind: core.ActionLabel, Label: "Bills"}),
+				act(core.ActionPDF, core.RuleActionDone, "", core.RuleAction{Kind: core.ActionPDF, Dir: "/Users/you/Bills", Naming: core.NamingPresets[0]}),
 				act(core.ActionArchive, core.RuleActionDone, "", core.RuleAction{Kind: core.ActionArchive}),
 			}
 			s.post(func() {
@@ -1192,8 +1196,8 @@ func TestShots(t *testing.T) {
 				v.hits = []core.RuleHit{
 					{RunID: 1, MessageID: 1, From: "Acme Cloud", Subject: "Invoice #1261 for October", At: now.Add(-48 * time.Minute), State: core.RuleRunDone, Actions: ok},
 					{RunID: 2, MessageID: 2, From: "Northwind Airlines", Subject: "Invoice for booking NW-58213", At: now.Add(-26 * time.Hour), State: core.RuleRunDone, Actions: ok},
-					{RunID: 3, MessageID: 3, From: "财务部", Subject: "10 月 invoice 已开具，请查收", At: now.Add(-72 * time.Hour), State: core.RuleRunFailed, Actions: []core.RuleActionResult{ok[0],
-						act(core.ActionPDF, core.RuleActionFailed, core.RuleFailWrite, core.RuleAction{Kind: core.ActionPDF, Dir: "/Users/you/账单", Naming: core.NamingPresets[0]}), act(core.ActionArchive, core.RuleActionNotRun, "", core.RuleAction{Kind: core.ActionArchive})}},
+					{RunID: 3, MessageID: 3, From: "Finance", Subject: "October invoice issued, please check", At: now.Add(-72 * time.Hour), State: core.RuleRunFailed, Actions: []core.RuleActionResult{ok[0],
+						act(core.ActionPDF, core.RuleActionFailed, core.RuleFailWrite, core.RuleAction{Kind: core.ActionPDF, Dir: "/Users/you/Bills", Naming: core.NamingPresets[0]}), act(core.ActionArchive, core.RuleActionNotRun, "", core.RuleAction{Kind: core.ActionArchive})}},
 					{RunID: 4, MessageID: 0, From: "Acme Cloud", Subject: "Invoice #1198", At: now.Add(-120 * time.Hour), State: core.RuleRunDone, Actions: ok},
 				}
 			})
@@ -1212,34 +1216,34 @@ func TestShots(t *testing.T) {
 		editor := func(t *testing.T, name string, doc core.RuleDoc) {
 			s := shotMail(t, noAuto)
 			s.openSettings("rules")
-			s.see("新建规则")
+			s.see("New rule")
 			doc.Version, doc.Name, doc.Trigger, doc.Match = core.RuleVersion, name, core.TriggerReceive, core.MatchAll
 			s.post(func() { page(s).rules.openEditor(core.Rule{Enabled: true, Doc: doc}) })
-			s.see("现有邮件里")
+			s.see("Existing mail")
 			s.advance(5 * time.Second) // the preview's debounce
-			s.until("the preview", func() bool { return !s.tt.HasText("正在查找符合的邮件…") })
+			s.until("the preview", func() bool { return !s.tt.HasText("Looking for matching mail…") })
 			shot(s.harness, "SettingsRulesEditor"+strings.ReplaceAll(name, " ", ""))
 		}
 		t.Run("SettingsRulesEditorFilled", func(t *testing.T) {
-			editor(t, "Acme 账单", core.RuleDoc{Conditions: []core.RuleCondition{{Field: core.FieldFrom, Op: core.OpContains, Value: "acme.example"}, {Field: core.FieldSubject, Op: core.OpContains, Value: "receipt"}},
+			editor(t, "Acme Bills", core.RuleDoc{Conditions: []core.RuleCondition{{Field: core.FieldFrom, Op: core.OpContains, Value: "acme.example"}, {Field: core.FieldSubject, Op: core.OpContains, Value: "receipt"}},
 				Actions: []core.RuleAction{{Kind: core.ActionLabel, Label: "bill"}, {Kind: core.ActionArchive}}})
 		})
 		t.Run("SettingsRulesEditorGroups", func(t *testing.T) {
-			editor(t, "Acme 账单分组", core.RuleDoc{Conditions: []core.RuleCondition{
+			editor(t, "Acme Bills Grouped", core.RuleDoc{Conditions: []core.RuleCondition{
 				{Match: core.MatchAny, Group: []core.RuleCondition{{Field: core.FieldFrom, Op: core.OpContains, Value: "acme.example"}, {Field: core.FieldFrom, Op: core.OpContains, Value: "acme-billing.example"}}},
-				{Match: core.MatchAny, Group: []core.RuleCondition{{Field: core.FieldSubject, Op: core.OpContains, Value: "invoice"}, {Field: core.FieldSubject, Op: core.OpContains, Value: "发票"}}}},
+				{Match: core.MatchAny, Group: []core.RuleCondition{{Field: core.FieldSubject, Op: core.OpContains, Value: "invoice"}, {Field: core.FieldSubject, Op: core.OpContains, Value: "receipt"}}}},
 				Actions: []core.RuleAction{{Kind: core.ActionLabel, Label: "bill"}, {Kind: core.ActionArchive}}})
 		})
 		t.Run("SettingsRulesEditorFile", func(t *testing.T) {
-			editor(t, "合同附件存到本机", core.RuleDoc{Conditions: []core.RuleCondition{{Field: core.FieldSubject, Op: core.OpContains, Value: "合同"}},
-				Actions: []core.RuleAction{{Kind: core.ActionAttachments, Dir: "/Users/you/Documents/合同", Subfolder: true, Naming: "{date} - {subject}_备份"}}})
+			editor(t, "Save contract attachments", core.RuleDoc{Conditions: []core.RuleCondition{{Field: core.FieldSubject, Op: core.OpContains, Value: "contract"}},
+				Actions: []core.RuleAction{{Kind: core.ActionAttachments, Dir: "/Users/you/Documents/Contracts", Subfolder: true, Naming: "{date} - {subject}_backup"}}})
 		})
 		t.Run("SettingsSignatureLinkBad", func(t *testing.T) {
 			s := shotMail(t, noAuto)
 			var ids []int64
 			for _, sig := range []struct{ name, html string }{
-				{"工作", "<p><b>王晨</b></p><p>产品经理 · Company Inc.</p><p><a href=\"https://www.company.example\">www.company.example</a></p>"},
-				{"个人", "<p>祝好，</p><p>王晨</p>"},
+				{"Work", "<p><b>Chen Wang</b></p><p>Product Manager · Company Inc.</p><p><a href=\"https://www.company.example\">www.company.example</a></p>"},
+				{"Personal", "<p>Best,</p><p>Chen Wang</p>"},
 			} {
 				created, err := s.env.Svc.CreateSignature(ctx, sig.name)
 				if err != nil {
@@ -1258,10 +1262,10 @@ func TestShots(t *testing.T) {
 			s.app.load()
 			s.until("the signatures", func() bool { return len(s.app.signatures) == 2 })
 			s.openSettings("signatures")
-			s.see("个人")
+			s.see("Personal")
 			shot(s.harness, "SettingsSignatures")
 			s.openSettings(signatureRoute(ids[0]))
-			s.see("默认用于")
+			s.see("Default for")
 			shot(s.harness, "SettingsSignatureDetail")
 			s.post(func() {
 				s.app.SignatureLink("https://www.company.example", func(string, bool) {})
@@ -1272,9 +1276,9 @@ func TestShots(t *testing.T) {
 		})
 		t.Run("SettingsPluginsNative", func(t *testing.T) {
 			s := shotMail(t, noAuto)
-			shotInstall(t, s.harness, "deepl-translate", `{"name":"deepl-translate","version":"0.1.0","description":"用 DeepL 翻译邮件，不经过大模型","main":"index.ts","permissions":{"mail":["read"],"net":["api.deepl.com"]}}`, `export default function (_ctx: any) {}`, false)
-			shotPlugin(t, s.harness, "flight-cards", "NW", `{ title: "航班", fields: [] }`)
-			shotPlugin(t, s.harness, "attachment-check", "-", `{ title: "附件", fields: [] }`)
+			shotInstall(t, s.harness, "deepl-translate", `{"name":"deepl-translate","version":"0.1.0","description":"Translates mail with DeepL, without a language model","main":"index.ts","permissions":{"mail":["read"],"net":["api.deepl.com"]}}`, `export default function (_ctx: any) {}`, false)
+			shotPlugin(t, s.harness, "flight-cards", "NW", `{ title: "Flight", fields: [] }`)
+			shotPlugin(t, s.harness, "attachment-check", "-", `{ title: "Attachment", fields: [] }`)
 			s.openSettings("plugins")
 			s.see("flight-cards")
 			native := func(name, desc, reason string, enabled, grant bool) core.PluginInfo {
@@ -1283,7 +1287,7 @@ func TestShots(t *testing.T) {
 			}
 			ext := page(s).ext
 			s.post(func() {
-				ext.plugins = append(ext.plugins, native("antigravity", "通过 Antigravity 使用 Gemini 模型", "", false, true), native("startlux", "本地判断模型", "", true, false))
+				ext.plugins = append(ext.plugins, native("antigravity", "Use Gemini models through Antigravity", "", false, true), native("startlux", "Local judge model", "", true, false))
 				ext.plugin = ""
 				ext.later = map[string]bool{"antigravity": false, "deepl-translate": true}
 			})
@@ -1352,7 +1356,7 @@ func TestShots(t *testing.T) {
 			s.plat.latest = "1.40.0"
 			s.plat.mu.Unlock()
 			s.openSettings("about")
-			s.see("升级到 1.40.0")
+			s.see("Update to 1.40.0")
 			shot(s.harness, "SettingsAboutUpdate")
 		})
 		recognition := func(t *testing.T, name string, serve http.HandlerFunc) {
@@ -1377,7 +1381,7 @@ func TestShots(t *testing.T) {
 		t.Run("SettingsMaskLogStates", func(t *testing.T) {
 			s := shotMail(t, noAuto)
 			s.openSettings("masklog")
-			s.see("脱敏记录")
+			s.see("Masking log")
 			shotNow(s.harness, "SettingsMaskLogCleared")
 			s.post(func() { // the design's sample, as SettingsMaskLog has it: two requests, one blocked
 				at := s.clock.Now().Add(-time.Hour)
@@ -1394,8 +1398,8 @@ func TestShots(t *testing.T) {
 		t.Run("SettingsPages", func(t *testing.T) {
 			s := shotMail(t, noAuto)
 			for _, v := range []struct{ sec, see, name string }{
-				{"security", "发件人安全", "SettingsSecurity"}, {"labs", "JMAP 账户", "SettingsLabs"}, {"about", "检查更新", "SettingsAbout"},
-				{"skills", "Format", "SettingsSkills"}, {"mcp", "添加服务器", "SettingsMCP"}, {"features", "邮件总结", "SettingsFeatures"},
+				{"security", "Sender Security", "SettingsSecurity"}, {"labs", "JMAP accounts", "SettingsLabs"}, {"about", "Check for Updates", "SettingsAbout"},
+				{"skills", "Format", "SettingsSkills"}, {"mcp", "Add server", "SettingsMCP"}, {"features", "Mail summaries", "SettingsFeatures"},
 			} {
 				s.openSettings(v.sec)
 				s.see(v.see)
@@ -1406,13 +1410,13 @@ func TestShots(t *testing.T) {
 	t.Run("Toasts", func(t *testing.T) {
 		s := shotMail(t, noQuick)
 		openLena(s)
-		s.app.toastAs(kit.ToastSuccess, "邮件已发送")
-		s.app.toastAs(kit.ToastWarning, "work@company.example 没有归档文件夹，已跳过")
-		s.app.toasts = append(s.app.toasts, ui.Toast{ID: "archived", Title: "已归档 3 封", Action: "撤销", Data: kit.ToastData{Deadline: s.clock.Now().Add(core.UndoArchiveWindow)}})
-		s.see("撤销")
+		s.app.toastAs(kit.ToastSuccess, "MailSent")
+		s.app.toastAs(kit.ToastWarning, "Skipped work@company.example: no archive folder")
+		s.app.toasts = append(s.app.toasts, ui.Toast{ID: "archived", Title: "Archived 3 emails", Action: "Undo", Data: kit.ToastData{Deadline: s.clock.Now().Add(core.UndoArchiveWindow)}})
+		s.see("Undo")
 		s.tt.Advance(2 * theme.MotionBase)
 		shot(s.harness, "Toasts")
-		front, _ := s.tt.Find("撤销")
+		front, _ := s.tt.Find("Undo")
 		s.tt.Move(front.X+front.W/2, front.Y+front.H/2)
 		s.tt.Advance(2 * theme.MotionBase)
 		shot(s.harness, "ToastsExpanded")
@@ -1420,7 +1424,7 @@ func TestShots(t *testing.T) {
 	t.Run("SettingsAccountDialogs", func(t *testing.T) {
 		s := shotMail(t, noAuto)
 		s.openSettings(accountRoute(s.you.ID))
-		s.see("签名")
+		s.see("Signature")
 		page := func() *settingsPage { return s.app.pages[PageSettings].(*settingsPage) }
 		open := func(kind, name string, setup func(*settingsPage)) {
 			s.post(func() {
@@ -1444,9 +1448,9 @@ func TestShots(t *testing.T) {
 			p := page()
 			p.importPath, p.importOpen = "accounts.json", true
 			p.importPreview = core.AccountImportPreview{Accounts: []core.AccountImportEntry{
-				{Email: "lisa@163.com", Name: "Lisa Wang", Signature: "工作", ReceivingProtocol: "imap", ReceivingHost: "imap.163.com", ReceivingPort: 993,
+				{Email: "lisa@163.com", Name: "Lisa Wang", Signature: "Work", ReceivingProtocol: "imap", ReceivingHost: "imap.163.com", ReceivingPort: 993,
 					SendingProtocol: "smtp", SendingHost: "smtp.163.com", SendingPort: 465, Username: "lisa@163.com"},
-				{Email: "ops@company.example", Name: "运维值班", ReceiveOnly: true, AIInstructions: true, Username: "ops", ReceivingProtocol: "imap",
+				{Email: "ops@company.example", Name: "Ops on call", ReceiveOnly: true, AIInstructions: true, Username: "ops", ReceivingProtocol: "imap",
 					ReceivingHost: "mail.company.example", ReceivingPort: 993, SendingProtocol: "smtp", SendingHost: "mail.company.example", SendingPort: 587},
 				{Email: "you@example.com", Existing: true, Username: "you@example.com", ReceivingProtocol: "imap", ReceivingHost: "imap.qq.com", ReceivingPort: 993,
 					SendingProtocol: "smtp", SendingHost: "smtp.qq.com", SendingPort: 465},
@@ -1457,7 +1461,7 @@ func TestShots(t *testing.T) {
 	})
 	t.Run("SettingsAccountKinds", func(t *testing.T) {
 		s := shotMail(t, noAuto)
-		arch, err := s.env.Svc.AddLocalArchive(context.Background(), "归档 2023")
+		arch, err := s.env.Svc.AddLocalArchive(context.Background(), "Archive 2023")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1471,8 +1475,8 @@ func TestShots(t *testing.T) {
 			s.app.addressBooks = []core.AddressBook{{
 				ID: 9, Preset: core.PresetCustom, Name: "Nextcloud", URL: "https://cloud.example.org/remote.php/dav", AuthType: "password", Username: "me",
 				Status: "ok", LastSyncedAt: s.clock.Now().Add(-5 * time.Minute),
-				Collections: []core.AddressBookCollection{{ID: 2, AddressBookID: 9, Href: "/contacts/", Name: "联系人", Enabled: true, CardCount: 248},
-					{ID: 3, AddressBookID: 9, Href: "/colleagues/", Name: "同事", Enabled: true, CardCount: 36}},
+				Collections: []core.AddressBookCollection{{ID: 2, AddressBookID: 9, Href: "/contacts/", Name: "Contacts", Enabled: true, CardCount: 248},
+					{ID: 3, AddressBookID: 9, Href: "/colleagues/", Name: "Colleagues", Enabled: true, CardCount: 36}},
 			}}
 			s.app.navigate(Route{Page: PageSettings, Settings: addressBookRoute(9)})
 		})
@@ -1483,10 +1487,10 @@ func TestShots(t *testing.T) {
 		s := shotMail(t, noAuto)
 		s.openSettings(accountRoute(s.you.ID))
 		s.app.openAddAccount()
-		s.see("添加账户")
-		s.fill("邮箱地址", "12345678@qq.com")
+		s.see("Add account")
+		s.fill("Email address", "12345678@qq.com")
 		s.advance(debounce)
-		s.see("识别为 QQ 邮箱")
+		s.see("Recognized: QQ Mail")
 		shot(s.harness, "AddAccountSheet")
 	})
 	t.Run("AddAccountConnected", func(t *testing.T) {
@@ -1494,24 +1498,24 @@ func TestShots(t *testing.T) {
 		s := shotMail(t, noAuto)
 		s.openSettings(accountRoute(s.you.ID))
 		s.app.openAddAccount()
-		s.see("添加账户")
-		s.fill("邮箱地址", "12345678@qq.com")
+		s.see("Add account")
+		s.fill("Email address", "12345678@qq.com")
 		s.advance(debounce)
-		s.see("识别为 QQ 邮箱")
-		s.click("继续")
-		s.see("授权码")
-		s.fill("授权码", "abcdefghijklmnop")
+		s.see("Recognized: QQ Mail")
+		s.click("Continue")
+		s.see("Authorization code")
+		s.fill("Authorization code", "abcdefghijklmnop")
 		shot(s.harness, "AddAccountPassword")
 		s.manualServers()
-		s.fill("授权码", "secret") // the test servers' password
+		s.fill("Authorization code", "secret") // the test servers' password
 		shot(s.harness, "AddAccountManual")
-		s.click("连接")
-		s.see("连接成功")
+		s.click("Connect")
+		s.see("Connected")
 		s.tt.Advance(confettiLife)
 		shot(s.harness, "AddAccountConnected")
-		s.click("完成")
+		s.click("Done")
 		s.until("the new account's settings", func() bool { return s.app.addAccount == nil && s.app.route.Settings != accountRoute(s.you.ID) })
-		s.see("设为默认发件账户")
+		s.see("Default sending account")
 		shot(s.harness, "AddAccountNewAccount")
 	})
 	// onboarding starts the first run, on fake servers for the checks.
@@ -1523,55 +1527,55 @@ func TestShots(t *testing.T) {
 		return h
 	}
 	qq := func(h *harness) {
-		h.fill("邮箱地址", "12345678@qq.com")
+		h.fill("Email address", "12345678@qq.com")
 		h.advance(debounce)
-		h.see("识别为 QQ 邮箱")
+		h.see("Recognized: QQ Mail")
 	}
 	t.Run("Onboarding", func(t *testing.T) {
 		h := onboarding(t)
 		qq(h)
 		shot(h, "Onboarding")
-		h.click("继续")
-		h.see("授权码")
-		h.fill("授权码", "abcdefghijk")
+		h.click("Continue")
+		h.see("Authorization code")
+		h.fill("Authorization code", "abcdefghijk")
 		shot(h, "OnboardingPassword")
 		h.manualServers()
 		shot(h, "OnboardingManualServers")
-		h.fill("授权码", "wrong")
-		h.click("连接")
-		h.see("连接失败")
-		h.see("等待上一步")
+		h.fill("Authorization code", "wrong")
+		h.click("Connect")
+		h.see("Couldn't connect")
+		h.see("Waiting for the step above")
 		shot(h, "OnboardingError")
 	})
 	t.Run("OnboardingDone", func(t *testing.T) {
 		h := onboarding(t)
 		qq(h)
-		h.click("继续")
-		h.see("授权码")
+		h.click("Continue")
+		h.see("Authorization code")
 		h.manualServers()
-		h.fill("授权码", "secret")
-		h.click("连接")
-		h.see("连接成功")
+		h.fill("Authorization code", "secret")
+		h.click("Connect")
+		h.see("Connected")
 		shot(h, "OnboardingDone")
 	})
 	t.Run("OnboardingOAuth", func(t *testing.T) {
 		h := onboarding(t)
 		h.app.oauth = &fakeOAuth{flows: map[string]chan flowResult{}}
 		h.click("Outlook / Hotmail")
-		h.see("已在浏览器中打开登录页")
+		h.see("The sign-in page is open in your browser")
 		shot(h, "OnboardingOAuth")
 	})
 	t.Run("OnboardingOwnOAuthClient", func(t *testing.T) {
 		h := onboarding(t)
 		h.click("Gmail")
-		h.see("应用专用密码")
+		h.see("App password")
 		shot(h, "OnboardingGmail")
-		h.fill("邮箱地址", "me@gmail.com")
-		h.click("浏览器登录")
-		h.see("把下载的 client_secret_….json 拖到这里")
+		h.fill("Email address", "me@gmail.com")
+		h.click("Sign in with browser")
+		h.see("Drop the downloaded client_secret_….json here")
 		shot(h, "OnboardingOwnOAuthClient")
-		h.click("Thunderbird 的公开客户端")
-		h.see("Phygital Mail 与 Mozilla 没有关联")
+		h.click("Thunderbird's public client")
+		h.see("Phygital Mail is not affiliated with Mozilla")
 		shot(h, "OnboardingPublicOAuthClient")
 	})
 }

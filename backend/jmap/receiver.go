@@ -187,7 +187,7 @@ const pageSize = 100
 // everything in the window at first and after the server cannot calculate
 // changes (then each folder is reset first). It always syncs the whole
 // account: Only is not used, nor are Pages and PageSize, so more is false.
-// shortcut: no 加载更早 (Older) on JMAP yet, so it is ErrUnsupported; add an
+// shortcut: no LoadEarlier (Older) on JMAP yet, so it is ErrUnsupported; add an
 // Email/query past each folder's window when core asks for it.
 func (r *Receiver) Sync(ctx context.Context, req backend.SyncRequest, commit func(backend.Page) error) (bool, error) {
 	if req.Older > 0 {

@@ -129,7 +129,7 @@ func TestThreadListShowsThreads(t *testing.T) {
 	h.see("08:00") // today: HH:mm
 	h.openMenu()
 	h.see("alice@example.com") // a lone account is in the folder menu too, as in the design
-	h.see("收件箱")
+	h.see("Inbox")
 	h.closeMenu()
 	h.click("three")
 	if h.app.route.ThreadID != h.items()[0].ID {
@@ -144,8 +144,8 @@ func TestListTime(t *testing.T) {
 		want string
 	}{
 		{now.Add(-time.Hour), "08:00"},
-		{now.Add(-10 * time.Hour), "昨天"},
-		{now.AddDate(0, 0, -4), "周一"},
+		{now.Add(-10 * time.Hour), "Yesterday"},
+		{now.AddDate(0, 0, -4), "Mon"},
 		{now.AddDate(0, 0, -5), "10/04"}, // last week's Sunday
 		{now.AddDate(0, 0, -7), "10/02"},
 		{now.AddDate(0, 0, -11), "9/28"},
@@ -159,7 +159,7 @@ func TestListTime(t *testing.T) {
 		t    time.Time
 		want string
 	}{
-		{monday.AddDate(0, 0, -1), "昨天"},
+		{monday.AddDate(0, 0, -1), "Yesterday"},
 		{monday.AddDate(0, 0, -2), "10/10"}, // Saturday: the week before
 	} {
 		if got := listTime(monday, c.t); got != c.want {
@@ -167,7 +167,7 @@ func TestListTime(t *testing.T) {
 		}
 	}
 
-	t.Cleanup(func() { i18n.SetLanguage("zh-CN") })
+	t.Cleanup(func() { i18n.SetLanguage("en") })
 	i18n.SetLanguage("de")
 	for _, c := range []struct {
 		t    time.Time
@@ -235,7 +235,7 @@ func TestRefreshKeepsLoadedRange(t *testing.T) {
 	if h.app.route.ThreadID != first.ID {
 		t.Fatalf("route %+v", h.app.route)
 	}
-	h.click("后退") // the list again, with the mail still the one the route names
+	h.click("Back") // the list again, with the mail still the one the route names
 	h.scrollLoad(100)
 	h.scrollLoad(120)
 	// the list counts date headings too: row 60 is the entry after its own
@@ -311,17 +311,17 @@ func TestUnreadFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.waitMail("one read", func() bool { return h.items()[1].Unread == 0 })
-	h.click("未读")
+	h.click("Unread")
 	if h.tt.HasText("old news") || !h.tt.HasText("fresh") {
 		t.Fatalf("unread filter shows %q", h.tt.Texts())
 	}
-	h.click("全部")
+	h.click("All")
 	h.see("old news")
 }
 
 // An empty unread list is an answer, not a request to page the rest of the
 // mail in: it used to load a page per frame, which flipped the placeholder
-// rows and 没有未读邮件 against each other for as long as the mail lasted.
+// rows and No unread messages against each other for as long as the mail lasted.
 func TestUnreadFilterEmptyDoesNotPage(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.putMany(accs[0], 120)
@@ -339,7 +339,7 @@ func TestUnreadFilterEmptyDoesNotPage(t *testing.T) {
 	}
 	h.waitMail("all read", func() bool { return h.items()[0].Unread == 0 })
 
-	h.click("未读")
+	h.click("Unread")
 	h.see(i18n.T("mail.no_unread_messages"))
 	h.until("the list idle", func() bool { return !h.app.mail.list.loading })
 	items := len(h.items())
@@ -356,7 +356,7 @@ func TestUnreadFilterEmptyDoesNotPage(t *testing.T) {
 }
 
 // An unread mail past the loaded pages is still found: the title counts it, so
-// the empty unread list pages on instead of saying 没有未读邮件.
+// the empty unread list pages on instead of saying No unread messages.
 func TestUnreadFilterPagesToUnread(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.putMany(accs[0], 120)
@@ -374,7 +374,7 @@ func TestUnreadFilterPagesToUnread(t *testing.T) {
 	}
 	h.waitMail("all but one read", func() bool { return h.items()[0].Unread == 0 })
 
-	h.click("未读")
+	h.click("Unread")
 	h.until("the unread mail", func() bool { return len(h.app.mail.shown()) == 1 })
 	if h.tt.HasText(i18n.T("mail.no_unread_messages")) {
 		t.Fatalf("the unread list says it is empty: %q", h.tt.Texts())
@@ -388,8 +388,8 @@ func TestSearch(t *testing.T) {
 	h.syncNow(accs[0])
 	h.waitMail("two threads", func() bool { return len(h.items()) == 2 })
 	openListSearch(h)
-	h.see("有附件")
 	h.typeText("Invoice")
+	h.see("Has attachments") // the filter chips show only while searching
 	h.until("the search result", func() bool {
 		return h.app.mail.searched && !h.app.mail.searching.loading && len(h.app.mail.results) == 1
 	})
@@ -398,12 +398,12 @@ func TestSearch(t *testing.T) {
 	}
 	h.tt.Key(0, ui.KeyEscape) // clears the text
 	h.see("Lunch")
-	if h.app.mail.searched || h.tt.HasText("只搜索已同步到本机的邮件") {
+	if h.app.mail.searched || h.tt.HasText("Searches only mail synced to this device") {
 		t.Fatal("Escape did not leave the search")
 	}
 	h.tt.Key(0, ui.KeyEscape)
 	h.until("the field left", func() bool { return !h.app.mail.searchOpen })
-	h.click("搜索") // the top bar's field: the cursor goes in it
+	h.click("Search") // the top bar's field: the cursor goes in it
 	h.until("the field", func() bool { return h.app.mail.fieldFocused })
 }
 
@@ -411,16 +411,16 @@ func TestSearch(t *testing.T) {
 // all searched accounts share, else none; all mail needs no parenthesis.
 func TestSearchedDescFollowsRange(t *testing.T) {
 	p := &mailPage{a: &App{accounts: []core.Account{{ID: 1, Sync: core.SyncRange{Limit: 2000}}}}}
-	if got := p.searchedDesc(); got != "只搜索了已同步到本机的邮件（每个文件夹最近 2000 封）。换个关键词，或者让助手帮你找。" {
+	if got := p.searchedDesc(); got != "Only mail synced to this device was searched (Latest 2,000 per folder). Try another keyword, or let Assistant look for it." {
 		t.Fatalf("2000: %q", got)
 	}
 	p.a.accounts = append(p.a.accounts, core.Account{ID: 2, Sync: core.SyncRange{Months: 3}})
-	plain := "只搜索了已同步到本机的邮件。换个关键词，或者让助手帮你找。"
+	plain := "Only mail synced to this device was searched. Try another keyword, or let Assistant look for it."
 	if got := p.searchedDesc(); got != plain {
 		t.Fatalf("mixed: %q", got)
 	}
 	p.sf.accSet, p.sf.acc = true, 2
-	if got := p.searchedDesc(); got != "只搜索了已同步到本机的邮件（最近 3 个月）。换个关键词，或者让助手帮你找。" {
+	if got := p.searchedDesc(); got != "Only mail synced to this device was searched (Last 3 months). Try another keyword, or let Assistant look for it." {
 		t.Fatalf("months: %q", got)
 	}
 	p.a.accounts[1].Sync = core.SyncRange{}
@@ -452,7 +452,7 @@ func TestKeyboardArchiveDelete(t *testing.T) {
 		t.Fatalf("%d in Archive", n)
 	}
 	h.click("second")
-	h.until("second open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("全部回复") })
+	h.until("second open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("Reply all") })
 	h.tt.TypeKey(ui.Shift, ui.Key3, "#")
 	h.waitMail("second deleted", func() bool { return len(h.items()) == 0 })
 	if n := h.countIn(h.folderOf(accs[0], "trash")); n != 1 {
@@ -504,7 +504,7 @@ func TestArchiveTwiceAdvances(t *testing.T) {
 }
 
 // Delete and forward delete trash the chosen rows, as # does: a selection
-// across accounts in 全部收件箱, then the one open.
+// across accounts in All Inboxes, then the one open.
 func TestKeyboardDeleteKeys(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com", "carol@example.com")
 	base := h.clock.Now()
@@ -555,17 +555,17 @@ func TestRowMenuByState(t *testing.T) {
 		}
 		h.tt.Frame()
 	}
-	choose("标为已读|加星", "标为未读", "标为已读")
+	choose("Mark as read|Star", "Mark as unread", "Mark as read")
 	h.waitMail("read", func() bool { return h.items()[0].Unread == 0 })
-	choose("标为未读|加星", "取消星标", "加星")
+	choose("Mark as unread|Star", "Remove star", "Star")
 	h.waitMail("starred", func() bool { return h.items()[0].Flagged == 1 })
-	choose("取消星标", "加星", "取消星标")
+	choose("Remove star", "|Star|", "Remove star")
 	h.waitMail("unstarred", func() bool { return h.items()[0].Flagged == 0 })
-	choose("标为未读", "标为已读", "标为未读")
+	choose("Mark as unread", "Mark as read", "Mark as unread")
 	h.waitMail("unread", func() bool { return h.items()[0].Unread == 1 })
 	// The context menu selected this row; leave it before reopening it to read.
-	h.folder("已标星")
-	h.folder("全部收件箱")
+	h.folder("Starred")
+	h.folder("All Inboxes")
 	h.click("first") // reads it
 	h.waitMail("read by the reader", func() bool { return h.items()[0].Unread == 0 })
 	h.tt.Key(0, ui.KeyS) // on the open mail
@@ -879,7 +879,7 @@ func TestBatchAcrossAccounts(t *testing.T) {
 	if err := h.tt.RightClick("hello carol@example.com"); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.tt.ChooseMenuItem("归档"); err != nil {
+	if err := h.tt.ChooseMenuItem("Archive"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.tt.Frame()
@@ -889,7 +889,7 @@ func TestBatchAcrossAccounts(t *testing.T) {
 	h.hoverOn(i18n.T("compose.undo")) // the skip's toast is behind the undo's until the stack opens
 	h.until("the skip told", func() bool {
 		return slices.ContainsFunc(h.tt.Texts(), func(s string) bool {
-			return strings.Contains(s, "dave@example.com") && strings.Contains(s, "归档")
+			return strings.Contains(s, "dave@example.com") && strings.Contains(s, "no archive folder")
 		})
 	})
 	h.waitMail("dave's left", func() bool { return len(h.items()) == 1 })
@@ -914,30 +914,30 @@ func TestDraftsListRoute(t *testing.T) {
 		}
 	}
 	h.openMenu()
-	h.waitMail("the drafts folder", func() bool { return h.tt.HasText("草稿") })
-	if n := slices.Index(h.tt.Texts(), "草稿"); n < 0 || slices.Contains(h.tt.Texts()[n+1:], "草稿") {
-		t.Fatalf("one 草稿 entry expected: %q", h.tt.Texts())
+	h.waitMail("the drafts folder", func() bool { return h.tt.HasText("Drafts") })
+	if n := slices.Index(h.tt.Texts(), "Drafts"); n < 0 || slices.Contains(h.tt.Texts()[n+1:], "Drafts") {
+		t.Fatalf("one Drafts entry expected: %q", h.tt.Texts())
 	}
-	h.click("草稿")
+	h.click("Drafts")
 	h.see("Draft hello")
 	h.see("bob@example.com")
 	if err := h.tt.RightClick("Draft bye"); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.tt.ChooseMenuItem("删除草稿"); err != nil {
+	if err := h.tt.ChooseMenuItem("Delete draft"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.tt.Frame()
 	h.until("the draft deleted", func() bool { return !h.tt.HasText("Draft bye") })
 	h.click("Draft hello")
-	h.click("继续编辑")
+	h.click("Continue editing")
 	if id := h.composeOpened(0); id != keep.ID {
 		t.Fatalf("opened draft %d, want %d", id, keep.ID)
 	}
-	h.click("后退") // from the draft's pane to the list
-	h.click("写邮件")
+	h.click("Back") // from the draft's pane to the list
+	h.click("Compose")
 	if id := h.composeOpened(keep.ID); id <= keep.ID {
-		t.Fatalf("写邮件 opened draft %d", id)
+		t.Fatalf("Compose opened draft %d", id)
 	}
 }
 
@@ -957,7 +957,9 @@ func TestRowUnreadCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.waitMail("two unread of three", func() bool { return h.items()[0].Unread == 2 })
-	h.until("the dot labeled 2 unread", func() bool { _, ok := h.tt.Find("2 未读"); return ok })
+	h.until("the dot labeled 2 unread", func() bool { // the title's count says the same: one more than it
+		return len(slices.DeleteFunc(h.tt.Texts(), func(s string) bool { return s != "2 unread" })) >= 2
+	})
 	if n := h.items()[0].Count; n != 3 {
 		t.Fatalf("the row holds %d messages, want 3", n)
 	}
@@ -1187,10 +1189,10 @@ func TestLocalDraftsEntry(t *testing.T) {
 	if _, err := h.env.Svc.SaveDraft(context.Background(), d); err != nil {
 		t.Fatal(err)
 	}
-	h.folder("草稿")
+	h.folder("Drafts")
 	h.see("local only")
 	h.click("local only")
-	h.click("继续编辑")
+	h.click("Continue editing")
 	if id := h.composeOpened(0); id != d.ID {
 		t.Fatalf("opened draft %d, want %d", id, d.ID)
 	}
@@ -1207,7 +1209,7 @@ func TestLoadOlderEmptyFolder(t *testing.T) {
 		t.Fatalf("older error %v in an empty folder", err)
 	}
 	h.advance(refreshEvery)
-	if slices.ContainsFunc(h.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "没能加载") }) {
+	if slices.ContainsFunc(h.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "Couldn't load") }) {
 		t.Fatalf("an error row: %q", h.tt.Texts())
 	}
 }
@@ -1228,7 +1230,7 @@ func TestLoadOlderCancelledLeavingMail(t *testing.T) {
 }
 
 // A folder list at its local end fetches older mail past the sync range, with
-// an inline error and 重试, and stops once the server has nothing older.
+// an inline error and Retry, and stops once the server has nothing older.
 func TestLoadOlderInFolder(t *testing.T) {
 	// Keep background sync from importing mail while the limited-range fixture is seeded.
 	h, accs := mailHarness(t, []coretest.Option{coretest.WithoutAutoSync()}, "alice@example.com")
@@ -1245,17 +1247,17 @@ func TestLoadOlderInFolder(t *testing.T) {
 	h.env.IMAP(acc.ID).SetPassword("x")
 	h.post(func() { h.app.navigate(Route{Page: PageMail, View: core.View{FolderID: f.ID}}) })
 	h.waitMail("the inline error", func() bool {
-		return slices.ContainsFunc(h.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "没能加载更早的邮件") })
+		return slices.ContainsFunc(h.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "Couldn't load older mail") })
 	})
 	if len(h.items()) != 1 {
 		t.Fatalf("items %d", len(h.items()))
 	}
 	h.env.IMAP(acc.ID).SetPassword("secret")
-	h.click("重试")
+	h.click("Retry")
 	h.waitMail("the older mail", func() bool { return len(h.items()) == 3 })
 	h.until("the folder's end", func() bool { return h.app.mail.older.done[f.ID] && !h.app.mail.older.read.loading })
 	h.advance(refreshEvery)
-	if h.tt.HasText("正在加载更早的邮件…") || slices.ContainsFunc(h.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "没能加载") }) {
+	if h.tt.HasText("Loading older mail…") || slices.ContainsFunc(h.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "Couldn't load") }) {
 		t.Fatalf("a row after the end: %q", h.tt.Texts())
 	}
 
@@ -1268,7 +1270,7 @@ func TestLoadOlderInFolder(t *testing.T) {
 }
 
 // An empty folder fetching older mail is loading: placeholder rows, not
-// 没有邮件 above the older-mail spinner.
+// No mail above the older-mail spinner.
 func TestEmptyFolderLoadingOlder(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.syncNow(accs[0])
@@ -1278,7 +1280,7 @@ func TestEmptyFolderLoadingOlder(t *testing.T) {
 	h.post(func() { h.app.mail.older.read.loading = true })
 	h.advance(refreshEvery)
 	for _, s := range h.tt.Texts() {
-		if s == "没有邮件" || strings.HasPrefix(s, "正在加载更早") {
+		if s == "No mail" || strings.HasPrefix(s, "Loading older") {
 			t.Fatalf("%q while the empty folder loads: %q", s, h.tt.Texts())
 		}
 	}

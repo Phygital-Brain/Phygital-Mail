@@ -6,7 +6,7 @@ import (
 	"github.com/egoist/mygo"
 )
 
-// guardCoreML is the CoreML bridge 识别模型 reads with
+// guardCoreML is the CoreML bridge Recognition model reads with
 // (core.Options.GuardCoreML), which native/guardcoreml builds into the
 // app's resources (scripts/build-guard-coreml.sh). A build that skipped
 // it reads on the CPU, and the settings say why.

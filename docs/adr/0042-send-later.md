@@ -2,34 +2,34 @@
 status: proposed
 ---
 
-# 稍后发送：定时邮件放在发件箱里，只由用户在界面里排定
+# Send later: scheduled mail sits in the outbox and is scheduled only by the user in the UI
 
-撰写窗口在「发送」旁边加「稍后发送」：选一个日期和时间，邮件到点发出。主窗口侧栏里多一个「定时邮件」，列出还在等待的邮件，可以取消，也可以修改（#670）。
+The compose window gets a "Send later" next to "Send": the user picks a date and time, and the mail goes out at that time. The sidebar of the main window gets a "Scheduled" entry that lists the mail still waiting. The user can cancel it or edit it (#670).
 
-这是一种无人值守的外发：用户点完按钮离开，邮件在之后某个时刻、没有人在键盘前时发出。按 [0003](0003-no-extension-can-send.md) 的最后一段，它是「之后会在无人参与时自动外发的持久状态」，所以下面几条都从这一点出发。
+This is a kind of unattended outbound mail: the user clicks the button and leaves, and the mail goes out some time later with nobody at the keyboard. By the last paragraph of [0003](0003-no-extension-can-send.md), it is "a persistent state that will send out automatically later with no one present", so the points below all start from this.
 
-## 决定
+## Decision
 
-- **放在发件箱里，不另建队列。** 定时邮件就是一个发件箱条目（`outbox`），新增 `send_at` 列记下用户选的时间（unix 毫秒，普通发送为 NULL），`send_after` 同样设为这个时间（但不早于 10 秒撤销窗口的结束）。发件箱本来就按 `send_after` 等待、到点由同一个 `processOutbox` 发出，所以定时发送和普通发送走完全相同的路径：至多一次、按 SMTP 回复分级重试、认证失败暂停、发送待核实，全部照 [0006](0006-send-at-most-once.md)。issue 里说的「操作队列（`ops`）」在 [GLOSSARY](../../GLOSSARY.md) 里指推送到服务器的标记、移动和删除，发信一直在发件箱里，这里沿用发件箱。
-- **发送前检查在排定时运行。** `message.beforeSend` 和其余检查在用户点「定时发送」时照常运行，警告由用户当场决定「仍然发送」，阻止则不进入发件箱。之后草稿挂在条目上、只读，到点发出的正是检查过的那一版。到点时不再运行：那时没有人能回应警告，而且 [0006](0006-send-at-most-once.md) 的撤销窗口也是同样做法。
-- **日期头取排定的时间。** 邮件在入队时生成，`Date` 头写成排定的时间（不早于入队时刻），收件人看到的是到点发出的时间，而不是写信的时间。到点时 Phygital Mail 没在运行、晚发了，`Date` 仍是排定的时间。
-- **只在后端运行期间发送。** 没有服务器端的定时发送：到点时 Phygital Mail 后端（窗口或后台运行）没在运行，就在下次启动后的第一轮同步里发出。界面在「稍后发送」弹层和「定时邮件」列表上都写明这一点。[0006](0006-send-at-most-once.md) 的「排队过久转人工」从排定的时间算起：超过 3 天还没发出（比如一直没打开 Phygital Mail），条目转为失败、原因「排队时间过长」，交给用户修改、重新发送或丢弃，不会在几天后悄悄发出。
-- **发出前一直可以取消。** 排定的条目在开始发送之前都是「排队」状态，`CancelOutbox` 能把它取回，草稿原样回到草稿列表；「修改」就是取回后打开撰写窗口，不新增状态。SMTP 暂时失败后等待重试的条目仍在排队，仍列在「定时邮件」里、仍能取消。开始发送以后的状态（发送中、待核实、失败）回到发件箱里，按 [0006](0006-send-at-most-once.md) 处理。
-- **只由用户在界面里排定。** 新方法 `Service.SendLater` 放进 `rpcbind` 的 `uiOnly`，只有 Phygital Mail 自己的界面（`RoleUI`）能调：
-  - 插件和助手本来就不能发送（[0003](0003-no-extension-can-send.md)），也没有任何排定的工具或权限。
-  - `phygital-mail mcp` 只能通过 `RequestMCPSend` 请求发送，受「通过 MCP 发送」设置约束（[0023](0023-mcp-send-setting.md)）；`mcp` 角色的白名单不变，不能排定，也就绕不开这个设置。
-  - `full` 角色代表用户自己的程序，它们可以在自己选的时间调用 `Send`，不需要 Phygital Mail 替它们保存一个以后才外发的状态。不开放给 `full`，被盗用的 `full` 令牌就不能留下一封几天后才发出、用户当时看不到的邮件。
-- **审计写明是排定的。** `SendLater` 在写入条目的同一个事务里写一行审计：工具 `SendLater`，目标是草稿，`reason` 为 `scheduled for <UTC 时间>`。来源取调用上下文（界面为 `ui`）；进程内没有来源的调用也按 `ui` 记，因为只有界面能调到它。被检查拦下、没有入队的调用不留行。
+- **It lives in the outbox, with no separate queue.** A scheduled mail is one outbox item (`outbox`). A new `send_at` column records the time the user picked (unix milliseconds, NULL for a normal send), and `send_after` is set to the same time (but not earlier than the end of the 10 second undo window). The outbox already waits by `send_after` and sends at that time through the same `processOutbox`. So scheduled send and normal send take exactly the same path: at most once, retry graded by the SMTP reply, pause on auth failure, send pending verification, all as in [0006](0006-send-at-most-once.md). The "operation queue (`ops`)" in the issue means, in the [GLOSSARY](../../GLOSSARY.md), the flag, move and delete operations pushed to the server. Sending has always been in the outbox, and we keep using the outbox here.
+- **Pre-send checks run when it is scheduled.** `message.beforeSend` and the other checks run as usual when the user clicks "Send later". A warning is decided on the spot by the user ("Send anyway"), and a block means the item does not enter the outbox. After that the draft is attached to the item and read-only, and what goes out at that time is the version that was checked. They do not run again at the scheduled time: no one can answer a warning then, and the undo window in [0006](0006-send-at-most-once.md) works the same way.
+- **The Date header takes the scheduled time.** The mail is built when it is queued, and the `Date` header is set to the scheduled time (not earlier than the queue time). The recipient sees the time it goes out, not the time it was written. If Phygital Mail was not running at that time and sent it late, `Date` is still the scheduled time.
+- **It sends only while the backend is running.** There is no server-side scheduled send. If the Phygital Mail backend (window or background run) is not running at that time, the mail goes out in the first sync round after the next start. The UI says this on both the "Send later" popover and the "Scheduled" list. The "queued too long, hand to a person" rule of [0006](0006-send-at-most-once.md) counts from the scheduled time: if it is still not sent after more than 3 days (for example, Phygital Mail was never opened), the item turns to failed with the reason "Queued too long". The user can edit it, send it again or discard it, and it does not go out quietly days later.
+- **It can be canceled until it goes out.** A scheduled item is in the "queued" state until sending starts, and `CancelOutbox` can take it back, with the draft returning to the draft list as it was. "Edit" is taking it back and then opening the compose window, with no new state. An item waiting to retry after a temporary SMTP failure is still queued, still listed in "Scheduled", and can still be canceled. States after sending starts (sending, pending verification, failed) go back to the outbox and are handled by [0006](0006-send-at-most-once.md).
+- **Scheduled only by the user in the UI.** The new method `Service.SendLater` goes into the `uiOnly` set of `rpcbind`, and only the Phygital Mail UI itself (`RoleUI`) can call it:
+  - Plugins and the Assistant cannot send at all ([0003](0003-no-extension-can-send.md)), and they have no scheduling tool or permission.
+  - `phygital-mail mcp` can only request a send through `RequestMCPSend`, bound by the "Send through MCP" setting ([0023](0023-mcp-send-setting.md)). The allowlist of the `mcp` role is unchanged, so it cannot schedule and cannot get around this setting.
+  - The `full` role stands for the user's own programs. They can call `Send` at a time they choose, and they do not need Phygital Mail to keep a state for them that sends out later. It is not opened to `full`, so a stolen `full` token cannot leave behind a mail that goes out days later and that the user cannot see at the time.
+- **The audit says it was scheduled.** `SendLater` writes one audit row in the same transaction that writes the item: tool `SendLater`, target the draft, `reason` is `scheduled for <UTC time>`. The source comes from the call context (`ui` for the UI). A call with no source inside the process is also recorded as `ui`, because only the UI can reach it. A call stopped by a check and not queued leaves no row.
 
 ## Considered Options
 
-- **新开一个「排定」表或放进 `ops`**：要么再写一套发送、重试和恢复，要么让发送绕过发件箱的状态机，都会在至多一次上留下第二条路。发件箱已经有「最早发送时间」，只差一个标记。
-- **到点时再运行 `message.beforeSend`**：插件可能在这期间变化，到点检查更新鲜；但警告没有人回答，只能像规则那样把警告当失败，用户回来看到的是一封没发出的邮件；阻止的结果也一样。排定时检查、让用户当场处理，更符合「发送永远由用户决定」。
-- **开放给 `full`**：和 `Send` 对称，但多出一种由程序留下、以后无人值守外发的状态，按 [0003](0003-no-extension-can-send.md) 要和外发一样确认；目前没有程序需要它，以后有需要再单独决定，并照 AGENTS.md 加审计断言。
-- **在服务器上排定**（SMTP 的 `FUTURERELEASE` 扩展，RFC 4865，JMAP 提交可以带同样的参数；Gmail 网页版的定时发送）：Phygital Mail 关着也能按时发，但支持的服务商很少，取消和修改要另走一套协议，发出的时机也不再由发件箱掌握；以后可以作为某些账户的增强。
+- **A new "schedule" table, or put it in `ops`**: either we write another set of send, retry and recovery logic, or sending bypasses the state machine of the outbox. Both leave a second path around at-most-once. The outbox already has an "earliest send time", and only a marker is missing.
+- **Run `message.beforeSend` at the scheduled time**: plugins may change in between, so a check at that time is fresher. But no one answers the warning, so it could only be treated as a failure like rules do, and the user comes back to a mail that was not sent. A block gives the same result. Checking at scheduling time and letting the user handle it on the spot fits "sending is always decided by the user" better.
+- **Open it to `full`**: symmetric with `Send`, but it adds a state left by a program that sends out unattended later. Under [0003](0003-no-extension-can-send.md) that needs confirmation like outbound mail does. No program needs it now. If one does later, decide it separately and add the audit assertion per AGENTS.md.
+- **Schedule on the server** (the SMTP `FUTURERELEASE` extension, RFC 4865, and JMAP submission can carry the same parameter; scheduled send in the Gmail web app): the mail goes out on time even when Phygital Mail is closed. But few providers support it, cancel and edit need a different protocol, and the send time is no longer held by the outbox. It can be added later as an enhancement for some accounts.
 
 ## Consequences
 
-- `outbox` 新增 `send_at`；`OutboxItem.SendAt` 为零表示普通发送。主窗口把「排队且 `SendAt` 非零」的条目列在「定时邮件」而不是发件箱里，也不给它们弹「撤销」提示。
-- 撰写窗口的 `ComposePage.Send` 多一个 `at` 参数（unix 毫秒，0 表示现在）。阅读区操作行上的「稍后发送…」不在这次范围内（#671）。
-- 定时邮件在发出前占着它的草稿：草稿列表里看不到它，要改先在「定时邮件」里点「修改」。
+- `outbox` gets a new `send_at`. `OutboxItem.SendAt` zero means a normal send. The main window lists items that are "queued with non-zero `SendAt`" in "Scheduled" and not in the outbox, and it does not show them an "Undo" prompt.
+- `ComposePage.Send` in the compose window gets an `at` parameter (unix milliseconds, 0 means now). The "Send later..." action in the reader action row is out of scope here (#671).
+- Scheduled mail holds its draft until it goes out: the draft list does not show it, and to change it the user first clicks "Edit" in "Scheduled".

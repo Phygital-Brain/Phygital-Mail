@@ -400,7 +400,7 @@ func accountProvider(a *App, acc core.Account) auth.Provider {
 	return otherProvider
 }
 
-// secretName is what the account's password is called: 授权码, 密码…
+// secretName is what the account's password is called: Authorization code, Password…
 func secretName(pr auth.Provider) string {
 	if s := tr("onboarding.login." + loginOf(pr)); s != "" && loginOf(pr) != "oauth" {
 		return s
@@ -891,7 +891,7 @@ func cmpTr(key, fallback string) string {
 // default), 2000 per folder, 3 months and all.
 var syncRanges = []core.SyncRange{{Limit: 500}, {Limit: 2000}, {Months: 3}, {}}
 
-// rangeLabel names r as settings lists it (2000 without （推荐）).
+// rangeLabel names r as settings lists it (2000 without (Recommended)).
 func rangeLabel(r core.SyncRange) string {
 	switch {
 	case r.Limit == 2000:
@@ -919,7 +919,7 @@ func rangeOptions(cur ...core.SyncRange) []kit.Option[core.SyncRange] {
 
 func (p *settingsPage) syncState(acc core.Account) string {
 	a := p.a
-	if a.syncBusy(acc.ID) { // why 立即同步 is disabled, whatever failed before
+	if a.syncBusy(acc.ID) { // why Sync now is disabled, whatever failed before
 		return i18n.T("shell.sync.syncing")
 	}
 	if acc.Status != "ok" {
@@ -1334,7 +1334,7 @@ func (p *settingsPage) serversForm(c *ui.Context) {
 	row(i18n.T("onboarding.username"), func() { kit.Input(c, &sf.username, kit.InputOpts{}).Grow(1).Label(i18n.T("onboarding.username")) })
 }
 
-// mailbox is an account's 邮箱行为 as read: its folders (roles resolved),
+// mailbox is an account's Mailbox behaviour as read: its folders (roles resolved),
 // and the selects' values, which follow them unless a write is in flight.
 type mailbox struct {
 	folders []core.Folder
@@ -1383,7 +1383,7 @@ func (p *settingsPage) readMailbox(id int64) {
 	})
 }
 
-// writeMailbox runs a 邮箱行为 change, then reads the section again; a
+// writeMailbox runs a Mailbox behaviour change, then reads the section again; a
 // failure shows as a toast and the selects return to what core has.
 func (p *settingsPage) writeMailbox(id int64, b *mailbox, fn func(ctx context.Context) error) {
 	a := p.a
@@ -1396,9 +1396,9 @@ func (p *settingsPage) writeMailbox(id int64, b *mailbox, fn func(ctx context.Co
 }
 
 // roleOptions are the role's choices as the design lists them: the folder
-// holding it first (or 不使用 when none does), then the other folders but
+// holding it first (or Don't use when none does), then the other folders but
 // INBOX and those holding another role, which core refuses (a folder holds
-// one role); archive also offers 不使用 once it has a folder.
+// one role); archive also offers Don't use once it has a folder.
 func roleOptions(b *mailbox, i int) []kit.Option[int64] {
 	cur, role := b.roles[i], mailboxRoles[i]
 	none := kit.Option[int64]{Value: 0, Label: i18n.T("settings.account.mailbox.none")}
@@ -1430,7 +1430,7 @@ func purgeOptions() []kit.Option[int] {
 	return opts
 }
 
-// mailboxSection is 邮箱行为: a select per role, and the junk and trash purges
+// mailboxSection is Mailbox behaviour: a select per role, and the junk and trash purges
 // under their roles.
 func (p *settingsPage) mailboxSection(c *ui.Context, id int64) {
 	b := p.boxes[id]

@@ -55,39 +55,39 @@ func (h *harness) firstRun() *onboarding {
 func (h *harness) manualServers() {
 	h.t.Helper()
 	ih, ip, sh, sp, user, _ := h.env.StartServers(h.t)
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 		h.tt.Advance(2 * theme.MotionBase) // the sheet is centred: it settles as the form opens
 	}
-	h.fill("IMAP 服务器", ih)
-	h.fill("IMAP 端口", strconv.Itoa(ip))
-	h.fill("SMTP 服务器", sh)
-	h.fill("SMTP 端口", strconv.Itoa(sp))
-	h.fill("用户名", user)
+	h.fill("IMAP server", ih)
+	h.fill("IMAP port", strconv.Itoa(ip))
+	h.fill("SMTP server", sh)
+	h.fill("SMTP port", strconv.Itoa(sp))
+	h.fill("Username", user)
 }
 
 func TestOnboardingPasswordFlow(t *testing.T) {
 	plaintext(t)
 	h := newHarness(t)
 	h.firstRun()
-	h.see("先把邮箱接进来")
+	h.see("Bring your mail in")
 	h.see(i18n.T("onboarding.promise.keychain"))
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "new@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "new@example.com")
 	h.manualServers()
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("连接成功")
-	h.see("new@example.com · 4 个文件夹") // INBOX, Sent, Trash, Archive
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Connected")
+	h.see("new@example.com · 4 folders") // INBOX, Sent, Trash, Archive
 	o := h.app.pages[PageOnboarding].(*onboarding)
 	if !o.report.OK() {
 		t.Fatalf("report %+v", o.report)
 	}
-	if text, detail, _ := o.checkRow(o.report.Steps[1]); text != "IMAP 登录成功" || detail != "4 个文件夹" {
+	if text, detail, _ := o.checkRow(o.report.Steps[1]); text != "Signed in to IMAP" || detail != "4 folders" {
 		t.Fatalf("imap row %q, %q", text, detail)
 	}
-	h.fill("发件人名称", "New Person")
-	h.click("开始使用")
+	h.fill("Sender name", "New Person")
+	h.click("Get started")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail })
 	if h.app.route.View.Unified != "inbox" {
 		t.Fatalf("route %+v", h.app.route)
@@ -107,21 +107,21 @@ func TestOnboardingPasswordFlow(t *testing.T) {
 func TestOnboardingProxyFailures(t *testing.T) {
 	o := &onboarding{}
 	for st, want := range map[core.CheckStep]string{
-		{Name: "imap", Kind: "proxy_unreachable"}: "IMAP 连接失败：连不上代理服务器",
-		{Name: "imap", Kind: "proxy_refused"}:     "IMAP 连接失败：代理拒绝了连接",
-		{Name: "smtp", Kind: "proxy_auth"}:        "SMTP 连接失败：代理认证失败",
-		{Name: "imap", Kind: "proxy_refused", Detail: "dial imap.example:993: proxy refused the tunnel: 403 Forbidden"}: "IMAP 连接失败：代理拒绝了连接：403",
+		{Name: "imap", Kind: "proxy_unreachable"}: "IMAP connection failed: can't reach the proxy",
+		{Name: "imap", Kind: "proxy_refused"}:     "IMAP connection failed: the proxy refused the connection",
+		{Name: "smtp", Kind: "proxy_auth"}:        "SMTP connection failed: proxy authentication failed",
+		{Name: "imap", Kind: "proxy_refused", Detail: "dial imap.example:993: proxy refused the tunnel: 403 Forbidden"}: "IMAP connection failed: the proxy refused the connection: 403",
 	} {
 		text, next, status := o.checkRow(st)
-		if text != want || next != "检查代理设置" || status != 2 {
+		if text != want || next != "Check the proxy settings" || status != 2 {
 			t.Errorf("%s: %q, %q, %d", st.Kind, text, next, status)
 		}
 	}
 	// the sync status says the same of a failing sync
 	for kind, want := range map[string]string{
-		"proxy_unreachable": "连不上代理服务器，同步 imap.example 需要它",
-		"proxy_refused":     "代理拒绝了到 imap.example 的连接",
-		"proxy_auth":        "代理认证失败，无法连接 imap.example",
+		"proxy_unreachable": "Cannot reach the proxy needed to sync imap.example",
+		"proxy_refused":     "The proxy refused the connection to imap.example",
+		"proxy_auth":        "Proxy authentication failed; cannot connect to imap.example",
 	} {
 		if got := failCause(kind, "imap.example"); got != want {
 			t.Errorf("failCause(%s) = %q", kind, got)
@@ -164,7 +164,7 @@ func TestOnboardingProviderEmailPreserved(t *testing.T) {
 		t.Run(email, func(t *testing.T) {
 			h := newHarness(t)
 			o := h.firstRun()
-			h.fill("邮箱地址", email)
+			h.fill("Email address", email)
 			if !validEmail(email) {
 				h.tt.Key(0, ui.KeyEscape)
 				h.tt.Frame()
@@ -181,7 +181,7 @@ func TestOnboardingSwitchUneditedProviderEmail(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
 	h.click("Gmail")
-	h.click("← 换一个邮箱")
+	h.click("← Use another address")
 	h.click("iCloud")
 	h.typeText("alice")
 	if o.email != "alice@icloud.com" {
@@ -194,7 +194,7 @@ func TestOnboardingEmailAutocomplete(t *testing.T) {
 		t.Run(strconv.FormatBool(keyboard), func(t *testing.T) {
 			h := newHarness(t)
 			o := h.firstRun()
-			h.fill("邮箱地址", "alice@g")
+			h.fill("Email address", "alice@g")
 			h.see("alice@gmail.com")
 			if h.tt.HasText("alice@qq.com") {
 				t.Fatal("suggested a domain that does not match")
@@ -211,8 +211,8 @@ func TestOnboardingEmailAutocomplete(t *testing.T) {
 				t.Fatalf("completion: email %q, step %v", o.email, o.step)
 			}
 			h.advance(debounce)
-			h.see("识别为 Gmail")
-			h.click("继续")
+			h.see("Recognized: Gmail")
+			h.click("Continue")
 			if o.prov.ID != "gmail" || o.step != stepPassword || o.askEmail {
 				t.Fatalf("continue: provider %q, step %v, askEmail %v", o.prov.ID, o.step, o.askEmail)
 			}
@@ -237,12 +237,12 @@ func TestOnboardingSecretWhitespace(t *testing.T) {
 			if o.input().Password != pasted {
 				t.Fatal("password changed without confirmation")
 			}
-			h.see("检测到空格、换行或零宽字符，可能是复制时带入的。是否清除？")
-			h.click("清除空白字符")
+			h.see("Spaces, line breaks or zero-width characters detected. They may have been copied with the password. Remove them?")
+			h.click("Remove whitespace")
 			if o.input().Password != "abcd-efghijklmnop" {
 				t.Fatalf("password after cleanup %q", o.input().Password)
 			}
-			if h.tt.HasText("检测到空格、换行或零宽字符") {
+			if h.tt.HasText("Spaces, line breaks or zero-width characters detected") {
 				t.Fatal("cleanup hint stayed after cleanup")
 			}
 		})
@@ -261,13 +261,13 @@ func TestSecretZeroWidthCharacters(t *testing.T) {
 			if secret != pasted {
 				t.Fatal("password changed without confirmation")
 			}
-			if err := tt.Click("清除空白字符"); err != nil {
+			if err := tt.Click("Remove whitespace"); err != nil {
 				t.Fatal(err)
 			}
 			if secret != "abc\u200c\u200d-def" {
 				t.Fatalf("password after cleanup %q", secret)
 			}
-			if tt.HasText("清除空白字符") {
+			if tt.HasText("Remove whitespace") {
 				t.Fatal("cleanup hint stayed for meaningful joiners")
 			}
 		})
@@ -277,22 +277,22 @@ func TestSecretZeroWidthCharacters(t *testing.T) {
 func TestOnboardingPasswordVisibility(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("其他邮箱")
-	h.fill("密码", "typed-secret")
-	h.click("显示密码")
-	h.see("隐藏密码")
+	h.click("Other Mail")
+	h.fill("Password", "typed-secret")
+	h.click("Show password")
+	h.see("Hide password")
 	if o.secret != "typed-secret" {
 		t.Fatal("showing the password changed its value")
 	}
-	h.click("隐藏密码")
-	h.see("显示密码")
+	h.click("Hide password")
+	h.see("Show password")
 	if o.secret != "typed-secret" {
 		t.Fatal("hiding the password changed its value")
 	}
-	h.click("显示密码")
+	h.click("Show password")
 	o.goTo(stepPassword)
 	h.tt.Frame()
-	h.see("显示密码")
+	h.see("Show password")
 }
 
 func TestAccountInputOuterHeights(t *testing.T) {
@@ -311,7 +311,7 @@ func TestAccountInputOuterHeights(t *testing.T) {
 	}, 400, 200)
 	for _, toggle := range []bool{false, true} {
 		if toggle {
-			if err := tt.Click("显示密码"); err != nil {
+			if err := tt.Click("Show password"); err != nil {
 				t.Fatal(err)
 			}
 			tt.Frame()
@@ -329,24 +329,24 @@ func TestOnboardingCheckFailure(t *testing.T) {
 	plaintext(t)
 	h := newHarness(t)
 	o := h.firstRun()
-	h.fill("邮箱地址", "x@qq.com")
+	h.fill("Email address", "x@qq.com")
 	h.advance(debounce)
-	h.see("识别为 QQ 邮箱")
-	h.click("继续")
-	h.see("授权码")
+	h.see("Recognized: QQ Mail")
+	h.click("Continue")
+	h.see("Authorization code")
 	h.manualServers()
-	h.fill("授权码", "wrong")
-	h.click("连接")
-	h.see("连接失败")
-	h.see("IMAP 登录失败：授权码不正确")
-	h.see("检查是否复制完整，或者在 QQ 邮箱里重新生成一个")
-	h.see("等待上一步") // SMTP was skipped
-	h.click("重新输入授权码")
-	h.see("连接")
+	h.fill("Authorization code", "wrong")
+	h.click("Connect")
+	h.see("Couldn't connect")
+	h.see("IMAP sign-in failed: wrong Authorization code")
+	h.see("Check that you copied all of it, or create a new one in QQ Mail")
+	h.see("Waiting for the step above") // SMTP was skipped
+	h.click("Re-enter the Authorization code")
+	h.see("Connect")
 	if o.step != stepPassword || o.secret != "wrong" || o.username != "alice" || o.imapHost == "" {
 		t.Fatalf("step %d, secret %q, user %q, host %q", o.step, o.secret, o.username, o.imapHost)
 	}
-	if !h.tt.HasText("QQ 邮箱要用「授权码」登录，不是 QQ 密码") {
+	if !h.tt.HasText("QQ Mail signs in with an authorization code, not your QQ password") {
 		t.Fatalf("texts %q", h.tt.Texts())
 	}
 }
@@ -354,16 +354,16 @@ func TestOnboardingCheckFailure(t *testing.T) {
 func TestOnboardingDetect(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.fill("邮箱地址", "x@qq.com")
-	if h.tt.HasText("识别为") {
+	h.fill("Email address", "x@qq.com")
+	if h.tt.HasText("Recognized:") {
 		t.Fatal("detected before the debounce")
 	}
 	h.advance(debounce)
-	h.see("识别为 QQ 邮箱")
-	h.click("继续")
-	h.see("授权码")
-	h.see("在网页版 QQ 邮箱打开「设置 → 账号」")
-	h.click("打开 QQ 邮箱设置 ↗")
+	h.see("Recognized: QQ Mail")
+	h.click("Continue")
+	h.see("Authorization code")
+	h.see("In QQ Mail on the web, open Settings → Account")
+	h.click("Open QQ Mail settings ↗")
 	h.until("OpenURL", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://service.mail.qq.com/detail/0/75")
 	})
@@ -450,21 +450,21 @@ func TestOnboardingOAuth(t *testing.T) {
 	fo := &fakeOAuth{flows: map[string]chan flowResult{}}
 	h.app.oauth = fo
 	h.app.openAddAccount()
-	h.see("添加账户")
+	h.see("Add account")
 	h.click("Outlook / Hotmail")
-	h.see("已在浏览器中打开登录页")
+	h.see("The sign-in page is open in your browser")
 	h.until("OpenURL of the sign-in page", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=1")
 	})
 	// Leaving the step cancels its flow.
-	h.click("← 换一个邮箱")
+	h.click("← Use another address")
 	h.until("Cancel f1", func() bool { return slices.Equal(fo.Canceled(), []string{"f1"}) })
 
 	h.click("Outlook / Hotmail")
 	h.until("OpenURL of the second flow", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=2")
 	})
-	h.click("重新打开浏览器")
+	h.click("Open the browser again")
 	h.until("the sign-in page again", func() bool {
 		n := 0
 		for _, c := range h.plat.Calls() {
@@ -480,8 +480,8 @@ func TestOnboardingOAuth(t *testing.T) {
 	h.until("the check", func() bool { return o.step == stepChecking })
 	h.see("me@outlook.com")
 	// The fake flow left no grant in the Service, so the check fails at the settings step.
-	h.see("连接失败")
-	h.click("关闭")
+	h.see("Couldn't connect")
+	h.click("Close")
 	if h.app.addAccount != nil {
 		t.Fatal("sheet still open")
 	}
@@ -495,23 +495,23 @@ func TestOnboardingOwnOAuthClient(t *testing.T) {
 	h.app.oauth = fo
 	h.app.openAddAccount()
 	h.click("Gmail")
-	h.see("应用专用密码")
-	h.see("没开两步验证、加入了高级保护计划，或者管理员禁用了应用专用密码，就生成不了，改用浏览器登录。")
-	h.fill("邮箱地址", "me@gmail.com")
+	h.see("App password")
+	h.see("Without 2-Step Verification, in the Advanced Protection Program, or with app passwords blocked by an admin, you cannot create one: sign in with the browser instead.")
+	h.fill("Email address", "me@gmail.com")
 	o := h.app.addAccount
 	o.secret = "abcd" // the field shares its label with its tab
-	h.click("浏览器登录")
-	h.click("手动填写客户端 ID 和密钥")
-	h.fill("客户端 ID", " 123.apps.googleusercontent.com ")
+	h.click("Sign in with browser")
+	h.click("Enter the client ID and secret manually")
+	h.fill("Client ID", " 123.apps.googleusercontent.com ")
 	o.client.secret = "GOCSPX-s3cret" // below the sheet's fold
 	o.tab = 0                         // back to the app password and over again: each tab keeps what was typed in it
 	h.tt.Frame()
 	if o.secret != "abcd" {
 		t.Fatalf("app password %q after switching tabs", o.secret)
 	}
-	h.click("浏览器登录")
-	h.click("在浏览器中登录")
-	h.see("需要在浏览器里登录 Google 账户")
+	h.click("Sign in with browser")
+	h.click("Sign in in the browser")
+	h.see("Sign in to your Google account in the browser")
 	h.until("OpenURL of the sign-in page", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=1")
 	})
@@ -526,16 +526,16 @@ func TestOnboardingOwnOAuthClient(t *testing.T) {
 	if in := o.input(); in.OAuthFlowID != "f1" || in.Password != "" {
 		t.Fatalf("input %+v signs in with neither the flow nor only it", in)
 	}
-	h.see("连接失败") // the fake flow left no grant in the Service
-	h.click("重新登录")
+	h.see("Couldn't connect") // the fake flow left no grant in the Service
+	h.click("Sign in again")
 	h.until("the second flow, with the same client", func() bool {
 		fo.mu.Lock()
 		defer fo.mu.Unlock()
 		return len(fo.clients) == 2 && fo.clients[1] == fo.clients[0]
 	})
-	h.click("← 换一个邮箱")
+	h.click("← Use another address")
 	h.click("Gmail")
-	h.see("应用专用密码")
+	h.see("App password")
 	if o.tab != 0 {
 		t.Fatal("a fresh pick starts on the browser sign-in, not the app password")
 	}
@@ -560,9 +560,9 @@ func TestOnboardingClientFile(t *testing.T) {
 
 	h.app.openAddAccount()
 	h.click("Gmail")
-	h.fill("邮箱地址", "me@company.com")
-	h.click("浏览器登录")
-	drop := "把下载的 client_secret_….json 拖到这里"
+	h.fill("Email address", "me@company.com")
+	h.click("Sign in with browser")
+	drop := "Drop the downloaded client_secret_….json here"
 	h.see(drop)
 	dropOn := func(path string) {
 		h.t.Helper()
@@ -590,34 +590,34 @@ func TestOnboardingClientFile(t *testing.T) {
 	o := h.app.addAccount
 	o.client.id = "typed.apps.googleusercontent.com"
 	dropOn(web)
-	h.see("这是「Web 应用」客户端，要用「桌面应用」")
-	h.see("手动填写客户端 ID 和密钥") // what was typed stays in sight
-	h.click("换一个")
+	h.see("This is a Web application client; a Desktop app one is needed")
+	h.see("Enter the client ID and secret manually") // what was typed stays in sight
+	h.click("Change")
 	if o.client.id != "typed.apps.googleusercontent.com" {
 		t.Fatalf("client ID %q: a failed file dropped what was typed", o.client.id)
 	}
 	dropOn(other)
-	h.see("这不是 OAuth 客户端文件")
-	h.click("换一个")
+	h.see("This is not an OAuth client file")
+	h.click("Change")
 
 	h.plat.mu.Lock()
 	h.plat.files = []string{desktop}
 	h.plat.mu.Unlock()
-	h.click("选择文件…")
-	h.see("已导入")
-	h.click("← 换一个邮箱")
-	h.click("QQ 邮箱")
-	h.click("← 换一个邮箱")
+	h.click("Choose file…")
+	h.see("Imported")
+	h.click("← Use another address")
+	h.click("QQ Mail")
+	h.click("← Use another address")
 	h.click("Gmail")
-	h.click("浏览器登录")
+	h.click("Sign in with browser")
 	h.see(drop) // another provider in between drops the import
-	h.click("选择文件…")
-	h.see("已导入")
-	h.click("换一个")
+	h.click("Choose file…")
+	h.see("Imported")
+	h.click("Change")
 	h.see(drop)
-	h.click("选择文件…")
+	h.click("Choose file…")
 	h.see("123-abc.apps.googleusercontent.com")
-	h.click("在浏览器中登录")
+	h.click("Sign in in the browser")
 	h.until("the sign-in, with the file's client", func() bool {
 		fo.mu.Lock()
 		defer fo.mu.Unlock()
@@ -637,15 +637,15 @@ func TestOnboardingPublicClient(t *testing.T) {
 	}
 	h.app.openAddAccount()
 	h.click("Gmail")
-	h.fill("邮箱地址", "me@gmail.com")
-	h.click("浏览器登录")
-	h.click("Thunderbird 的公开客户端")
-	h.see("使用前请知悉")
-	h.see("Phygital Mail 与 Mozilla 没有关联")
-	if h.tt.HasText("把下载的 client_secret_….json 拖到这里") {
+	h.fill("Email address", "me@gmail.com")
+	h.click("Sign in with browser")
+	h.click("Thunderbird's public client")
+	h.see("Before you use it")
+	h.see("Phygital Mail is not affiliated with Mozilla")
+	if h.tt.HasText("Drop the downloaded client_secret_….json here") {
 		t.Fatal("the own client's file row shows for Thunderbird's client")
 	}
-	h.click("在浏览器中登录")
+	h.click("Sign in in the browser")
 	h.until("the sign-in, with Thunderbird's client", func() bool {
 		fo.mu.Lock()
 		defer fo.mu.Unlock()
@@ -657,13 +657,13 @@ func TestAddAccountSheet(t *testing.T) {
 	plaintext(t)
 	h, _ := withAccount(t)
 	h.app.openAddAccount()
-	h.see("添加账户")
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "second@example.com")
+	h.see("Add account")
+	h.click("Other Mail")
+	h.fill("Email address", "second@example.com")
 	h.manualServers()
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("连接成功")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Connected")
 	o := h.app.addAccount
 	b := o.confetti
 	if b == nil {
@@ -678,8 +678,8 @@ func TestAddAccountSheet(t *testing.T) {
 	if o.confetti != nil {
 		t.Fatal("confetti still in the air after its life")
 	}
-	h.fill("发件人名称", "Second") // the pieces never covered the form
-	h.click("完成")
+	h.fill("Sender name", "Second") // the pieces never covered the form
+	h.click("Done")
 	h.until("the new account's settings", func() bool { return h.app.route.Page == PageSettings })
 	if h.app.addAccount != nil {
 		t.Fatal("sheet still open")
@@ -704,13 +704,13 @@ func TestAddAccountSheet(t *testing.T) {
 func (h *harness) toDone(email string) *onboarding {
 	h.t.Helper()
 	o := h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", email)
+	h.click("Other Mail")
+	h.fill("Email address", email)
 	h.manualServers()
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("连接成功")
-	h.fill("发件人名称", "Saved Name")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Connected")
+	h.fill("Sender name", "Saved Name")
 	return o
 }
 
@@ -724,9 +724,9 @@ func TestOnboardingSaveDisablesEdits(t *testing.T) {
 		<-release
 		return add(ctx, in)
 	}
-	h.click("开始使用")
+	h.click("Get started")
 	h.until("saving", func() bool { return o.adding })
-	h.click("发件人名称")
+	h.click("Sender name")
 	h.typeText("Changed")
 	if o.name != "Saved Name" {
 		t.Fatalf("name edited while saving: %q", o.name)
@@ -759,12 +759,12 @@ func TestOnboardingSyncRangeRetry(t *testing.T) {
 		}
 		return add(ctx, in)
 	}
-	h.click("开始使用")
-	h.see("出错了：boom")
+	h.click("Get started")
+	h.see("Something went wrong: boom")
 	if h.app.route.Page != PageOnboarding || o.step != stepDone {
 		t.Fatalf("finished after a failed add: route %+v, step %d", h.app.route, o.step)
 	}
-	h.click("重试")
+	h.click("Retry")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail })
 	accs, err := h.env.Svc.ListAccounts(context.Background())
 	if err != nil || len(accs) != 1 || accs[0].Sync != (core.SyncRange{Months: 3}) || adds != 2 {
@@ -775,19 +775,19 @@ func TestOnboardingSyncRangeRetry(t *testing.T) {
 func TestOnboardingSettingsErrors(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "new@example.com")
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("服务器设置有误：没有填写 IMAP 服务器")
-	h.see("在「手动设置服务器」里填写服务器地址")
-	h.click("手动设置服务器")
-	h.fill("IMAP 服务器", "127.0.0.1")
-	h.fill("SMTP 服务器", "127.0.0.1")
-	h.fill("IMAP 端口", "99999")
-	h.click("连接")
-	h.see("服务器设置有误：IMAP 端口「99999」无效")
-	h.see("端口是 1 到 65535 之间的数字，例如 993 或 465")
+	h.click("Other Mail")
+	h.fill("Email address", "new@example.com")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("The server settings are wrong: no IMAP server")
+	h.see("Enter the server address under Set up servers manually")
+	h.click("Set up servers manually")
+	h.fill("IMAP server", "127.0.0.1")
+	h.fill("SMTP server", "127.0.0.1")
+	h.fill("IMAP port", "99999")
+	h.click("Connect")
+	h.see("The server settings are wrong: IMAP port “99999” is not valid")
+	h.see("A port is a number from 1 to 65535, such as 993 or 465")
 	for _, s := range h.tt.Texts() {
 		if strings.Contains(s, "required") || strings.Contains(s, "range") {
 			t.Fatalf("raw core error shown: %q", s)
@@ -798,12 +798,12 @@ func TestOnboardingSettingsErrors(t *testing.T) {
 func TestOnboardingDetectedBadgeInInput(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.fill("邮箱地址", "x@qq.com")
+	h.fill("Email address", "x@qq.com")
 	h.advance(debounce)
-	h.see("识别为 QQ 邮箱")
+	h.see("Recognized: QQ Mail")
 	h.tt.Advance(2 * theme.MotionFast)
-	in, ok1 := h.tt.Find("邮箱地址")
-	badge, ok2 := h.tt.Find("识别为 QQ 邮箱")
+	in, ok1 := h.tt.Find("Email address")
+	badge, ok2 := h.tt.Find("Recognized: QQ Mail")
 	if !ok1 || !ok2 {
 		t.Fatalf("input %v, badge %v", ok1, ok2)
 	}
@@ -829,7 +829,7 @@ func TestOnboardingDoneBadgeUsesSuccessTokens(t *testing.T) {
 	plaintext(t)
 	h := newHarness(t)
 	h.toDone("done@example.com")
-	title, ok := h.tt.Find("连接成功")
+	title, ok := h.tt.Find("Connected")
 	if !ok {
 		t.Fatal("no done title")
 	}
@@ -849,22 +849,22 @@ func TestOnboardingDoneBadgeUsesSuccessTokens(t *testing.T) {
 func TestOnboardingManualLabels(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.click("其他邮箱")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	h.click("Other Mail")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.see("IMAP 服务器")
-	if _, ok := h.tt.Find("端口"); !ok {
-		t.Fatalf("no bare 端口 label: %q", h.tt.Texts())
+	h.see("IMAP server")
+	if _, ok := h.tt.Find("Port"); !ok {
+		t.Fatalf("no bare Port label: %q", h.tt.Texts())
 	}
 }
 
 func TestOnboardingEmailRowRingsOnFocus(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.click("邮箱地址")
+	h.click("Email address")
 	h.tt.Advance(2 * theme.MotionFast)
-	in, _ := h.tt.Find("邮箱地址")
+	in, _ := h.tt.Find("Email address")
 	img, want := h.tt.Image(), theme.Light().Ring.SRGB()
 	y, found := int(in.Y+in.H/2), false
 	for x := int(in.X) - 16; x < int(in.X) && !found; x++ { // the row's left border, left of its padding
@@ -879,12 +879,12 @@ func TestOnboardingEmailRowRingsOnFocus(t *testing.T) {
 func TestOnboardingFeishuLarkTile(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.see("飞书/Lark 邮箱")
+	h.see("Feishu/Lark Mail")
 	if lark, _ := auth.ByID("lark"); listed(lark) {
 		t.Fatal("Lark has a tile of its own")
 	}
-	h.click("飞书/Lark 邮箱")
-	h.see("飞书/Lark 邮箱")
+	h.click("Feishu/Lark Mail")
+	h.see("Feishu/Lark Mail")
 	if o.prov.ID != "feishu" || o.imapHost != "imap.feishu.cn" {
 		t.Fatalf("tile chose %s on %s", o.prov.ID, o.imapHost)
 	}
@@ -894,7 +894,7 @@ func TestOnboardingFeishuLarkTile(t *testing.T) {
 	if o.prov.ID != "lark" || o.imapHost != "imap.larksuite.com" || o.smtpHost != "smtp.larksuite.com" {
 		t.Fatalf("a Lark address left %s on %s/%s", o.prov.ID, o.imapHost, o.smtpHost)
 	}
-	h.see("Lark 邮箱")
+	h.see("Lark Mail")
 
 	feishu, _ := auth.ByID("feishu")
 	o.smtpHost = "smtp.custom.example"
@@ -910,7 +910,7 @@ func TestOnboardingFeishuLarkTileAfterDetection(t *testing.T) {
 	lark, _ := auth.ByID("lark")
 	o.email = "a@corp.example"
 	o.found(lark, o.email) // detected on the pick screen
-	h.click("飞书/Lark 邮箱")
+	h.click("Feishu/Lark Mail")
 	if o.prov.ID != "lark" || o.imapHost != "imap.larksuite.com" {
 		t.Fatalf("tile chose %s on %s for a Lark address", o.prov.ID, o.imapHost)
 	}
@@ -919,7 +919,7 @@ func TestOnboardingFeishuLarkTileAfterDetection(t *testing.T) {
 func TestOnboardingOtherTileFillsDetectedServers(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("其他邮箱")
+	h.click("Other Mail")
 	o.email = "a@corp.example"
 
 	// A blind guess leaves the manual fields empty.
@@ -950,7 +950,7 @@ func TestOnboardingOtherTileFillsDetectedServers(t *testing.T) {
 func TestOnboardingOtherTileClearsServersOfPreviousAddress(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("其他邮箱")
+	h.click("Other Mail")
 
 	o.email = "a@corp.example"
 	o.detectedSrc = auth.SourceMX
@@ -982,7 +982,7 @@ func TestOnboardingOtherTileClearsServersOfPreviousAddress(t *testing.T) {
 func TestOnboardingOtherTileConnectWaitsForDetection(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("其他邮箱")
+	h.click("Other Mail")
 
 	o.email, o.secret = "a@corp.example", "secret"
 	o.detectedSrc = auth.SourceMX
@@ -1004,7 +1004,7 @@ func TestOnboardingOtherTileConnectWaitsForDetection(t *testing.T) {
 func TestOnboardingOtherTileAppliesServersWithSameIMAPHost(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("其他邮箱")
+	h.click("Other Mail")
 
 	imap := auth.Server{Host: "mail.example", Port: 993, Security: core.SecurityTLS}
 	o.email = "a@one.example"
@@ -1067,25 +1067,25 @@ func TestOnboardingFastmailSignsInToIMAP(t *testing.T) {
 	o := h.firstRun()
 	o.email = "a@fastmail.com"
 	o.choose(fm)
-	if o.imapHost != "imap.fastmail.com" || o.smtpHost != "smtp.fastmail.com" || o.secretName() != "应用专用密码" {
+	if o.imapHost != "imap.fastmail.com" || o.smtpHost != "smtp.fastmail.com" || o.secretName() != "App password" {
 		t.Fatalf("servers %s / %s, secret %q", o.imapHost, o.smtpHost, o.secretName())
 	}
 }
 
 // A second account added from the sheet opens on its own settings page with
-// 设为默认发件账户 off and operable: the first account keeps the default until
+// Default sending account off and operable: the first account keeps the default until
 // the user turns it on.
 func TestAddAccountSheetNewAccountOffersDefaultSender(t *testing.T) {
 	plaintext(t)
 	h, first := withAccount(t)
 	h.app.openAddAccount()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "second@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "second@example.com")
 	h.manualServers()
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("连接成功")
-	h.click("完成")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Connected")
+	h.click("Done")
 	h.until("the new account's settings", func() bool { return h.app.route.Page == PageSettings })
 	var added core.Account
 	h.until("the new account listed", func() bool {
@@ -1096,15 +1096,15 @@ func TestAddAccountSheetNewAccountOffersDefaultSender(t *testing.T) {
 		}
 		return added.ID != 0
 	})
-	h.until("its settings page", func() bool { _, ok := h.tt.Access("设为默认发件账户"); return ok })
-	info, _ := h.tt.Access("设为默认发件账户")
+	h.until("its settings page", func() bool { _, ok := h.tt.Access("Default sending account"); return ok })
+	info, _ := h.tt.Access("Default sending account")
 	if info.Checked || info.Disabled || added.IsDefault || added.ReceiveOnly {
 		t.Fatalf("the default-sender switch: %+v, account %+v", info, added)
 	}
-	h.click("设为默认发件账户")
+	h.click("Default sending account")
 	h.until("the new account is the default", func() bool { return h.account(added.ID).IsDefault && !h.account(first.ID).IsDefault })
 	h.until("the switch on and spent", func() bool {
-		info, _ := h.tt.Access("设为默认发件账户")
+		info, _ := h.tt.Access("Default sending account")
 		return info.Checked && info.Disabled
 	})
 }
@@ -1114,14 +1114,14 @@ func TestAddAccountSheetNewAccountOffersDefaultSender(t *testing.T) {
 func TestOnboardingPickStepRows(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.see("先把邮箱接进来")
-	field, ok1 := h.tt.Find("邮箱地址")
-	next, ok2 := h.tt.Find("继续")
+	h.see("Bring your mail in")
+	field, ok1 := h.tt.Find("Email address")
+	next, ok2 := h.tt.Find("Continue")
 	if !ok1 || !ok2 || next.X < field.X+field.W || next.Y > field.Y+field.H || next.Y+next.H < field.Y {
 		t.Errorf("Continue %v (found %v) is not beside the address field %v (found %v)", next, ok2, field, ok1)
 	}
-	intro, ok1 := h.tt.Find("或选择服务商")
-	imp, ok2 := h.tt.Find("导入账户…")
+	intro, ok1 := h.tt.Find("or pick a provider")
+	imp, ok2 := h.tt.Find("Import accounts…")
 	if !ok1 || !ok2 || imp.X < intro.X+intro.W || imp.Y > intro.Y+intro.H || imp.Y+imp.H < intro.Y {
 		t.Errorf("the import button %v (found %v) is not on the line of %v (found %v)", imp, ok2, intro, ok1)
 	}
@@ -1133,18 +1133,18 @@ func TestOnboardingCheckFailureActionsFootTheCard(t *testing.T) {
 	plaintext(t)
 	h := newHarness(t)
 	h.firstRun()
-	h.fill("邮箱地址", "x@qq.com")
+	h.fill("Email address", "x@qq.com")
 	h.advance(debounce)
-	h.see("识别为 QQ 邮箱")
-	h.click("继续")
-	h.see("授权码")
+	h.see("Recognized: QQ Mail")
+	h.click("Continue")
+	h.see("Authorization code")
 	h.manualServers()
-	h.fill("授权码", "wrong")
-	h.click("连接")
-	h.see("连接失败")
-	last, ok1 := h.tt.Find("等待上一步")
-	manual, ok2 := h.tt.Find("手动设置服务器")
-	retype, ok3 := h.tt.Find("重新输入授权码")
+	h.fill("Authorization code", "wrong")
+	h.click("Connect")
+	h.see("Couldn't connect")
+	last, ok1 := h.tt.Find("Waiting for the step above")
+	manual, ok2 := h.tt.Find("Set up servers manually")
+	retype, ok3 := h.tt.Find("Re-enter the Authorization code")
 	if !ok1 || !ok2 || !ok3 {
 		t.Fatalf("last step %v, manual %v, retype %v in %q", ok1, ok2, ok3, h.tt.Texts())
 	}

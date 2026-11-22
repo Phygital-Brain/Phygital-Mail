@@ -831,7 +831,7 @@ func capCode(err error) (string, int) {
 }
 
 // reply is a one-off run's text (complete), and the tokens it took, failed
-// or not. A Raw run's text is as the model wrote it, placeholders (脱敏) and
+// or not. A Raw run's text is as the model wrote it, placeholders (masking) and
 // all: restore what is parsed out of it, never the text before (ADR 0025).
 type reply struct {
 	Text  string

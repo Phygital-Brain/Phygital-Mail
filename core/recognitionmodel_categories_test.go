@@ -15,12 +15,12 @@ const (
 	modelUser = "octocat42"
 )
 
-// addressesAndAccounts is a fake 识别模型 that finds modelAddr and modelUser.
+// addressesAndAccounts is a fake Recognition model that finds modelAddr and modelUser.
 func addressesAndAccounts() *fakeModel {
 	return newFakeModel(map[string]string{modelAddr: "private_address", modelUser: "account"})
 }
 
-// With 识别模型 on, Assistant sends the addresses and the user names it finds as
+// With Recognition model on, Assistant sends the addresses and the user names it finds as
 // placeholders of their own.
 func TestAssistantMasksTheAddressesAndAccountsTheModelFinds(t *testing.T) {
 	e := newApprovalEnv(t)
@@ -35,7 +35,7 @@ func TestAssistantMasksTheAddressesAndAccountsTheModelFinds(t *testing.T) {
 	assert.Regexp(t, `寄到\{\{ADDRESS_[a-z2-7]{12}\}\}，GitHub 上是 \{\{ACCOUNT_[a-z2-7]{12}\}\}`, body)
 }
 
-// 仅警告 sends an address as it is and counts it; off, an account goes
+// Warn only sends an address as it is and counts it; off, an account goes
 // as it is, uncounted.
 func TestAddressesWarnAndAccountsTurnOff(t *testing.T) {
 	e := newApprovalEnv(t)
@@ -64,7 +64,7 @@ func TestAddressesWarnAndAccountsTurnOff(t *testing.T) {
 	assert.Equal(t, []string{"ADDRESS", mask.Addresses, MaskWarn}, []string{log[0].Kind, log[0].Category, log[0].Action})
 }
 
-// 拦截 sends nothing: Assistant fails naming 账号, and a background judge, whose
+// Block sends nothing: Assistant fails naming Accounts, and a background judge, whose
 // mail the labeler then skips, is refused the same way.
 func TestABlockedAccountIsNotSent(t *testing.T) {
 	e := newApprovalEnv(t)

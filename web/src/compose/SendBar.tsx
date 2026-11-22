@@ -36,7 +36,7 @@ export function SendBar({
   sending: boolean;
   /** True while any operation runs: the buttons are inert. */
   frozen: boolean;
-  /** Plugins warned about this send: the button reads 仍然发送, and onSend goes ahead despite them. */
+  /** Plugins warned about this send: the button reads Send anyway, and onSend goes ahead despite them. */
   anyway?: boolean;
   onSend(): void;
   /** The menu's Send now: now, whatever onSend's warned send was for (onSend if absent). */

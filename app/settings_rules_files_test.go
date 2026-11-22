@@ -8,32 +8,32 @@ import (
 )
 
 // A file action writes to the folder picked, one subfolder per message by
-// default; the path preview follows the naming, and 自定义… opens the
+// default; the path preview follows the naming, and Custom… opens the
 // token field, whose naming every file action to that folder shares.
 func TestSettingsRulesFileActions(t *testing.T) {
 	h, _ := withAccount(t)
 	h.plat.dir = t.TempDir()
 	h.openSettings("rules")
-	h.click("新建规则")
-	h.click("值")
+	h.click("New rule")
+	h.click("Value")
 	h.typeText("billing@")
-	h.click("动作 1")
-	h.click("保存附件到")
-	h.click("选择文件夹…")
+	h.click("Action 1")
+	h.click("Save attachments to")
+	h.click("Choose folder…")
 	h.see(h.plat.dir)
 	h.see(filepath.Join(h.plat.dir, "2026-11-03 Invoice #1234 from Acme Inc", "invoice.pdf"))
-	h.click("日期 主题")
-	h.click("年 / 月 / 日期 主题")
+	h.click("Date Subject")
+	h.click("Year / Month / Date Subject")
 	h.see(filepath.Join(h.plat.dir, "2026", "11", "2026-11-03 Invoice #1234 from Acme Inc", "invoice.pdf"))
-	h.click("年 / 月 / 日期 主题")
-	h.click("自定义…")
-	h.click("发件人域名")
+	h.click("Year / Month / Date Subject")
+	h.click("Custom…")
+	h.click("Sender domain")
 	h.see(filepath.Join(h.plat.dir, "2026", "11", "2026-11-03 Invoice #1234 from Acme Incstripe.com", "invoice.pdf"))
-	h.click("添加动作")
-	h.click("导出原始邮件到")
-	h.click("保存")
-	h.click("保存并启用")
-	h.see("保存附件到「" + filepath.Base(h.plat.dir) + "」")
+	h.click("Add action")
+	h.click("Export original email to")
+	h.click("Save")
+	h.click("Save and Turn On")
+	h.see("Save attachments to “" + filepath.Base(h.plat.dir) + "”")
 
 	rs := h.rules()
 	want := core.RuleAction{Kind: core.ActionAttachments, Dir: h.plat.dir, Subfolder: true, Naming: "{year}/{month}/{date} {subject}{domain}"}

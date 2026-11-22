@@ -376,7 +376,7 @@ func gui(ctx context.Context, dataDir, open string) int {
 				SystemLanguage: lang, SetLanguage: setLanguage, Quit: mygo.App.Quit, ExternalAlways: !client.RPC().Hello().UIStarted,
 				Vibrancy: opts.Vibrancy != mygo.VibrancyNone, Dev: mygo.IsDev()})
 			var composeMu sync.Mutex
-			reportCompose := func() error { // the backend's 直接发送 leaves these drafts alone
+			reportCompose := func() error { // the backend's Send directly leaves these drafts alone
 				composeMu.Lock()
 				defer composeMu.Unlock()
 				rctx, cancel := context.WithTimeout(ctx, 2*time.Second)
@@ -599,7 +599,7 @@ func gui(ctx context.Context, dataDir, open string) int {
 			}()
 		}
 		if backendOnlyAtLogin(wasOpenedAtLogin(), st, err) {
-			// The backend stays under 一直继续 (StopUIBackend refuses), with its
+			// The backend stays under Always keep receiving (StopUIBackend refuses), with its
 			// tray; unless the user opened Phygital Mail while this one started. Their
 			// launch is queued on the main thread: decided behind it.
 			go mygo.RunOnMain(func() {
@@ -632,7 +632,7 @@ func gui(ctx context.Context, dataDir, open string) int {
 }
 
 // backendOnlyAtLogin reports whether an interface the system started at
-// login is there only for the backend (一直继续, not 开机时自动启动), or for
+// login is there only for the backend (Always keep receiving, not Open at login), or for
 // a login item nothing wants any more: it quits before its window opens.
 // Settings it could not read keep the window.
 func backendOnlyAtLogin(atLogin bool, st core.Settings, err error) bool {

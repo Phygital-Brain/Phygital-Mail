@@ -90,7 +90,7 @@ func maskReport(text string) string {
 	return hostRE.ReplaceAllString(emailRE.ReplaceAllString(text, "<email>"), "<host>")
 }
 
-// maskReportLog 只保留带来源标记的已脱敏 trace，避免改变其字节计数。
+// maskReportLog keeps only the masked trace lines that carry the source mark, so it does not change their byte count.
 func maskReportLog(text string) string {
 	var out strings.Builder
 	for line := range strings.Lines(text) {

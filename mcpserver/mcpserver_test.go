@@ -109,7 +109,7 @@ func TestMCPListTools(t *testing.T) {
 	assert.Contains(t, cs.InitializeResult().Instructions, "Send through MCP")
 }
 
-// send_draft follows 通过 MCP 发送: off fails, confirm waits for the user's
+// send_draft follows Send through MCP: off fails, confirm waits for the user's
 // Send in Phygital Mail, direct queues the draft; a wrong revision fails as
 // update_draft's does.
 func TestMCPSendDraft(t *testing.T) {

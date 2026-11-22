@@ -201,7 +201,7 @@ func (a *App) OpenSettings() { a.navigate(Route{Page: PageSettings}) }
 func (a *App) OpenModels() { a.navigate(Route{Page: PageSettings, Settings: "models"}) }
 
 // EditRule opens the rules editor on r, a rule Assistant proposed in conversation
-// conv as approval when the user asked ask (在编辑器里修改): nothing is
+// conv as approval when the user asked ask (Edit in the Editor): nothing is
 // saved until the user saves it there, which ends the proposal as saved.
 func (a *App) EditRule(r core.Rule, conv, approval int64, ask string) {
 	p, ok := a.pages[PageSettings].(*settingsPage)
@@ -212,7 +212,7 @@ func (a *App) EditRule(r core.Rule, conv, approval int64, ask string) {
 	a.navigate(Route{Page: PageSettings, Settings: "rules"})
 }
 
-// NewConversation shows a new conversation, as the sidebar's 新对话 does.
+// NewConversation shows a new conversation, as the sidebar's New conversation does.
 func (a *App) NewConversation() { a.navigate(Route{Page: PageAssistant}) }
 
 // Search puts the cursor in the mail page's search field, as ⌘K and ⌘F do: the

@@ -27,33 +27,33 @@ func experimentalJMAP(e *coretest.Env) {
 func TestOnboardingJMAP(t *testing.T) {
 	h := newHarness(t, experimentalJMAP)
 	o := h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "new@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "new@example.com")
 	in := h.env.StartJMAPServers(h.t, "new@example.com")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.click("JMAP（实验性）")
-	h.see("会话 URL")
-	if h.tt.HasText("SMTP 服务器") {
+	h.click("JMAP (experimental)")
+	h.see("Session URL")
+	if h.tt.HasText("SMTP server") {
 		t.Fatal("SMTP server fields shown for JMAP")
 	}
 	jmapHost := net.JoinHostPort(in.Receiving.Host, strconv.Itoa(in.Receiving.Port))
-	h.fill("会话 URL", "http://"+jmapHost+"/.well-known/jmap")
-	h.fill("用户名", "alice")
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("连接成功")
+	h.fill("Session URL", "http://"+jmapHost+"/.well-known/jmap")
+	h.fill("Username", "alice")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Connected")
 	if len(o.report.Steps) != 3 {
 		t.Fatalf("steps %+v", o.report.Steps)
 	}
-	if text, _, _ := o.checkRow(o.report.Steps[2]); text != "可以通过 JMAP 发信" {
+	if text, _, _ := o.checkRow(o.report.Steps[2]); text != "Allowed to send over JMAP" {
 		t.Fatalf("jmap_send row %q", text)
 	}
-	if text, detail, _ := o.checkRow(o.report.Steps[1]); text != "JMAP 登录成功" || detail != "会话主机："+jmapHost+" · 1 个文件夹" {
+	if text, detail, _ := o.checkRow(o.report.Steps[1]); text != "Signed in to JMAP" || detail != "Session host: "+jmapHost+" · 1 folders" {
 		t.Fatalf("jmap row %q, %q", text, detail)
 	}
-	h.click("开始使用")
+	h.click("Get started")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail })
 	accs, err := h.env.Svc.ListAccounts(context.Background())
 	if err != nil || len(accs) != 1 || accs[0].Receiving.Protocol != "jmap" || accs[0].Sending.Protocol != "jmap" || accs[0].Receiving.Path != "" {
@@ -67,24 +67,24 @@ func TestOnboardingJMAPAPIToken(t *testing.T) {
 	h := newHarness(t, experimentalJMAP)
 	h.firstRun()
 	h.see("Fastmail") // listed, with its JMAP entry's API token preset
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "new@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "new@example.com")
 	in := h.env.StartJMAPServers(h.t, "new@example.com")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.click("JMAP（实验性）")
+	h.click("JMAP (experimental)")
 	jmapHost := net.JoinHostPort(in.Receiving.Host, strconv.Itoa(in.Receiving.Port))
-	h.fill("会话 URL", "http://"+jmapHost+"/.well-known/jmap")
-	h.click("API 令牌")
-	if h.tt.HasText("SMTP 密码") || h.tt.HasText("SMTP 服务器") {
+	h.fill("Session URL", "http://"+jmapHost+"/.well-known/jmap")
+	h.click("API token")
+	if h.tt.HasText("SMTP password") || h.tt.HasText("SMTP server") {
 		t.Fatal("SMTP fields shown for JMAP API token")
 	}
-	h.fill("用户名", "alice")
-	h.fill("API 令牌", "secret")
-	h.click("连接")
-	h.see("连接成功")
-	h.click("开始使用")
+	h.fill("Username", "alice")
+	h.fill("API token", "secret")
+	h.click("Connect")
+	h.see("Connected")
+	h.click("Get started")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail })
 	accs, err := h.env.Svc.ListAccounts(context.Background())
 	if err != nil || len(accs) != 1 || accs[0].Receiving.Auth != core.AuthAPIToken || accs[0].Sending.Protocol != "jmap" || accs[0].Sending.Auth != core.AuthAPIToken {
@@ -106,21 +106,21 @@ func TestOnboardingJMAPNoSubmission(t *testing.T) {
 	}
 	h.env.JMAP(seed.ID).DisableSubmission()
 
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "nosend@example.com")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	h.click("Other Mail")
+	h.fill("Email address", "nosend@example.com")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.click("JMAP（实验性）")
+	h.click("JMAP (experimental)")
 	jmapHost := net.JoinHostPort(in.Receiving.Host, strconv.Itoa(in.Receiving.Port))
-	h.fill("会话 URL", "http://"+jmapHost+"/.well-known/jmap")
-	h.fill("用户名", "alice")
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("不能通过 JMAP 发信：服务器（或此 API 令牌）未开启 JMAP 发信权限。")
-	h.see("JMAP 登录成功")
-	h.click("仍然添加（只收信）") // receiving works: the account may still be added
-	h.click("开始使用")
+	h.fill("Session URL", "http://"+jmapHost+"/.well-known/jmap")
+	h.fill("Username", "alice")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Sending over JMAP isn’t allowed: The server (or this API token) doesn't allow sending mail over JMAP.")
+	h.see("Signed in to JMAP")
+	h.click("Add anyway (receive only)") // receiving works: the account may still be added
+	h.click("Get started")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail })
 	accs, err := h.env.Svc.ListAccounts(context.Background())
 	if err != nil {
@@ -150,22 +150,22 @@ func TestSettingsJMAPAPITokenAccount(t *testing.T) {
 	})
 	h.until("initial load", func() bool { return h.app.loaded })
 	p := h.openSettings(accountRoute(acc.ID))
-	h.see("更新API 令牌")
+	h.see("Update API token")
 	if h.tt.HasText("SMTP") {
 		t.Fatal("SMTP shown for JMAP account in settings")
 	}
 	h.env.JMAP(acc.ID).SetPassword("token-new")
-	h.click("更新API 令牌")
-	h.fill("API 令牌", "token-new")
-	h.click("保存")
-	h.see("已更新API 令牌")
+	h.click("Update API token")
+	h.fill("API token", "token-new")
+	h.click("Save")
+	h.see("API token updated")
 
-	h.click("编辑")
-	h.see("会话 URL")
-	if h.tt.HasText("IMAP 服务器") || h.tt.HasText("SMTP 服务器") {
+	h.click("Edit")
+	h.see("Session URL")
+	if h.tt.HasText("IMAP server") || h.tt.HasText("SMTP server") {
 		t.Fatal("IMAP or SMTP server fields shown in JMAP edit-servers dialog")
 	}
-	h.click("保存")
+	h.click("Save")
 	h.until("the dialog closes", func() bool { return p.dialog == "" })
 }
 
@@ -173,12 +173,12 @@ func TestSettingsJMAPAPITokenAccount(t *testing.T) {
 func TestOnboardingNoJMAPByDefault(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.click("其他邮箱")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	h.click("Other Mail")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.see("IMAP 服务器")
-	if h.tt.HasText("JMAP（实验性）") {
+	h.see("IMAP server")
+	if h.tt.HasText("JMAP (experimental)") {
 		t.Fatal("JMAP offered with the experiment off")
 	}
 }

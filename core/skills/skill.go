@@ -52,7 +52,7 @@ var (
 // letters, digits and single hyphens between them.
 func ValidName(name string) bool { return nameRE.MatchString(name) }
 
-// Label 优先保留显式显示名称，否则把稳定标识转为首字母大写的词组。
+// Label keeps an explicit display name first, else turns the stable ID into a capitalized phrase.
 func Label(name, displayName string) string {
 	displayName = NormalizeDisplayName(displayName)
 	if displayName != "" {
@@ -67,10 +67,10 @@ func Label(name, displayName string) string {
 	return strings.Join(words, " ")
 }
 
-// NormalizeDisplayName 让手写文件、创建审批和各界面使用同一个单行展示值。
+// NormalizeDisplayName gives manual writes, create approvals and all interfaces the same single-line display value.
 func NormalizeDisplayName(name string) string { return strings.Join(strings.Fields(name), " ") }
 
-// IconNames 返回 Skill 可选择的内置图标。
+// IconNames returns the built-in icons a Skill can choose.
 func IconNames() []string { return slices.Clone(iconSet) }
 
 func ValidIcon(icon string) bool { return slices.Contains(iconSet, icon) }
@@ -105,7 +105,7 @@ func Parse(name string, fsys fs.FS) (Skill, []string, error) {
 	return s, warns, nil
 }
 
-// ParseContent 在保存前按加载时的同一规则校验 SKILL.md。
+// ParseContent validates SKILL.md before saving, by the same rules used when loading.
 func ParseContent(name string, raw []byte) (Skill, error) {
 	if !ValidName(name) {
 		return Skill{}, fmt.Errorf("skill name %q: lowercase letters, digits and hyphens only", name)
@@ -302,7 +302,7 @@ func loadDir(dir string, links bool) (ok []Skill, failed map[string]error, err e
 			st, err := os.Stat(sd)
 			isDir = err == nil && st.IsDir()
 		}
-		if !isDir || strings.HasPrefix(e.Name(), ".") { // 不加载符号链接及未发布的暂存目录。
+		if !isDir || strings.HasPrefix(e.Name(), ".") { // Do not load symlinks or unpublished staging directories.
 			continue
 		}
 		root, err := os.OpenRoot(sd)

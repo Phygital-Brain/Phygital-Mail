@@ -53,7 +53,7 @@ func hasQuery(keys []string, q string) bool {
 }
 
 // accountOptions are the labels of the account page's selects, formatted
-// (最近 3 个月), which the index's keys cannot match.
+// (Last 3 months), which the index's keys cannot match.
 func accountOptions() []string {
 	var out []string
 	for _, o := range rangeOptions() {
@@ -98,7 +98,7 @@ func accountMatches(acc core.Account, q string) bool {
 	return strings.Contains(strings.ToLower(acc.Email), q) || strings.Contains(strings.ToLower(acc.Alias), q)
 }
 
-// searchField is the sidebar's 搜索设置 field; Enter opens the first match.
+// searchField is the sidebar's Search settings field; Enter opens the first match.
 func (p *settingsPage) searchField(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	var box ui.Element

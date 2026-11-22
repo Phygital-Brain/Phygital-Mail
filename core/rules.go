@@ -53,7 +53,7 @@ const (
 	FieldLabel       = "label"       // is or not_contains a label's slug
 	FieldFolder      = "folder"      // is or not_contains a folder role or a folder's id
 	FieldAge         = "age"         // older_than a number of whole days, by the message's date
-	FieldAny         = "any"         // contains or not_contains what a search's text matches; 视图 only
+	FieldAny         = "any"         // contains or not_contains what a search's text matches; view only
 
 	OpContains    = "contains"
 	OpNotContains = "not_contains"
@@ -215,7 +215,7 @@ func validGroups(d RuleDoc) error {
 
 // RuleAction is one step; Label is a label's slug (ActionLabel), To an
 // address (ActionForward). A file action writes to Dir, an absolute path,
-// into a subfolder per message when Subfolder is set; Naming, a 命名模板,
+// into a subfolder per message when Subfolder is set; Naming, a naming template,
 // names that subfolder and the PDF or EML. File actions with one Dir share
 // Subfolder and Naming.
 type RuleAction struct {
@@ -228,7 +228,7 @@ type RuleAction struct {
 }
 
 // Rule is a stored rule, in the order rules run. Background keeps Phygital Mail
-// running after the window closes (运行方式 后台运行). Confirmed are the
+// running after the window closes (run mode: Run in background). Confirmed are the
 // forward recipients the user confirmed in Phygital Mail, lower-cased bare
 // addresses, kept apart from Doc: a forward to any other does not send.
 type Rule struct {
@@ -1332,7 +1332,7 @@ func (s *Service) RuleHits(ctx context.Context, ruleID int64) ([]RuleHit, error)
 var ruleUndoable = []string{ActionLabel, ActionUnlabel, ActionRead, ActionStar, ActionArchive, ActionJunk, ActionTrash, ActionBlock}
 
 // RuleUndoable reports whether UndoRuleRun puts back an action of kind, for
-// the hit history's 撤销, which shows only for a run with one done.
+// the hit history's Undo, which shows only for a run with one done.
 func RuleUndoable(kind string) bool { return slices.Contains(ruleUndoable, kind) }
 
 // RetryRuleRun runs a failed run again from the action that failed, in the

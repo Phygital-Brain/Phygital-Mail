@@ -200,7 +200,7 @@ func (a *App) refresh(dirty []events.Event) {
 		if a.route.Page == PageSettings && a.pages[PageSettings].(*settingsPage).showsSkills() {
 			a.page().refresh(dirty)
 		}
-		return // onEvent 已刷新阅读器的 Skill，隐藏状态也包含在内。
+		return // onEvent already refreshed the reader's Skill, hidden state included.
 	}
 	a.load()
 	a.page().refresh(dirty)
@@ -633,7 +633,7 @@ func winCaption(c *ui.Context) {
 
 func (a *App) syncedAgo() string { return i18n.Tf("shell.sync.synced", a.ago(a.syncedAt)) }
 
-// ago is how long before now t was: 刚刚, 5 分钟前, 3 小时前.
+// ago is how long before now t was: just now, 5 minutes ago, 3 hours ago.
 func (a *App) ago(t time.Time) string {
 	switch d := a.clock.Now().Sub(t); {
 	case d < time.Minute:
@@ -824,7 +824,7 @@ func (a *App) sidebarFoot(c *ui.Context) {
 }
 
 // updateCard offers the newer version the update feed has, above Settings:
-// 重启以更新 when it installed itself, else 有新版本. Either opens the
+// Relaunch to Update when it installed itself, else Update Available. Either opens the
 // updater's window (the Store's page), which relaunches or installs.
 func (a *App) updateCard(c *ui.Context) {
 	if a.latest == "" {
@@ -927,7 +927,7 @@ func (a *App) closeDialog(c *ui.Context) {
 }
 
 // QuitCancelled tells the backend the user kept the interface open at a
-// quit's prompt, so a quit the tray's 退出并停止收信 began does not stop it
+// quit's prompt, so a quit the tray's Quit and Stop Receiving began does not stop it
 // later (CancelTrayQuit). UI thread.
 func (a *App) QuitCancelled() {
 	a.do(func(ctx context.Context) error { return a.svc.CancelTrayQuit(ctx) }, nil)

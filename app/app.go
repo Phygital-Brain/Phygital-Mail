@@ -76,7 +76,7 @@ type Platform interface {
 	// BodyFailed with the view. UI thread only; it may run the event loop.
 	NewBodyView(message int64) (view ui.NativeWebView, close func(), err error)
 	// AllowImages lets the pages showing message load its remote images
-	// (加载图片). Call it after NewBodyView: it forgets once the last page
+	// (Load images). Call it after NewBodyView: it forgets once the last page
 	// of the message closes.
 	AllowImages(message int64)
 	// BodyGlass tells a body's page what the reader's frosted surfaces cover of
@@ -239,7 +239,7 @@ type App struct {
 	avatarPolicyVer      uint64                                                             // bumped per local settings change affecting remote avatars (RemoteImages, Proxy)
 	avatarPolicySavedVer uint64                                                             // the avatarPolicyVer whose save the Service confirmed (or reverted to)
 	saveSettings         func(ctx context.Context, st core.Settings) (core.Settings, error) // tests swap it
-	mcpEnv               func() (mcpclients.Env, error)                                     // where 接入 AI 应用 looks for the AI apps; tests swap it
+	mcpEnv               func() (mcpclients.Env, error)                                     // where AI apps looks for the AI apps; tests swap it
 	setLanguage          func(string)
 	sysLang              string // Deps.SystemLanguage
 	accountsGen          uint64 // the loads.Gen that read a.accounts
@@ -553,7 +553,7 @@ func (a *App) load() {
 }
 
 // Busy reports whether work the user started runs in this process and ends
-// with it: a model's or 识别模型's download, a local archive's import. UI thread.
+// with it: a model's or Recognition model's download, a local archive's import. UI thread.
 func (a *App) Busy() bool {
 	p := a.pages[PageSettings].(*settingsPage)
 	return len(p.models.downloads) > 0 || p.recognition.download != nil || len(a.mail.imports) > 0

@@ -323,6 +323,11 @@ func TestReaderTranslationMatchesSanitizedHTML(t *testing.T) {
 	f := newReaderFixture(t)
 	llm := f.e.LLM(t)
 	t.Cleanup(llm.Release)
+	st, err := f.e.Svc.GetSettings(t.Context())
+	require.NoError(t, err)
+	st.ReadingLanguage = "zh-Hans" // the page is translated into Chinese
+	_, err = f.e.Svc.SetSettings(t.Context(), st)
+	require.NoError(t, err)
 	llm.Script(coretest.Turn{Text: []string{`{"texts":["你好","阅读更多"],"source":"en"}`}})
 	m := f.deliverOne(t, coretest.Msg("bob@example.com", f.acc.Email, "News", "fallback",
 		coretest.HTML(`<p>Hello &amp; welcome&nbsp;<img src="https://images.example/logo.png" width="2" height="2"></p><a href="https://example.com?q=a&amp;b=c"><span>Read more</span></a>`)))

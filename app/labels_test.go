@@ -80,13 +80,13 @@ func TestListRowDots(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.waitMail("three dots", func() bool {
-		return h.tt.HasText("航班与出行") && h.tt.HasText("通知") && h.tt.HasText("验证码")
+		return h.tt.HasText("Travel") && h.tt.HasText("Notices") && h.tt.HasText("Codes")
 	})
 	if h.tt.HasText("+1") {
 		t.Errorf("an overflow chip in the row: %q", h.tt.Texts())
 	}
 	for _, a := range h.tt.AccessAll() { // a dot is no chip: no button and no text of its own on the row
-		if a.Name == "通知" && a.Role == ui.RoleButton {
+		if a.Name == "Notices" && a.Role == ui.RoleButton {
 			t.Errorf("a label chip in the row: %+v", a)
 		}
 	}
@@ -105,12 +105,12 @@ func TestSearchRowLabelDots(t *testing.T) {
 	p.runSearch()
 	h.until("results with dots", func() bool {
 		h.tt.Frame()
-		return p.searched && len(p.results) > 0 && slices.ContainsFunc(h.tt.AccessAll(), func(a ui.AccessInfo) bool { return a.Name == "验证码" })
+		return p.searched && len(p.results) > 0 && slices.ContainsFunc(h.tt.AccessAll(), func(a ui.AccessInfo) bool { return a.Name == "Codes" })
 	})
 	if h.tt.HasText("+1") {
 		t.Fatalf("a label chip's overflow on the row: %q", h.tt.Texts())
 	}
-	for _, name := range []string{"验证码", "航班与出行", "通知"} { // all three, one dot each
+	for _, name := range []string{"Codes", "Travel", "Notices"} { // all three, one dot each
 		if !h.tt.HasText(name) {
 			t.Fatalf("no dot for %q: %q", name, h.tt.Texts())
 		}
@@ -121,19 +121,19 @@ func TestSidebarLabels(t *testing.T) {
 	h, _, m := labeledMail(t)
 	h.autoLabel(m.ID, "otp")
 	// The sidebar's label comes from App.load, the row's chip from the list's own reload: wait for the
-	// sidebar's, or click finds only the chip (the first 验证码 in the frame once both show) and opens the mail.
+	// sidebar's, or click finds only the chip (the first Codes in the frame once both show) and opens the mail.
 	h.waitMail("the label group", func() bool {
 		return slices.ContainsFunc(h.app.labels, func(l core.Label) bool { return l.Slug == "otp" && l.Count > 0 })
 	})
 	h.openMenu()
-	h.waitMail("the label in the menu", func() bool { return h.tt.HasText("验证码") })
-	if h.tt.HasText("订单与物流") {
+	h.waitMail("the label in the menu", func() bool { return h.tt.HasText("Codes") })
+	if h.tt.HasText("Orders") {
 		t.Error("a label with no mail shows in the menu")
 	}
-	h.clickMenu("验证码")
+	h.clickMenu("Codes")
 	h.until("the label view", func() bool { return h.app.route.View == core.View{LabelID: h.labelID("otp")} })
-	if title, _ := h.app.mail.Title(); title != "验证码" {
-		t.Errorf("title %q, want 验证码", title)
+	if title, _ := h.app.mail.Title(); title != "Codes" {
+		t.Errorf("title %q, want Codes", title)
 	}
 }
 
@@ -155,20 +155,20 @@ func TestAccountSidebarLabels(t *testing.T) {
 	h.app.navigate(Route{Page: PageMail, View: targetView})
 	h.until("the account label view", func() bool { return h.app.route.View == targetView })
 
-	if title, _ := h.app.mail.Title(); title != "验证码" {
-		t.Errorf("title %q, want 验证码", title)
+	if title, _ := h.app.mail.Title(); title != "Codes" {
+		t.Errorf("title %q, want Codes", title)
 	}
 }
 
 func TestLabelsRefreshOnEvent(t *testing.T) {
 	h, _, m := labeledMail(t)
-	if h.tt.HasText("账单") {
+	if h.tt.HasText("Bills") {
 		t.Fatal("a chip before any label")
 	}
 	if err := h.env.Svc.SetLabel(context.Background(), []int64{m.ID}, h.labelID("bill"), true); err != nil {
 		t.Fatal(err)
 	}
-	h.waitMail("the chip", func() bool { return h.tt.HasText("账单") })
+	h.waitMail("the chip", func() bool { return h.tt.HasText("Bills") })
 }
 
 func TestSearchLabelFilter(t *testing.T) {
@@ -181,14 +181,14 @@ func TestSearchLabelFilter(t *testing.T) {
 	p.query = "Check-in"
 	p.runSearch()
 	h.until("both results", func() bool { h.tt.Frame(); return p.searched && len(p.results) == 2 })
-	h.click("按标签筛选")
-	h.click("只看「验证码」")
+	h.click("Filter by label")
+	h.click("Only “Codes”")
 	h.until("only the labeled mail", func() bool { h.tt.Frame(); return len(p.results) == 1 && p.results[0].ID == m.ID })
 	if p.sf.labelID != h.labelID("otp") {
 		t.Errorf("filter label %d", p.sf.labelID)
 	}
-	h.click("按标签筛选")
-	h.click("全部标签")
+	h.click("Filter by label")
+	h.click("Any label")
 	h.until("both again", func() bool { h.tt.Frame(); return len(p.results) == 2 })
 }
 

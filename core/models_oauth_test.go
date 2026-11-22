@@ -204,7 +204,7 @@ func TestChatGPTRunUsesAccessToken(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, oa.ValidAccess(m.APIKey), "APIKey is a live access token, not the refresh token")
 	assert.Equal(t, 1, oa.TokenRequests(), "the first token request was the code exchange; the sign-in's access token is reused")
-	// 没有缓存时刷新一次，之后命中缓存
+	// Refresh once with an empty cache; later calls hit the cache.
 	s.forgetModelToken(ms.ID)
 	m2, err := s.resolveModel(bg, ms.Slug+"/gpt-x")
 	require.NoError(t, err)

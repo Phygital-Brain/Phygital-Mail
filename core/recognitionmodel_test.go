@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// fakeModel is a fake 识别模型: each value, wherever a text has it, under
+// fakeModel is a fake Recognition model: each value, wherever a text has it, under
 // its label, scored 0.95; read counts the texts it was given.
 type fakeModel struct {
 	values map[string]string
@@ -54,7 +54,7 @@ func installRecognitionModel(t *testing.T, s *Service, md mask.Recognizer) {
 	s.opts.Recognizer = md
 }
 
-// setRecognitionModel turns 识别模型 on or off.
+// setRecognitionModel turns Recognition model on or off.
 func setRecognitionModel(t *testing.T, s *Service, on bool) Settings {
 	t.Helper()
 	st, err := s.GetSettings(t.Context())
@@ -65,7 +65,7 @@ func setRecognitionModel(t *testing.T, s *Service, on bool) Settings {
 	return st
 }
 
-// With 识别模型 on, Assistant sends the names it finds as placeholders; the
+// With Recognition model on, Assistant sends the names it finds as placeholders; the
 // reply and the tool's arguments have the names.
 func TestAssistantMasksTheNamesTheModelFinds(t *testing.T) {
 	e := newApprovalEnv(t)
@@ -97,7 +97,7 @@ func TestAssistantMasksTheNamesTheModelFinds(t *testing.T) {
 	assert.JSONEq(t, `{"account_id":1,"draft_id":0,"Subject":"给陈晓雯"}`, string(last.Approvals[0].Args))
 }
 
-// 识别模型 is off by default, and turns on only once its files are here.
+// Recognition model is off by default, and turns on only once its files are here.
 // On, it turns names on; off, it leaves them as they are.
 func TestTheRecognitionModelSwitch(t *testing.T) {
 	e := newApprovalEnv(t)
@@ -261,7 +261,7 @@ func TestTheMaskingPreviewUsesTheRecognitionModel(t *testing.T) {
 	assert.Regexp(t, `^\{\{NAME_[a-z2-7]{12}\}\}下午到$`, out)
 }
 
-// backendModel is a fake 识别模型 that says what reads it.
+// backendModel is a fake Recognition model that says what reads it.
 type backendModel struct {
 	fakeModel
 	backend RecognitionModelBackend
@@ -269,7 +269,7 @@ type backendModel struct {
 
 func (b *backendModel) Backend() (RecognitionModelBackend, error) { return b.backend, nil }
 
-// The settings learn what reads 识别模型 while it is on, and nothing
+// The settings learn what reads Recognition model while it is on, and nothing
 // while it is off.
 func TestTheRecognitionModelSaysWhatReadsIt(t *testing.T) {
 	e := newApprovalEnv(t)
@@ -314,7 +314,7 @@ func (e *approvalEnv) askNew(t *testing.T, q string, reply ...string) (string, [
 
 var nameRe = regexp.MustCompile(`\{\{NAME_[a-z2-7]{12}\}\}`)
 
-// learnFromTheRecognitionModel has the model find 陈晓雯, an address and an
+// learnFromTheRecognitionModel has the model find a Chinese name, an address and an
 // account in one request, then go blind: it returns the name's placeholder.
 func learnFromTheRecognitionModel(t *testing.T, e *approvalEnv) string {
 	t.Helper()
@@ -364,7 +364,7 @@ func TestTheAllowListWinsOverWhatTheRecognitionModelFound(t *testing.T) {
 	assert.NotContains(t, body, "漕溪北路")
 }
 
-// 识别模型 off, what it found goes as it is from the next request on, and
+// Recognition model off, what it found goes as it is from the next request on, and
 // a placeholder of it in the reply still restores.
 func TestTheRecognitionModelOffForgetsNothingItsRepliesNeed(t *testing.T) {
 	e := newApprovalEnv(t)

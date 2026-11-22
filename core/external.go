@@ -13,7 +13,7 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/plugins"
 )
 
-// 已产生外部副作用，但无法确认完整提交或持久化；不能按普通失败重试。
+// An external side effect happened, but a full commit or persistence cannot be confirmed. It must not be retried like a normal failure.
 var errExternalUncertain = errors.New("the operation may have taken effect")
 
 // externalTimeout bounds an external Run whose tool sets no Timeout.

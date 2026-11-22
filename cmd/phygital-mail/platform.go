@@ -55,7 +55,7 @@ type platform struct {
 	codeBanner     *signInBanner
 	updateTray     func()
 	setTrayVisible func(visible bool)
-	trayQuitStop   bool        // 退出并停止收信 shows; UI thread
+	trayQuitStop   bool        // Quit and Stop Receiving shows; UI thread
 	trayUp         atomic.Bool // tray is set: read off the UI thread (TrayShown)
 
 	dataDir      string
@@ -194,7 +194,7 @@ type trayActions struct {
 	syncAll func()
 	hide    func()
 	quit    func()
-	// quitStop is 退出并停止收信, shown while SetTrayQuitStop is on.
+	// quitStop is Quit and Stop Receiving, shown while SetTrayQuitStop is on.
 	quitStop func()
 }
 
@@ -224,7 +224,7 @@ func (p *platform) trayMenuItems(act trayActions, now time.Time) []*mygo.MenuIte
 // has a tray (Linux may have no indicator host). Any goroutine.
 func (p *platform) TrayShown() bool { return p.trayUp.Load() }
 
-// SetTrayQuitStop shows or hides 退出并停止收信 (BackgroundReceiveAlways).
+// SetTrayQuitStop shows or hides Quit and Stop Receiving (BackgroundReceiveAlways).
 func (p *platform) SetTrayQuitStop(on bool) {
 	if p.trayQuitStop != on {
 		p.trayQuitStop = on
@@ -849,7 +849,7 @@ func sameDocument(entry, next string) bool {
 }
 
 // askUnsaved asks over the main window whether to close compose w with its
-// last input unsaved: 「有修改没有保存」, 关闭 or 返回; true is 关闭.
+// last input unsaved: "Some changes weren't saved", Close or Go back; true is Close.
 func askUnsaved(w webui.Window) bool {
 	var parent *mygo.Window
 	if c, ok := w.(*inlineCompose); ok {

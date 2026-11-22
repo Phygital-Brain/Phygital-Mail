@@ -8,8 +8,8 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/coretest"
 )
 
-// A message sent later is listed under 定时邮件, with the note that only a
-// running Phygital Mail sends it, not in the outbox and with no undo toast; 修改
+// A message sent later is listed under Scheduled, with the note that only a
+// running Phygital Mail sends it, not in the outbox and with no undo toast; Edit
 // takes it back and opens its draft.
 func TestScheduledList(t *testing.T) {
 	h, accs := mailHarness(t, []coretest.Option{coretest.WithoutAutoSync()}, "alice@example.com")
@@ -26,19 +26,19 @@ func TestScheduledList(t *testing.T) {
 	if err := h.env.Svc.SendLater(ctx, d.ID, d.Revision, h.app.clock.Now().Add(time.Hour), ""); err != nil {
 		t.Fatal(err)
 	}
-	h.waitMail("listed under 定时邮件", func() bool {
+	h.waitMail("listed under Scheduled", func() bool {
 		return len(h.app.mail.scheduled) == 1 && len(h.app.mail.outbox) == 0
 	})
 	h.openMenu()
-	h.waitMail("the menu lists it", func() bool { return h.tt.HasText("定时邮件") })
-	if h.tt.HasText("正在发送") || h.tt.HasText("发件箱") {
+	h.waitMail("the menu lists it", func() bool { return h.tt.HasText("Scheduled") })
+	if h.tt.HasText("Sending") || h.tt.HasText("Outbox") {
 		t.Fatalf("a scheduled message shows as sending: %q", h.tt.Texts())
 	}
-	h.clickMenu("定时邮件")
+	h.clickMenu("Scheduled")
 	h.see("good morning")
-	h.see("定时邮件只在 Phygital Mail 运行时发出")
-	h.see("取消发送")
-	h.click("修改")
+	h.see("Phygital Mail sends scheduled mail only while it is running")
+	h.see("Cancel sending")
+	h.click("Edit")
 	if id := h.composeOpened(0); id != d.ID {
 		t.Fatalf("opened draft %d, want %d", id, d.ID)
 	}

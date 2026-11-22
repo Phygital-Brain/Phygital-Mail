@@ -192,7 +192,7 @@ const getBatch = 10
 // reset and synced from nothing, local storage claiming its mail again.
 // Older takes what the window left out instead.
 // shortcut: a window grown after the first sync brings in nothing more,
-// only 加载更早 does; scan the folder with FindItem down to the new cutoff
+// only LoadEarlier does; scan the folder with FindItem down to the new cutoff
 // (tracked in Filled) if users miss it.
 // shortcut: the sync downloads whole messages; take their structure from
 // Attachments and fetch parts with GetAttachment if large mail slows it.

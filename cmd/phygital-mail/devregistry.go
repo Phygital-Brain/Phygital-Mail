@@ -17,7 +17,7 @@ import (
 
 // registrySource is nil (the plugin directory is off) or, in a development build with
 // PHYGITAL_MAIL_DEV_REGISTRY set, the local one whose source.json that names
-// (phygital-mail-registry dev). Production builds ignore the variable.
+// (a registry source file made by hand). Production builds ignore the variable.
 func registrySource() (*core.RegistrySource, error) {
 	p := os.Getenv("PHYGITAL_MAIL_DEV_REGISTRY")
 	if p == "" || !mygo.IsDev() {

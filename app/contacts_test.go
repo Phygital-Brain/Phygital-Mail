@@ -18,9 +18,9 @@ import (
 )
 
 // The contacts page lists who the user exchanged mail with and chooses the
-// one with the most; 退订 confirms first, 全部归档 says how much it moves
-// and its toast's 撤销 puts it back, 屏蔽发件人 blocks; 订阅 narrows the
-// list; a person's 写邮件 drafts to them.
+// one with the most; Unsubscribe confirms first, Archive All says how much it
+// moves and its toast's Undo puts it back, Block Sender blocks; Subscriptions
+// narrows the list; a person's Compose drafts to them.
 func TestContactsPage(t *testing.T) {
 	h, link, posts := unsubHarness(t, http.StatusOK)
 	acc := h.app.accounts[0]
@@ -38,39 +38,39 @@ func TestContactsPage(t *testing.T) {
 	}
 	inbox, archive := h.folderOf(acc, "inbox").ID, h.folderOf(acc, "archive").ID
 
-	h.click("联系人")
+	h.click("Contacts")
 	h.see("news@shop.example")
 	h.see("bob@example.com")
 	h.until("the one with the most mail chosen", func() bool { return h.app.route.Contact == "news@shop.example" })
 
-	h.click("退订")
+	h.click("Unsubscribe")
 	h.see("127.0.0.1")
 	if posts.Load() != 0 {
 		t.Fatal("posted before confirming")
 	}
-	h.tt.Key(0, ui.KeyEnter) // the dialog's 退订
-	h.see("已向 127.0.0.1 发送退订请求")
+	h.tt.Key(0, ui.KeyEnter) // the dialog's Unsubscribe
+	h.see("Unsubscribe request sent to 127.0.0.1")
 	if n := posts.Load(); n != 1 {
 		t.Fatalf("%d posts", n)
 	}
 
-	h.click("全部归档 2 封 · 之后可以撤销")
-	h.see("已归档 2 封")
+	h.click("Archive All 2 · Can be undone")
+	h.see("Archived 2 messages")
 	h.until("archived", func() bool { return folderOf(first.ID) == archive })
-	h.click("撤销")
+	h.click("Undo")
 	h.until("back in the inbox", func() bool { return folderOf(first.ID) == inbox })
 
-	h.click("订阅")
+	h.click("Subscriptions")
 	h.until("only the list", func() bool { return h.tt.HasText("news@shop.example") && !h.tt.HasText("bob@example.com") })
-	h.click("屏蔽发件人")
-	h.see("发件人已屏蔽")
+	h.click("Block Sender")
+	h.see("Sender blocked")
 	if !slices.Contains(h.app.blocked, "news@shop.example") {
 		t.Fatalf("blocked %q", h.app.blocked)
 	}
 
-	h.click("全部联系人")
+	h.click("All Contacts")
 	h.app.contacts().choose("bob@example.com")
-	h.click("写邮件")
+	h.click("Compose")
 	if d := h.draft(h.composeOpened(0)); len(d.To) != 1 || d.To[0] != "bob@example.com" {
 		t.Fatalf("draft %+v", d)
 	}
@@ -84,37 +84,37 @@ func TestReaderViewContact(t *testing.T) {
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
 	h.click("Bob@Example.com")
-	if err := h.tt.ChooseMenuItem("查看联系人"); err != nil {
+	if err := h.tt.ChooseMenuItem("View Contact"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.drain()
 	h.until("the contacts page", func() bool {
 		return h.app.route.Page == PageContacts && h.app.route.Contact == "bob@example.com"
 	})
-	h.see("写邮件")
+	h.see("Compose")
 }
 
 // Until a contact's detail is read, the one shown before does not stand in
-// for it: none of its mail, nor its count on 全部归档.
+// for it: none of its mail, nor its count on Archive All.
 func TestContactsDetailIsTheChosenOnes(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	acc := accs[0]
 	h.deliverOne(acc, coretest.Msg("Shop <news@shop.example>", acc.Email, "Deals", "Hello."))
 	h.deliverOne(acc, coretest.Msg("Shop <news@shop.example>", acc.Email, "More deals", "Hello."))
 	h.deliverOne(acc, coretest.Msg("Bob <bob@example.com>", acc.Email, "Lunch?", "Noon?"))
-	h.click("联系人")
-	h.see("全部归档 2 封")
+	h.click("Contacts")
+	h.see("Archive All 2")
 	h.see("More deals")
 
 	h.post(func() { h.app.route.Contact = "bob@example.com" }) // chosen, its detail not read yet
 	h.drain()
 	h.tt.Frame()
-	if h.tt.HasText("More deals") || h.tt.HasText("全部归档 2 封") {
+	if h.tt.HasText("More deals") || h.tt.HasText("Archive All 2") {
 		t.Fatalf("Shop's detail under Bob: %q", h.tt.Texts())
 	}
 	h.post(func() { h.app.contacts().load() })
 	h.see("Lunch?")
-	h.see("全部归档 1 封")
+	h.see("Archive 1 Message")
 }
 
 // The detail holds all the mail between the contact and the user, read a
@@ -127,8 +127,8 @@ func TestContactsMailReadsOn(t *testing.T) {
 		h.put(acc, "INBOX", coretest.Msg("Shop <news@shop.example>", acc.Email, fmt.Sprintf("Deal %02d", i), "Hello.", coretest.MessageID(fmt.Sprintf("d%d@x", i))))
 	}
 	h.syncNow(acc)
-	h.click("联系人")
-	h.see(fmt.Sprintf("%d 封往来", n))
+	h.click("Contacts")
+	h.see(fmt.Sprintf("%d exchanged", n))
 	p := h.app.contacts()
 	h.until("the first page", func() bool { return len(p.mail) == contactMailPage && p.cursor != "" })
 	h.until("the rest, read on at the end", func() bool {
@@ -151,7 +151,7 @@ func TestContactsAvatarPolicy(t *testing.T) {
 			var hits atomic.Int64
 			h, acc := avatarHarness(t, tc.mode, func(w http.ResponseWriter, req *http.Request) { hits.Add(1); w.Write(readerAvatarSVG) })
 			h.deliverOne(acc, coretest.Msg("Bob <bob@example.com>", acc.Email, "Avatar", "plain body"))
-			h.click("联系人")
+			h.click("Contacts")
 			h.see("bob@example.com")
 			initial := func() bool { return slices.Contains(h.tt.Texts(), "B") }
 			if tc.fetched {
@@ -181,7 +181,7 @@ func TestContactsAvatarFollowsNewestMessage(t *testing.T) {
 		h.drain()
 	}
 	h.deliverOne(acc, coretest.Msg("Bob <bob@example.com>", acc.Email, "Avatar", "plain body"))
-	h.click("联系人")
+	h.click("Contacts")
 	h.see("bob@example.com")
 	h.until("the avatar", func() bool {
 		h.drain()
@@ -204,32 +204,32 @@ func TestContactsSidebarRefreshAndZeroMail(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h.click("联系人")
-	h.see("全部联系人")
-	h.see("往来过")
-	h.see("通讯录")
-	h.see("订阅")
-	h.see("已屏蔽")
+	h.click("Contacts")
+	h.see("All Contacts")
+	h.see("Corresponded")
+	h.see("Address book")
+	h.see("Subscription")
+	h.see("Blocked")
 	h.see("bob@example.com")
 	h.see("zero@example.com")
 
-	// "往来过" includes received-only Bob (Messages > 0) and excludes zero-mail contacts.
-	h.click("往来过")
+	// "Corresponded" includes received-only Bob (Messages > 0) and excludes zero-mail contacts.
+	h.click("Corresponded")
 	h.until("only contacts with mail", func() bool {
 		return h.tt.HasText("bob@example.com") && !h.tt.HasText("zero@example.com")
 	})
 
-	// "通讯录" shows enabled address-book contacts and excludes mail-only Bob.
-	h.click("通讯录")
-	h.see("1 位")
+	// "Address book" shows enabled address-book contacts and excludes mail-only Bob.
+	h.click("Address book")
+	h.see("1 contact")
 	h.click("zero@example.com")
 	h.until("Zero Person chosen and Bob gone from list and detail", func() bool {
 		return h.app.contacts().detailOf == "zero@example.com" && !h.app.contacts().read.loading && !h.tt.HasText("bob@example.com")
 	})
 	// Zero-mail contact omits row timestamp (never renders 1970/0001), shows "—" in last stat,
-	// disables 全部归档, and loads its CardDAV PHOTO even with Latest == 0.
+	// disables Archive All, and loads its CardDAV PHOTO even with Latest == 0.
 	h.see("—")
-	h.see("0 封邮件")
+	h.see("0 emails")
 	for _, s := range h.tt.Texts() {
 		if strings.Contains(s, "1970") || strings.Contains(s, "0001") {
 			t.Fatalf("unexpected zero timestamp %q in %q", s, h.tt.Texts())
@@ -244,7 +244,7 @@ func TestContactsSidebarRefreshAndZeroMail(t *testing.T) {
 	// Manual refresh button pulls newly added remote card, and updates removed avatar.
 	srv.PutCard("contacts", "zero", "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Zero Person\r\nEMAIL:zero@example.com\r\nEND:VCARD\r\n")
 	srv.PutCard("contacts", "carol", "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Carol New\r\nEMAIL:carol@example.com\r\nEND:VCARD\r\n")
-	h.click("同步通讯录")
+	h.click("Sync address books")
 	h.see("Carol New")
 	h.until("removed CardDAV avatar invalidated back to initial", func() bool {
 		h.drain()
@@ -273,11 +273,11 @@ func TestContactsMultiAddressAndActions(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@work.com", acc.Email, "Secondary Mail", "From secondary"))
 	h.deliverOne(acc, coretest.Msg("Other <other@example.com>", acc.Email, "Other Mail", "Hi"))
 
-	// Opening "查看联系人" from a secondary address opens and normalizes to the merged contact.
+	// Opening "View Contact" from a secondary address opens and normalizes to the merged contact.
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
 	h.click("bob@work.com")
-	if err := h.tt.ChooseMenuItem("查看联系人"); err != nil {
+	if err := h.tt.ChooseMenuItem("View Contact"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.drain()
@@ -294,7 +294,7 @@ func TestContactsMultiAddressAndActions(t *testing.T) {
 	}
 	h.see("Secondary Mail")
 
-	// Top 全部归档 covers mail received from secondary addresses too.
+	// Top Archive All covers mail received from secondary addresses too.
 	inbox, archive := h.folderOf(acc, "inbox").ID, h.folderOf(acc, "archive").ID
 	folderOf := func(id int64) int64 {
 		got, err := h.env.Svc.GetMessage(context.Background(), id, false)
@@ -303,25 +303,25 @@ func TestContactsMultiAddressAndActions(t *testing.T) {
 		}
 		return got.FolderID
 	}
-	h.click("全部归档 1 封 · 之后可以撤销")
-	h.see("已归档 1 封")
+	h.click("Archive 1 Message · Can be undone")
+	h.see("Archived 1 message")
 	h.until("secondary mail archived", func() bool { return folderOf(m.ID) == archive })
-	h.click("撤销")
+	h.click("Undo")
 	h.until("secondary mail restored to inbox", func() bool { return folderOf(m.ID) == inbox })
 
 	// Filter matches subtitle (ORG / TITLE) and secondary email address.
-	h.fill("按名字或地址筛选", "CTO")
-	h.see("1 位")
+	h.fill("Filter by name or address", "CTO")
+	h.see("1 contact")
 	if h.tt.HasText("other@example.com") {
 		t.Fatal("other@example.com matched CTO filter")
 	}
-	h.fill("按名字或地址筛选", "bob@work.com")
-	h.see("1 位")
-	h.fill("按名字或地址筛选", "")
-	h.see("2 位")
+	h.fill("Filter by name or address", "bob@work.com")
+	h.see("1 contact")
+	h.fill("Filter by name or address", "")
+	h.see("2 contacts")
 
-	// Top 写邮件 opens popup menu with PREF address first.
-	h.click("写邮件")
+	// Top Compose opens popup menu with PREF address first.
+	h.click("Compose")
 	menu := h.tt.Menu()
 	if !slices.Equal(menu, []string{"bob@home.com", "bob@work.com"}) {
 		t.Fatalf("compose menu %q", menu)
@@ -335,8 +335,8 @@ func TestContactsMultiAddressAndActions(t *testing.T) {
 	}
 
 	// The preferred address's own menu writes to it.
-	h.click("bob@home.com 的操作")
-	if err := h.tt.ChooseMenuItem("写邮件"); err != nil {
+	h.click("Actions for bob@home.com")
+	if err := h.tt.ChooseMenuItem("Compose"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.drain()
@@ -345,47 +345,47 @@ func TestContactsMultiAddressAndActions(t *testing.T) {
 	}
 
 	// +1 is a native menu of both, the preferred marked, each a submenu of its actions.
-	h.click("另外 1 个地址")
-	if menu := h.tt.Menu(); !slices.Equal(menu, []string{"地址 · 2", "bob@home.com", "bob@work.com"}) {
+	h.click("1 more address")
+	if menu := h.tt.Menu(); !slices.Equal(menu, []string{"Addresses · 2", "bob@home.com", "bob@work.com"}) {
 		t.Fatalf("+1 menu %q", menu)
 	}
-	if err := h.tt.ChooseMenuItem("bob@work.com", "复制邮箱地址"); err != nil {
+	if err := h.tt.ChooseMenuItem("bob@work.com", "Copy email address"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.drain()
 	if got := h.tt.Clipboard(); got != "bob@work.com" {
 		t.Fatalf("clipboard %q", got)
 	}
-	h.see("已复制邮箱地址")
+	h.see("Copied email address")
 
-	// Per-address block blocks only that address, which moves to the menu's 已屏蔽 group.
-	h.click("另外 1 个地址")
-	if err := h.tt.ChooseMenuItem("bob@work.com", "屏蔽发件人"); err != nil {
+	// Per-address block blocks only that address, which moves to the menu's Blocked group.
+	h.click("1 more address")
+	if err := h.tt.ChooseMenuItem("bob@work.com", "Block Sender"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.drain()
 	h.until("secondary blocked only", func() bool {
 		return slices.Contains(h.app.blocked, "bob@work.com") && !slices.Contains(h.app.blocked, "bob@home.com")
 	})
-	h.click("另外 1 个地址")
-	if menu := h.tt.Menu(); !slices.Equal(menu, []string{"地址 · 1", "bob@home.com", "-", "已屏蔽 · 1", "bob@work.com"}) {
+	h.click("1 more address")
+	if menu := h.tt.Menu(); !slices.Equal(menu, []string{"Addresses · 1", "bob@home.com", "-", "Blocked · 1", "bob@work.com"}) {
 		t.Fatalf("+1 menu after block %q", menu)
 	}
 	h.tt.Key(0, ui.KeyEscape)
 	h.drain()
-	h.click("已屏蔽")
-	h.see("1 位")
+	h.click("Blocked")
+	h.see("1 contact")
 
 	// Whole-card block blocks every remaining address; whole-card unblock clears all of them.
-	h.click("屏蔽发件人")
+	h.click("Block Sender")
 	h.until("all addresses blocked", func() bool {
 		return slices.Contains(h.app.blocked, "bob@home.com") && slices.Contains(h.app.blocked, "bob@work.com")
 	})
-	h.click("取消屏蔽发件人")
+	h.click("Unblock Sender")
 	h.until("all addresses unblocked", func() bool {
 		return !slices.Contains(h.app.blocked, "bob@home.com") && !slices.Contains(h.app.blocked, "bob@work.com")
 	})
-	h.see("0 位")
+	h.see("0 contacts")
 }
 
 func TestContactsFilterHistoricalAndSecondaryMergedTerms(t *testing.T) {
@@ -411,12 +411,12 @@ func TestContactsFilterHistoricalAndSecondaryMergedTerms(t *testing.T) {
 	h.deliverOne(acc, coretest.Msg("Robert Legacy <bob.home@example.com>", acc.Email, "Old Thread", "Hi"))
 	h.deliverOne(acc, coretest.Msg("Other <other@example.com>", acc.Email, "Other", "Hello"))
 
-	h.click("联系人")
-	h.see("2 位")
+	h.click("Contacts")
+	h.see("2 contacts")
 
 	for _, query := range []string{"Robert Legacy", "Bobby Studio", "Night Owl Labs", "Founder"} {
-		h.fill("按名字或地址筛选", query)
-		h.see("1 位")
+		h.fill("Filter by name or address", query)
+		h.see("1 contact")
 		h.see("Bob Work")
 		if h.tt.HasText("other@example.com") {
 			t.Fatalf("unexpected match for query %q", query)
@@ -432,7 +432,7 @@ func TestContactsActionsAreInTheTitleBar(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.deliverOne(accs[0], coretest.Msg("Bob <bob@example.com>", accs[0].Email, "Lunch?", "Noon?"))
 	labels := []string{i18n.T("palette.action.compose"), i18n.T("reader.block_sender")}
-	h.click("联系人")
+	h.click("Contacts")
 	h.until("bob chosen", func() bool { return h.app.route.Contact == "bob@example.com" })
 	for _, label := range labels {
 		r, ok := h.tt.Find(label)
@@ -445,12 +445,12 @@ func TestContactsActionsAreInTheTitleBar(t *testing.T) {
 	}
 }
 
-// TestContactsBlockNeedsAContact: with no contact chosen, 屏蔽发件人 is
+// TestContactsBlockNeedsAContact: with no contact chosen, Block Sender is
 // disabled and blocks nothing, rather than reporting a block that did not happen.
 func TestContactsBlockNeedsAContact(t *testing.T) {
 	asMac(t)
 	h, _ := mailHarness(t, nil, "alice@example.com")
-	h.click("联系人")
+	h.click("Contacts")
 	h.until("the contacts page", func() bool { return h.app.route.Page == PageContacts })
 	label := i18n.T("reader.block_sender")
 	if _, ok := h.tt.Find(label); !ok {
@@ -474,7 +474,7 @@ func TestContactMailRowsShowState(t *testing.T) {
 	if err := h.env.Svc.SetFlags(context.Background(), []int64{m.ID}, []string{`\Flagged`}, nil); err != nil {
 		t.Fatal(err)
 	}
-	h.click("联系人")
+	h.click("Contacts")
 	h.until("bob chosen", func() bool { return h.app.route.Contact == "bob@example.com" })
 	label := "Lunch? · " + i18n.Tf("mail.row.unread", 1) + " · " + i18n.T("mail.unified.starred") + " · " + i18n.T("mail.folder.inbox")
 	h.until("the row with its state", func() bool { _, ok := h.tt.Find(label); return ok })

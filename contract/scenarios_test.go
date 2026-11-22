@@ -227,7 +227,7 @@ func TestSettings(t *testing.T) {
 		before, err := api.GetSettings(ctx)
 		require.NoError(t, err)
 		out["before"] = before
-		st := core.Settings{Theme: "dark", Density: "comfortable", FontSize: 15, BodyFontSize: 17, CollapseQuotes: true, ImageRetentionDays: 14,
+		st := core.Settings{Theme: "light", Density: "comfortable", FontSize: 15, BodyFontSize: 17, CollapseQuotes: true, ImageRetentionDays: 14,
 			SidebarOrder: "accounts,labels,views", SidebarAccountsOpen: map[int64]bool{2: true}, ListRowOrder: core.ListRowSubject, ReaderWidth: core.ReaderWidthWide,
 			SecurityAI: true, RuleAI: true,
 			UILanguage: "en", ReadingLanguage: "de", ReplyLanguage: "reading", NoTranslate: []string{"fr", "es"},
@@ -240,7 +240,7 @@ func TestSettings(t *testing.T) {
 			MaskRules: []mask.Rule{{Kind: "EMPLOYEE_ID", Regex: `E\d{6}`}}, MaskAllow: []string{"GitHub"}, RecognitionModel: true,
 			ProxyMode: core.ProxyCustom, ProxyURL: "socks5://127.0.0.1:7890", ProxyBypass: []string{"*.corp.example"},
 			ProxyUser: "alice", ProxyPassword: "pr0xy-pass", ProxyPasswordSet: true}
-		// 识别模型 turns on only with its files here, as a download leaves them
+		// Recognition model turns on only with its files here, as a download leaves them
 		models := filepath.Join(env.DataDir, "cache", "guard", guard.Revision)
 		require.NoError(t, os.MkdirAll(models, 0o700))
 		for _, f := range guard.Files {

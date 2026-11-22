@@ -55,7 +55,7 @@ func TestSettingsSidebarGroups(t *testing.T) {
 	h, _ := withAccount(t)
 	h.resize(1440, 1600)
 	h.openSettings("about")
-	want := []string{"账户", "应用", "通用", "签名", "标签", "规则", "智能与扩展", "模型", "AI 功能", "Skill", "MCP", "插件", "接入 AI 应用", "隐私与安全", "隐私脱敏", "发件人安全", "远程图片", "已屏蔽的发件人", "实验室", "关于"}
+	want := []string{"Accounts", "App", "General", "Signatures", "Labels", "Rules", "Intelligence & extensions", "Models", "AI features", "Skills", "MCP", "Plugins", "AI apps", "Privacy & security", "Privacy masking", "Sender Security", "Remote images", "Blocked Senders", "Labs", "About"}
 	texts := h.tt.Texts()
 	at := 0
 	for _, w := range want {
@@ -70,7 +70,7 @@ func TestSettingsSidebarGroups(t *testing.T) {
 	}
 }
 
-// 添加账户 is a + in the accounts' title; it opens the add-account sheet.
+// Add account is a + in the accounts' title; it opens the add-account sheet.
 func TestSettingsAddAccountButton(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("general")
@@ -111,28 +111,28 @@ func TestSettingsBreadcrumb(t *testing.T) {
 		}
 	}
 	p := h.openSettings("masklog")
-	crumb(p, "隐私脱敏", "脱敏记录")
+	crumb(p, "Privacy masking", "Masking log")
 	up(p, "masking")
 
 	sig := h.openSignature(acc.ID, "Work")
-	crumb(p, "签名", sig.Name)
+	crumb(p, "Signatures", sig.Name)
 	up(p, "signatures")
 
 	h.openSettings("rules")
 	h.click(i18n.T("settings.rules.new"))
 	h.until("the editor", func() bool { return p.rules.editing })
-	crumb(p, "规则", "新建规则")
+	crumb(p, "Rules", "New rule")
 	up(p, "rules")
 }
 
-// The plugin directory is 插件's subpage.
+// The plugin directory is the Plugins subpage.
 func TestSettingsBreadcrumbPluginDirectory(t *testing.T) {
 	h, _, _ := registryHarness(t)
 	p := h.openSettings("plugins")
-	h.click("浏览插件目录")
-	h.seeExactly("插件目录")
+	h.click("Browse the plugin directory")
+	h.seeExactly("Plugin directory")
 	h.tt.Frame()
-	if parent, current, ok := p.Breadcrumb(); !ok || parent != "插件" || current != "插件目录" {
+	if parent, current, ok := p.Breadcrumb(); !ok || parent != "Plugins" || current != "Plugin directory" {
 		t.Errorf("breadcrumb %q, %q, %v", parent, current, ok)
 	}
 	p.BreadcrumbUp()
@@ -140,28 +140,28 @@ func TestSettingsBreadcrumbPluginDirectory(t *testing.T) {
 	if _, _, ok := p.Breadcrumb(); ok || p.ext.onDirectory {
 		t.Error("up stays in the plugin directory")
 	}
-	h.see("浏览插件目录")
+	h.see("Browse the plugin directory")
 }
 
 // Typing a search narrows the sidebar to the pages that match, the pages
-// that were tabs of the AI and 隐私与安全 pages among them, and Enter opens the
+// that were tabs of the AI and Privacy & security pages among them, and Enter opens the
 // first.
 func TestSettingsSearchFindsFormerTabs(t *testing.T) {
 	h, _ := withAccount(t)
 	p := h.openSettings("general")
-	for q, page := range map[string]string{"本机 API": "clients", "屏蔽": "blocked", "远程图片": "images", "发件人安全": "security", "脱敏": "masking", "MCP": "mcp", "Skill": "skills", "沙箱": "plugins", "翻译方式": "features", "判断": "models"} {
+	for q, page := range map[string]string{"Local API": "clients", "Block": "blocked", "Remote images": "images", "Sender Security": "security", "Masking": "masking", "MCP": "mcp", "Skill": "skills", "sandbox": "plugins", "Translate with": "features", "Judge": "models"} {
 		if m := p.matching(q); !slices.Contains(m.apps, page) {
 			t.Errorf("%s: %+v, want %s", q, m, page)
 		}
 	}
-	m := p.matching("本机 API")
+	m := p.matching("Local API")
 	if m.accounts || len(m.apps) == 0 || m.apps[0] != "clients" {
-		t.Fatalf("本机 API: %+v", m)
+		t.Fatalf("Local API: %+v", m)
 	}
-	h.click("搜索设置")
-	h.tt.Type("本机 API")
+	h.click("Search settings")
+	h.tt.Type("Local API")
 	h.tt.Frame()
-	if h.tt.HasText("实验室") {
+	if h.tt.HasText("Labs") {
 		t.Errorf("the sidebar lists a page that does not match: %q", h.tt.Texts())
 	}
 	h.tt.Key(0, ui.KeyEnter)
@@ -169,5 +169,5 @@ func TestSettingsSearchFindsFormerTabs(t *testing.T) {
 	if h.app.route.Settings != "clients" {
 		t.Fatalf("Enter opened %q, want clients", h.app.route.Settings)
 	}
-	h.see("允许外部应用和脚本接入")
+	h.see("Allow external apps and scripts")
 }

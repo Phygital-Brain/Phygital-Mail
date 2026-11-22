@@ -1,72 +1,72 @@
-# 发版前真机核对清单
+# Pre-release checklist on real machines
 
-后端进程拆分（[ADR 0038](adr/0038-backend-process-owns-the-engine.md)，#714）之后，有些行为只有签名的安装包装在真机上才看得到，CI 测不到。每次发版前，在 macOS 和 Windows 上各走一遍；有 Linux 桌面的话也走一遍 Linux 这一节。每条写了怎么查、怎样算通过。走查中发现的问题各开一个 issue，并在发版 PR 里列出来。
+After the backend process split ([ADR 0038](adr/0038-backend-process-owns-the-engine.md), #714), some behavior shows up only when a signed installer runs on a real machine. CI cannot test it. Before each release, run through this list on macOS and on Windows. If you have a Linux desktop, run the Linux section too. Each item says how to check and what counts as a pass. File one issue for each problem you find, and list them in the release PR.
 
-准备：
+Setup:
 
-- 用正式签名的安装包：macOS 用带 provisioning profile 的 Developer ID 版 `.dmg`，Windows 用安装程序和 MSIX 两种。
-- 准备一个能收信的测试账户，再准备一个能给它发信的邮箱。
-- 查进程：macOS `pgrep -lf phygital-mail`；Windows 任务管理器「详细信息」或 `Get-Process Phygital Mail`；Linux `pgrep -af phygital-mail`。后端的命令行带 `--headless`，界面进程不带。
+- Use the official signed installers. On macOS, use the Developer ID `.dmg` with the provisioning profile. On Windows, use both the installer and the MSIX.
+- Prepare a test account that can receive mail. Also prepare a second mailbox that can send mail to it.
+- To check processes: on macOS, `pgrep -lf phygital-mail`. On Windows, use Task Manager "Details" or `Get-Process Phygital Mail`. On Linux, `pgrep -af phygital-mail`. The backend command line has `--headless`. The UI process does not.
 
-## 安装、升级、卸载（macOS、Windows 安装程序、Windows MSIX 各走一遍）
+## Install, upgrade, uninstall (run on macOS, the Windows installer, and Windows MSIX)
 
-- [ ] **全新安装**：在没有装过 Phygital Mail 的用户下安装并打开，添加测试账户。通过：窗口打开，能收信；进程里有一个后端和一个界面。
-- [ ] **从上一个版本升级**：先装上一个正式版，添加账户，后台收信选「一直继续」，关掉窗口，让后端留着运行；再装新版本并打开。通过：界面启动的旧后端被换成新版本的后端（`--version` 或「关于」里的版本对得上）；收信、通知照常；后台收信仍是「一直继续」，登录项仍在。
-- [ ] **升级时用户自己启动的后端**：用 `phygital-mail --headless` 手动起一个旧版本后端，再打开新版本的界面。通过：这个后端不被停掉，界面告诉用户它版本不对、需要自己重启它。
-- [ ] **升级不丢、不重发发件箱**：升级前断网，写一封信点发送，让它留在发件箱；升级后联网。通过：这封信只发出一次，发件箱清空，收件方只收到一封。
-- [ ] **卸载**：在「一直继续」、后端正在运行时卸载（macOS 把 `Phygital Mail.app` 拖进废纸篓；Windows 在「设置 › 应用」里卸载）。通过：卸载后没有 Phygital Mail 后端进程；macOS「系统设置 › 通用 › 登录项」和 Windows 任务管理器「启动应用」里都没有 Phygital Mail；注销再登录也没有 Phygital Mail 启动。
+- [ ] **Fresh install**: Install and open on a user that never had Phygital Mail. Add the test account. Pass: the window opens and mail arrives. The process list shows one backend and one UI.
+- [ ] **Upgrade from the previous version**: Install the previous release first. Add an account, set background mail to "Always keep running", close the window, and leave the backend running. Then install the new version and open it. Pass: the old backend, which the UI started, is replaced by the new backend (the version from `--version` or "About" matches). Mail and notifications still work. Background mail is still "Always keep running", and the login item is still there.
+- [ ] **Upgrade with a backend the user started**: Start an old backend by hand with `phygital-mail --headless`. Then open the new UI. Pass: this backend is not stopped. The UI tells the user that its version is wrong and that they must restart it themselves.
+- [ ] **Upgrade does not lose or resend the outbox**: Before the upgrade, go offline, write a message, and click send so it stays in the outbox. After the upgrade, go online. Pass: the message is sent only once, the outbox is empty, and the recipient gets exactly one copy.
+- [ ] **Uninstall**: Uninstall while the mode is "Always keep running" and the backend is running. On macOS, drag `Phygital Mail.app` to the Trash. On Windows, uninstall in "Settings > Apps". Pass: after uninstall, no Phygital Mail backend process remains. Phygital Mail is gone from "System Settings > General > Login Items" on macOS and from "Startup apps" in Windows Task Manager. After you log out and in again, Phygital Mail does not start.
 
 ## macOS
 
-通知与权限：
+Notifications and permissions:
 
-- [ ] **通知授权只问一次**：全新安装后第一次需要通知时。通过：只弹一次通知授权；「系统设置 › 通知」里只有一个 Phygital Mail，名字和图标是 Phygital Mail 的，没有第二个条目或无图标的条目。
-- [ ] **后端发的通知带发件人头像**：关掉窗口，用另一个邮箱给测试账户发信。通过：通知由后端发出，左侧是发件人头像（communication 通知），标题是 Phygital Mail。
-- [ ] **验证码横幅**：关掉窗口，给测试账户发一封带登录验证码的信。通过：后端弹出验证码通知，可以复制验证码。
-- [ ] **后端不出现在 Dock 和 ⌘Tab**：关掉窗口只留后端。通过：Dock 和应用切换器里都没有 Phygital Mail。
+- [ ] **Notification permission is asked only once**: The first time a notification is needed after a fresh install. Pass: the permission prompt appears only once. "System Settings > Notifications" shows only one Phygital Mail, with the Phygital Mail name and icon. There is no second entry and no entry without an icon.
+- [ ] **Backend notifications show the sender avatar**: Close the window and send mail to the test account from the other mailbox. Pass: the backend sends the notification. The sender avatar is on the left (a communication notification), and the title is Phygital Mail.
+- [ ] **Verification code banner**: Close the window and send the test account a message that has a login verification code. Pass: the backend shows a code notification, and you can copy the code.
+- [ ] **Backend does not show in the Dock or in Cmd+Tab**: Close the window and leave only the backend. Pass: Phygital Mail is in neither the Dock nor the app switcher.
 
-登录项（`SMAppService`）：
+Login item (`SMAppService`):
 
-- [ ] **首次登记**：后台收信选「一直继续」。通过：系统提示有新的登录项（第一次需要用户允许）；「系统设置 › 通用 › 登录项」里出现 Phygital Mail。
-- [ ] **登录只起后端和托盘**：保持「一直继续」，注销再登录。通过：后端和菜单栏图标起来，不开窗口（Dock 图标可能闪一下，可以接受）；关窗前收到的新信照常通知。
-- [ ] **在系统设置里关掉登录项**：在「系统设置 › 通用 › 登录项」关掉 Phygital Mail，再打开 Phygital Mail 的设置。通过：后台收信下面显示「系统设置里已关闭 Phygital Mail 的登录启动；请在那里重新开启」；再注销登录，Phygital Mail 不启动。
+- [ ] **First registration**: Set background mail to "Always keep running". Pass: the system says there is a new login item (the user must allow it the first time). Phygital Mail appears in "System Settings > General > Login Items".
+- [ ] **Login starts only the backend and the tray**: Keep "Always keep running", then log out and in. Pass: the backend and the menu bar icon start, and no window opens (the Dock icon may flash, which is fine). New mail that arrived before login still triggers notifications.
+- [ ] **Turn off the login item in System Settings**: In "System Settings > General > Login Items", turn off Phygital Mail. Then open the Phygital Mail settings. Pass: under background mail it shows "Login launch for Phygital Mail is turned off in System Settings. Turn it on again there". After you log out and in, Phygital Mail does not start.
 
-界面与后端：
+UI and backend:
 
-- [ ] **点通知唤起界面并显示到最前**：没有界面进程时点一条新邮件通知。通过：界面启动，窗口到最前面（界面是直接 exec 起来的，重点看它不被压在别的窗口后面），打开的就是这封信。
-- [ ] **自定义数据目录下连点两次**：用 `--data-dir` 指向一个测试目录跑后端，没有界面时快速点两次通知。通过：最终只剩一个界面窗口（目前可能先起两个界面；若第二个没有把请求交给第一个并退出，开 issue）。
+- [ ] **Clicking a notification opens the UI in front**: With no UI process running, click a new-mail notification. Pass: the UI starts and the window comes to the front (the UI is started by a direct exec, so check that it is not buried behind other windows). The message that opens is the one from the notification.
+- [ ] **Two quick clicks with a custom data directory**: Run the backend with `--data-dir` pointing to a test directory. With no UI running, click a notification twice quickly. Pass: only one UI window is left in the end. Two UIs may start first right now. If the second one does not hand its request to the first and exit, file an issue.
 
-## Windows（安装程序和 MSIX 都走）
+## Windows (run for both the installer and MSIX)
 
-- [ ] **原生通知**：关掉窗口，给测试账户发信。通过：右下角弹出通知，名字和图标是 Phygital Mail；「设置 › 系统 › 通知」里只有一个 Phygital Mail 条目；点通知打开这封信。
-- [ ] **验证码横幅**：关掉窗口，发一封带验证码的信。通过：后端弹出验证码通知。
-- [ ] **托盘**：关掉窗口后托盘图标还在。通过：「打开 Phygital Mail」打开窗口；写信入口打开写信窗口；「退出并停止收信」退出后没有 Phygital Mail 进程。
-- [ ] **MSIX 登录启动（`StartupTask`）**：后台收信选「一直继续」，再关回别的模式。通过：任务管理器「启动应用」里 Phygital Mail 随之变成「已启用」/「已禁用」；选「一直继续」时注销登录后只有后端和托盘、没有窗口。这段 WinRT 代码从没在真机上跑过，出任何错都开 issue。
-- [ ] **MSIX 在任务管理器里被禁用**：在任务管理器「启动应用」禁用 Phygital Mail，再打开 Phygital Mail 设置。通过：后台收信下面显示登录启动已在系统里关闭的提示。
-- [ ] **安装程序版的 Run 键**：非 MSIX 版选「一直继续」。通过：`HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 里有指向 `Phygital Mail.exe` 的一项；关回别的模式后这一项消失；注销登录后只起后端和托盘。
+- [ ] **Native notifications**: Close the window and send mail to the test account. Pass: a notification pops up at the bottom right with the Phygital Mail name and icon. "Settings > System > Notifications" has only one Phygital Mail entry. Clicking the notification opens that message.
+- [ ] **Verification code banner**: Close the window and send a message with a verification code. Pass: the backend shows a code notification.
+- [ ] **Tray**: After you close the window, the tray icon is still there. Pass: "Open Phygital Mail" opens the window. The compose entry opens the compose window. "Quit and stop receiving mail" quits, and no Phygital Mail process remains.
+- [ ] **MSIX login launch (`StartupTask`)**: Set background mail to "Always keep running", then switch back to another mode. Pass: in Task Manager "Startup apps", Phygital Mail changes to "Enabled" or "Disabled" to match. With "Always keep running", after you log out and in, only the backend and the tray run, with no window. This WinRT code has never run on a real machine, so file an issue for any error.
+- [ ] **MSIX disabled in Task Manager**: In Task Manager "Startup apps", disable Phygital Mail. Then open the Phygital Mail settings. Pass: under background mail, a notice says that login launch is turned off in the system.
+- [ ] **Run key for the installer build**: On the non-MSIX build, choose "Always keep running". Pass: `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` has an entry that points to `Phygital Mail.exe`. After you switch back to another mode, the entry is gone. After you log out and in, only the backend and the tray start.
 
 ## Linux
 
-- [ ] **后端常驻并发通知**：打开 Phygital Mail，后台收信选「关窗后继续，退出即停止」，关窗后发信。通过：桌面通知弹出，名字是 Phygital Mail；托盘（有托盘的桌面上）还在。
-- [ ] **验证码横幅**：同上，发一封带验证码的信。通过：弹出验证码通知。
-- [ ] **systemd 用户服务**：按 README「Receive mail from login on Linux」写好 `phygital-mail.service` 并 `systemctl --user enable --now phygital-mail`，然后打开桌面应用。通过：界面连上这个后端；退出界面后 `systemctl --user status phygital-mail` 仍是 active；重新登录后后端自己起来并发通知。
+- [ ] **Backend stays and sends notifications**: Open Phygital Mail, set background mail to "Keep running after closing the window, stop on quit", close the window, and send mail. Pass: a desktop notification appears with the name Phygital Mail. On desktops that have a tray, the tray icon is still there.
+- [ ] **Verification code banner**: Same as above, with a message that has a verification code. Pass: a code notification appears.
+- [ ] **systemd user service**: Write `phygital-mail.service` as in the README section "Receive mail from login on Linux", run `systemctl --user enable --now phygital-mail`, then open the desktop app. Pass: the UI connects to this backend. After you quit the UI, `systemctl --user status phygital-mail` still shows active. After you log in again, the backend starts on its own and sends notifications.
 
-## 所有平台
+## All platforms
 
-后端生命周期：
+Backend lifecycle:
 
-- [ ] **界面启动并连上后端**：没有后端时打开 Phygital Mail。通过：起一个 `--headless` 后端，界面连上它，收信正常。
-- [ ] **退出只停界面起的后端**：分别用界面起的后端和手动 `phygital-mail --headless` 起的后端，各点一次「退出」。通过：前者后端退出；后者后端留着。
-- [ ] **后端崩溃**：界面开着时杀掉后端进程（`kill -9` / 任务管理器结束任务）。通过：界面显示「Phygital Mail 的后台进程意外退出。再次打开 Phygital Mail 即可重新启动它。」；再打开 Phygital Mail 时后端重新起来。
-- [ ] **启动出错的对话框**：已有一个 Phygital Mail 在用这个数据目录时，用另一个可执行文件或另一个用户的身份打开同一目录；把数据目录设成不可读。通过：分别弹出「Phygital Mail 已在运行」和「Phygital Mail 无法打开数据目录」的对话框，而不是静默退出。
+- [ ] **UI starts and connects to the backend**: Open Phygital Mail when no backend is running. Pass: a `--headless` backend starts, the UI connects to it, and mail works.
+- [ ] **Quit stops only a backend the UI started**: Click "Quit" once with a UI-started backend, and once with a backend started by hand with `phygital-mail --headless`. Pass: the first backend exits. The second stays.
+- [ ] **Backend crash**: With the UI open, kill the backend process (`kill -9`, or end the task in Task Manager). Pass: the UI shows "The Phygital Mail background process quit unexpectedly. Open Phygital Mail again to restart it." When you open Phygital Mail again, the backend starts again.
+- [ ] **Startup error dialogs**: Open the same data directory in two cases. In the first, another Phygital Mail is already using it, and you open it with another executable or as another user. In the second, you make the data directory unreadable. Pass: the dialogs "Phygital Mail is already running" and "Phygital Mail cannot open the data directory" appear, instead of a silent exit.
 
-关窗与后台收信（三种模式各试关窗和退出）：
+Closing the window and background mail (try closing the window and quitting in each of the three modes):
 
-- [ ] **关窗后停止**：关窗后。通过：界面和后端都退出，没有 Phygital Mail 进程，不再通知。
-- [ ] **关窗后继续，退出即停止**：关窗后界面先隐藏、后端留着并通知；在托盘点「退出」后所有 Phygital Mail 进程退出。
-- [ ] **一直继续**：关窗和「退出」后后端都留着并通知；托盘上有「退出并停止收信」，点它后后端也退出。界面已退出（关窗满 5 分钟或登录只起后端）时，托盘的「退出」没有界面可关，后端随之退出。
-- [ ] **关窗先隐藏，5 分钟后退出界面进程**：在后两种模式下关窗。通过：5 分钟内从托盘、Dock 或点通知重开，窗口立即出现，界面进程还是同一个（PID 不变）；隐藏满 5 分钟后，不带 `--headless` 的界面进程和 WebView 子进程都退出，后端留着并通知；这时开着撰写窗口的话，界面等最后一个撰写窗口关掉才退出。
+- [ ] **Stop after closing the window**: After you close the window. Pass: the UI and the backend both exit, no Phygital Mail process remains, and no more notifications arrive.
+- [ ] **Keep running after closing the window, stop on quit**: After you close the window, the UI hides first, and the backend stays and sends notifications. After you click "Quit" in the tray, all Phygital Mail processes exit.
+- [ ] **Always keep running**: After you close the window and after "Quit", the backend stays and sends notifications. The tray has "Quit and stop receiving mail", and clicking it also exits the backend. If the UI has already exited (the window was closed for 5 minutes, or login started only the backend), "Quit" in the tray has no UI to close, so the backend exits with it.
+- [ ] **Closing the window hides first, then the UI process exits after 5 minutes**: Close the window in the last two modes. Pass: within 5 minutes, reopening from the tray, the Dock, or a notification click shows the window at once, and the UI process is the same one (the PID does not change). After the window has been hidden for 5 minutes, the UI process without `--headless` and its WebView child processes both exit, and the backend stays and sends notifications. If a compose window is open at that moment, the UI waits until the last compose window closes before it exits.
 
-MCP 发送确认：
+MCP send confirmation:
 
-- [ ] **没有界面时的 MCP 发送**：「通过 MCP 发送」设为需要确认，关掉窗口，让 AI 工具通过 `phygital-mail mcp` 发一封信。通过：弹出通知，只提示有待确认的发送，不含收件人、主题、正文等邮件内容；点它打开界面并显示确认卡片，卡片上列出收件人；确认前信不发出。
+- [ ] **MCP send with no UI**: Set "Send via MCP" to require confirmation, close the window, and have an AI tool send a message through `phygital-mail mcp`. Pass: a notification appears that only says a send is waiting for confirmation. It has no mail content such as recipients, subject, or body. Clicking it opens the UI and shows the confirmation card, and the card lists the recipients. The message is not sent before you confirm.

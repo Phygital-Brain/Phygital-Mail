@@ -41,7 +41,7 @@ type Summary struct {
 	Upto int64
 }
 
-// Command is a question that runs a skill on a draft (翻译, 调整格式): the
+// Command is a question that runs a skill on a draft (Translate, Adjust format): the
 // model never sees it. Lang is the target language of a translation.
 type Command struct {
 	Skill string `json:"skill"`

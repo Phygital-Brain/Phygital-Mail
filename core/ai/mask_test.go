@@ -297,7 +297,7 @@ func TestAGenJudgeAnswersAMaskedName(t *testing.T) {
 	assert.Equal(t, 1.0, *got[0].Probability)
 }
 
-// A category set to 拦截 sends nothing: a run that would send it fails
+// A category set to Block sends nothing: a run that would send it fails
 // naming it, at the step that would, and every request is recorded with
 // its run's feature.
 func TestABlockedRunStopsAtTheStepThatWouldSendIt(t *testing.T) {

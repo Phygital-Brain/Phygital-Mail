@@ -21,11 +21,11 @@ type TemplateOpts struct {
 	Placeholder  string
 	Error        string // in place of Preview; the box turns red
 	Preview      string // what the value gives, as an example
-	PreviewLabel string // before Preview, as 示例
+	PreviewLabel string // before Preview, as Example
 }
 
 // TemplateField edits *value, a template of literal text and {id} tokens
-// (a 命名模板): tokens show as chips that a button takes out, then an
+// (a naming template): tokens show as chips that a button takes out, then an
 // input for the text after them; the buttons below add a token at the end,
 // and Backspace in the empty input takes out the last one. Text between
 // tokens stays as typed. An {id} not in Tokens is text.

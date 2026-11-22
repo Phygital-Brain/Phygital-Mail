@@ -6,7 +6,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// 普通 Rename 会替换已有空目录；RENAME_EXCL 把判重和发布放在同一原子操作中。
+// A plain Rename replaces an existing empty directory. RENAME_EXCL does the existence check and the publish in one atomic step.
 func publishSkillDir(root *os.Root, from, to string) error {
 	dir, err := root.Open(".")
 	if err != nil {

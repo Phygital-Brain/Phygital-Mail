@@ -31,7 +31,7 @@ import (
 )
 
 func TestRemoteImagesAvatarSetting(t *testing.T) {
-	defer i18n.SetLanguage("zh-CN")
+	defer i18n.SetLanguage("en")
 	for _, tc := range []struct {
 		lang  string
 		words []string
@@ -69,7 +69,7 @@ const (
 	aiModels = iota
 	aiFeatures
 	aiMCP  // the MCP servers Assistant uses
-	aiApps // 接入 AI 应用: the Local API
+	aiApps // AI apps: the Local API
 )
 
 var aiPages = []string{"models", "features", "mcp", "clients"}
@@ -140,10 +140,10 @@ func (h *harness) called(call string) {
 func TestSettingsAccountEdit(t *testing.T) {
 	h, acc := withAccount(t)
 	h.openSettings(accountRoute(acc.ID))
-	h.see("基本信息")
-	h.see("登录与服务器")
-	h.fillRow("发件人名称", "Alice Liddell")
-	h.fillRow("侧栏显示名称", "个人")
+	h.see("Basics")
+	h.see("Sign-in and servers")
+	h.fillRow("Sender name", "Alice Liddell")
+	h.fillRow("Name in the sidebar", "个人")
 	h.advance(599 * time.Millisecond)
 	h.drain()
 	if got := h.account(acc.ID); got.Name != "alice" {
@@ -166,17 +166,17 @@ func TestSettingsAccountEdit(t *testing.T) {
 	}
 
 	// Sync range and Sync now.
-	h.click("每个文件夹最近 500 封")
-	h.click("最近 3 个月")
+	h.click("Latest 500 per folder")
+	h.click("Last 3 months")
 	h.until("sync range saved", func() bool { return h.account(acc.ID).Sync == core.SyncRange{Months: 3} })
-	h.click("最近 3 个月")
-	h.click("全部")
+	h.click("Last 3 months")
+	h.click("All")
 	h.until("sync range saved", func() bool { return h.account(acc.ID).Sync == core.SyncRange{} })
-	h.click("立即同步")
-	h.see("已同步 · 刚刚")
+	h.click("Sync now")
+	h.see("Synced · just now")
 }
 
-// An IMAP and SMTP account has one 服务器 row naming both servers, and its 编辑
+// An IMAP and SMTP account has one Server row naming both servers, and its Edit
 // opens the servers dialog; no row of its own for each server.
 func TestSettingsAccountOneServerRow(t *testing.T) {
 	h, acc := withAccount(t)
@@ -184,11 +184,11 @@ func TestSettingsAccountOneServerRow(t *testing.T) {
 	h.see(i18n.T("settings.account.server"))
 	h.see("IMAP · " + acc.Receiving.Host)
 	h.see("SMTP · " + acc.Sending.Host)
-	if h.tt.HasText(i18n.T("settings.account.servers")) { // 服务器设置 is the receive-only and JMAP page's row
+	if h.tt.HasText(i18n.T("settings.account.servers")) { // Server settings is the receive-only and JMAP page's row
 		t.Fatal("the plain account has the servers row of the others")
 	}
-	h.click("编辑")
-	h.see("IMAP 服务器")
+	h.click("Edit")
+	h.see("IMAP server")
 	h.see(i18n.T("settings.account.servers.security"))
 }
 
@@ -197,14 +197,14 @@ func TestSettingsAccountOneServerRow(t *testing.T) {
 func TestSettingsAccountAIInstructions(t *testing.T) {
 	h, acc := withAccount(t)
 	p := h.openSettings(accountRoute(acc.ID))
-	h.see("助手指令")
+	h.see("Assistant Instructions")
 	f := p.forms[acc.ID]
 	long := strings.Repeat("长", core.MaxAIInstructions+1)
 	f.ai = long
 	p.edited(acc.ID, f, fieldAI)
 	h.advance(accountSaveDelay)
 	h.drain()
-	h.see("最多 2000 个字")
+	h.see("At most 2000 characters")
 	if got := h.account(acc.ID).AIInstructions; got != "" {
 		t.Fatalf("too long instructions saved: %d runes", len([]rune(got)))
 	}
@@ -228,7 +228,7 @@ func TestSettingsAccountIcon(t *testing.T) {
 	}
 
 	p.iconSelected = "label:shield-keyhole"
-	h.click("保存")
+	h.click("Save")
 	// The save is written before its result closes the dialog, a frame on: wait for both.
 	h.until("icon saved, the dialog closed", func() bool {
 		return h.account(acc.ID).Icon == "label:shield-keyhole" && !p.open
@@ -236,7 +236,7 @@ func TestSettingsAccountIcon(t *testing.T) {
 
 	p.openDialog("icon", h.account(acc.ID))
 	p.iconSelected = ""
-	h.click("保存")
+	h.click("Save")
 	h.until("icon reset", func() bool {
 		return h.account(acc.ID).Icon == ""
 	})
@@ -255,7 +255,7 @@ func TestSettingsAccountCustomIconUpload(t *testing.T) {
 	h.plat.files = []string{tmpFile}
 	p.uploadAccountIcon()
 	h.until("custom icon uploaded into selection", func() bool { return string(p.iconUpload) == svgData })
-	h.click("保存")
+	h.click("Save")
 	h.until("custom icon saved to account", func() bool {
 		return strings.HasPrefix(h.account(acc.ID).Icon, "image:")
 	})
@@ -271,9 +271,9 @@ func TestSettingsAccountEditFailureReverts(t *testing.T) {
 	p.update = func(context.Context, int64, core.AccountPatch) (core.Account, error) {
 		return core.Account{}, errors.New("disk full")
 	}
-	h.fillRow("发件人名称", "Nope")
+	h.fillRow("Sender name", "Nope")
 	h.advance(600 * time.Millisecond)
-	h.see("出错了：disk full")
+	h.see("Something went wrong: disk full")
 	h.until("name reverted", func() bool { return p.forms[acc.ID].name == "alice" })
 }
 
@@ -286,12 +286,12 @@ func TestSettingsDefaultAccount(t *testing.T) {
 	h.until("initial load", func() bool { return h.app.loaded })
 	h.openSettings(accountRoute(b.ID))
 	h.see("bob@example.com")
-	if h.tt.HasText("· 默认发件") {
+	if h.tt.HasText("· Default sending account") {
 		t.Fatalf("bob shows as the default: %q", h.tt.Texts())
 	}
-	h.click("设为默认发件账户")
+	h.click("Default sending account")
 	h.until("bob is the default", func() bool { return h.account(b.ID).IsDefault && !h.account(a.ID).IsDefault })
-	h.until("the header says so", func() bool { return h.tt.HasText("· 默认发件") })
+	h.until("the header says so", func() bool { return h.tt.HasText("· Default sending account") })
 }
 
 func TestSettingsReorderAccounts(t *testing.T) {
@@ -336,8 +336,8 @@ func TestSettingsRemoveAccount(t *testing.T) {
 	h, acc := withAccount(t)
 	h.openSettings(accountRoute(acc.ID))
 	h.clickRemove()
-	h.see("服务器上的邮件不受影响。")
-	h.click("删除")
+	h.see("Mail on the server is not affected.")
+	h.click("Delete")
 	h.until("onboarding", func() bool { return h.app.route.Page == PageOnboarding })
 	if accs, err := h.env.Svc.ListAccounts(context.Background()); err != nil || len(accs) != 0 {
 		t.Fatalf("accounts %+v, %v", accs, err)
@@ -347,15 +347,15 @@ func TestSettingsRemoveAccount(t *testing.T) {
 func TestSettingsReauthBanner(t *testing.T) {
 	h, acc := withAccount(t)
 	h.openSettings(accountRoute(acc.ID))
-	h.see("已同步")
+	h.see("Synced")
 	h.env.IMAP(acc.ID).SetPassword("x")
 	_ = h.env.Svc.SyncNow(context.Background(), acc.ID)
-	banner := "。本地邮件仍可查看和搜索，写好的邮件会留在发件箱，重新登录后自动发出。"
+	banner := ". Mail on this computer can still be read and searched; mail you write stays in the outbox and goes out once you sign in again."
 	h.until("the banner", func() bool {
 		h.advance(refreshEvery)
 		return h.tt.HasText(banner)
 	})
-	r, ok := h.tt.Find("需要处理")
+	r, ok := h.tt.Find("Needs attention")
 	if !ok {
 		t.Fatalf("no red dot: %q", h.tt.Texts())
 	}
@@ -365,9 +365,9 @@ func TestSettingsReauthBanner(t *testing.T) {
 	}
 
 	h.env.IMAP(acc.ID).SetPassword("secret") // the user changed it back on the server
-	h.click("更新密码")
-	h.fill("密码", "secret")
-	h.click("保存")
+	h.click("Update Password")
+	h.fill("Password", "secret")
+	h.click("Save")
 	h.until("signed in again", func() bool { return h.account(acc.ID).Status == "ok" })
 	h.until("the banner goes", func() bool { return !h.tt.HasText(banner) })
 }
@@ -379,15 +379,15 @@ func TestSettingsPasswordWhitespace(t *testing.T) {
 	const pasted = "\r\n abcd-efgh\tijkl\u00a0mnop \n"
 	p.secret = pasted
 	h.tt.Frame()
-	h.see("检测到空格、换行或零宽字符，可能是复制时带入的。是否清除？")
+	h.see("Spaces, line breaks or zero-width characters detected. They may have been copied with the password. Remove them?")
 	if p.secret != pasted {
 		t.Fatal("password changed without confirmation")
 	}
-	h.click("清除空白字符")
+	h.click("Remove whitespace")
 	if p.secret != "abcd-efghijklmnop" {
 		t.Fatalf("password after cleanup %q", p.secret)
 	}
-	if h.tt.HasText("检测到空格、换行或零宽字符") {
+	if h.tt.HasText("Spaces, line breaks or zero-width characters detected") {
 		t.Fatal("cleanup hint stayed after cleanup")
 	}
 }
@@ -397,25 +397,25 @@ func TestSettingsPasswordVisibility(t *testing.T) {
 	p := h.openSettings(accountRoute(acc.ID))
 	p.openDialog("password", acc)
 	h.tt.Frame()
-	h.fill("密码", "typed-secret")
-	h.click("显示密码")
-	h.see("隐藏密码")
+	h.fill("Password", "typed-secret")
+	h.click("Show password")
+	h.see("Hide password")
 	if p.secret != "typed-secret" {
 		t.Fatal("showing the password changed its value")
 	}
-	h.click("隐藏密码")
-	h.see("显示密码")
+	h.click("Hide password")
+	h.see("Show password")
 	if p.secret != "typed-secret" {
 		t.Fatal("hiding the password changed its value")
 	}
-	h.click("显示密码")
-	h.click("取消")
+	h.click("Show password")
+	h.click("Cancel")
 	p.openDialog("password", acc)
 	h.tt.Frame()
 	if p.secret != "" {
 		t.Fatal("reopening the password dialog kept the password")
 	}
-	h.see("显示密码")
+	h.see("Show password")
 }
 
 func diff(a, b uint8) int {
@@ -447,9 +447,9 @@ func TestSettingsCache(t *testing.T) {
 	p := h.openSettings(accountRoute(acc.ID))
 	h.until("usage", func() bool { return p.usage[acc.ID] > 0 })
 	h.see(formatBytes(p.usage[acc.ID]))
-	h.click("清理附件缓存")
-	h.see("清理附件缓存？")
-	h.click("清理")
+	h.click("Clear attachment cache")
+	h.see("Clear the attachment cache?")
+	h.click("Clear")
 	h.until("cleared", func() bool { return p.usage[acc.ID] == 0 })
 	h.see("0 B")
 	if n, err := h.env.Svc.AttachmentCacheUsage(ctx, acc.ID); err != nil || n != 0 {
@@ -458,17 +458,17 @@ func TestSettingsCache(t *testing.T) {
 }
 
 func TestSettingsGeneralApplies(t *testing.T) {
-	t.Cleanup(func() { i18n.SetLanguage("zh-CN") })
+	t.Cleanup(func() { i18n.SetLanguage("en") })
 	h, _ := withAccount(t)
 	h.openSettings("general")
-	h.see("外观")
-	h.click("深色")
+	h.see("Appearance")
+	h.click("Dark")
 	h.called("SetThemeSource dark")
 	px := h.tt.Image().RGBAAt(2, 400) // the window's left inset shows its color
 	if int(px.R)+int(px.G)+int(px.B) > 3*96 {
 		t.Fatalf("window pixel %v is not dark", px)
 	}
-	h.click("开机时自动启动")
+	h.click("Open at login")
 	h.called("SetOpenAtLogin true")
 	if got := langName("zh-TW"); got != "正體中文" {
 		t.Fatalf("langName(zh-TW) = %q, want 正體中文", got)
@@ -535,11 +535,11 @@ func TestSettingsRapidTogglesOrdered(t *testing.T) {
 		}
 	})
 	h.openSettings("general")
-	h.click("开机时自动启动")
+	h.click("Open at login")
 	h.until("the first save blocks", func() bool { return calls.Load() == 1 })
-	h.click("在菜单栏显示未读数")
-	h.click("通知里显示邮件预览")
-	h.click("开机时自动启动")
+	h.click("Show the unread count in the menu bar")
+	h.click("Show a preview in notifications")
+	h.click("Open at login")
 	close(release)
 	released = true
 	h.until("saves done", func() bool { return h.app.writes.keys["settings"] == nil })
@@ -564,9 +564,9 @@ func TestSettingsSaveFailureReverts(t *testing.T) {
 		return core.Settings{}, errors.New("disk full")
 	}
 	h.openSettings("general")
-	h.click("开机时自动启动")
+	h.click("Open at login")
 	h.called("SetOpenAtLogin true")
-	h.see("出错了：disk full")
+	h.see("Something went wrong: disk full")
 	if h.app.settings.LaunchAtLogin {
 		t.Fatal("the failed setting stayed on")
 	}
@@ -580,11 +580,11 @@ func (h *harness) loginCalls() []string {
 
 func TestSettingsLoginItemFollowsBothSettings(t *testing.T) {
 	old := goos
-	goos = "darwin" // Linux registers 一直继续 not at all (TestSettingsLoginItemNotForBackendOnLinux)
+	goos = "darwin" // Linux registers Always keep receiving not at all (TestSettingsLoginItemNotForBackendOnLinux)
 	t.Cleanup(func() { goos = old })
 	h, _ := withAccount(t)
 	h.setLayout(func(st *core.Settings) { st.BackgroundReceive = core.BackgroundReceiveAlways })
-	h.until("registered for 一直继续", func() bool { return slices.Equal(h.loginCalls(), []string{"SetOpenAtLogin true"}) })
+	h.until("registered for Always keep receiving", func() bool { return slices.Equal(h.loginCalls(), []string{"SetOpenAtLogin true"}) })
 	h.setLayout(func(st *core.Settings) { st.LaunchAtLogin = true }) // the one login item serves both
 	h.setLayout(func(st *core.Settings) { st.BackgroundReceive = core.BackgroundReceiveUntilQuit })
 	h.setLayout(func(st *core.Settings) { st.LaunchAtLogin = false })
@@ -600,7 +600,7 @@ func TestSettingsLoginItemNotForBackendOnLinux(t *testing.T) {
 	h, _ := withAccount(t)
 	h.setLayout(func(st *core.Settings) { st.BackgroundReceive = core.BackgroundReceiveAlways })
 	h.setLayout(func(st *core.Settings) { st.LaunchAtLogin = true })
-	h.until("only 开机时自动启动 registers", func() bool { return slices.Equal(h.loginCalls(), []string{"SetOpenAtLogin true"}) })
+	h.until("only Open at login registers", func() bool { return slices.Equal(h.loginCalls(), []string{"SetOpenAtLogin true"}) })
 }
 
 func TestSettingsLoginItemOffInSystem(t *testing.T) {
@@ -609,15 +609,15 @@ func TestSettingsLoginItemOffInSystem(t *testing.T) {
 	h.plat.loginOff = true // the user turned it off in the system's login items
 	h.plat.mu.Unlock()
 	h.openSettings("general")
-	h.click("开机时自动启动")
-	h.see("系统设置里已关闭 Phygital Mail 的登录启动")
+	h.click("Open at login")
+	h.see("Login startup is off for Phygital Mail in your system's settings")
 	h.plat.mu.Lock()
 	h.plat.loginOff = false
 	h.plat.mu.Unlock()
 	h.post(func() { h.app.SetForeground(true) }) // back from the system's settings
 	h.until("the note gone", func() bool {
 		h.tt.Frame()
-		return !h.tt.HasText("系统设置里已关闭 Phygital Mail 的登录启动")
+		return !h.tt.HasText("Login startup is off for Phygital Mail in your system's settings")
 	})
 	if got := h.loginCalls(); !slices.Equal(got, []string{"SetOpenAtLogin true"}) {
 		t.Fatalf("login calls %v: Phygital Mail must not register again by itself", got)
@@ -629,23 +629,23 @@ func TestSettingsPrivacyAndAbout(t *testing.T) {
 	h.openSettings("masking")
 	h.see(i18n.T("settings.keychain.ok"))
 	h.openSettings("about")
-	h.see("版本 " + Version)
-	h.click("加星标") // no gh: GitHub stars it
+	h.see("Version " + Version)
+	h.click("Star") // no gh: GitHub stars it
 	h.called("OpenURL https://github.com/Phygital-Brain/phygital-mail")
-	h.click("检查更新")
+	h.click("Check for Updates")
 	h.called("CheckForUpdates")
 	h.plat.mu.Lock()
 	h.plat.latest = "9.0.0"
 	h.plat.mu.Unlock()
 	h.openSettings("masking")
 	h.openSettings("about")
-	h.click("升级到 9.0.0")
+	h.click("Update to 9.0.0")
 	h.plat.mu.Lock()
 	h.plat.gh = true
 	h.plat.mu.Unlock()
 	h.openSettings("masking")
 	h.openSettings("about")
-	h.click("加星标")
+	h.click("Star")
 	h.called("StarRepo")
 	h.see("GitHub") // starred: a link like the others
 }
@@ -686,10 +686,10 @@ func (b *blockingUpdate) Log() []string {
 // saveServers opens the servers dialog, sets the hosts and saves.
 func (h *harness) saveServers(imap, smtp string) {
 	h.t.Helper()
-	h.click("编辑")
-	h.fill("IMAP 服务器", imap)
-	h.fill("SMTP 服务器", smtp)
-	h.click("保存")
+	h.click("Edit")
+	h.fill("IMAP server", imap)
+	h.fill("SMTP server", smtp)
+	h.click("Save")
 }
 
 func TestSettingsAccountWritesOrdered(t *testing.T) {
@@ -699,7 +699,7 @@ func TestSettingsAccountWritesOrdered(t *testing.T) {
 	p.update = b.update
 	h.saveServers("localhost", "127.0.0.1")
 	h.until("the first save blocks", func() bool { return len(b.Log()) == 1 })
-	h.click("取消")
+	h.click("Cancel")
 	h.saveServers("127.0.0.1", "localhost")
 	h.drain()
 	if got := b.Log(); len(got) != 1 {
@@ -721,9 +721,9 @@ func TestSettingsStaleDialogResult(t *testing.T) {
 	p.update = b.update
 	h.saveServers("localhost", "127.0.0.1")
 	h.until("the first save blocks", func() bool { return len(b.Log()) == 1 })
-	h.click("取消")
-	h.click("编辑")
-	h.fill("IMAP 服务器", "typing.example")
+	h.click("Cancel")
+	h.click("Edit")
+	h.fill("IMAP server", "typing.example")
 	close(b.release)
 	h.until("the first save ends", func() bool { return len(b.Log()) == 2 })
 	h.until("the reload after it", func() bool { h.drain(); return h.app.writes.chains[accountRoute(acc.ID)] == nil })
@@ -751,7 +751,7 @@ func TestSettingsSavedFieldSurvivesStaleLoad(t *testing.T) {
 	h.app.load()
 	staleGen := h.app.loads.Gen()
 	h.until("the stale load runs", func() bool { return calls.Load() == 1 })
-	h.fillRow("发件人名称", "Alice Liddell")
+	h.fillRow("Sender name", "Alice Liddell")
 	h.advance(accountSaveDelay)
 	h.until("saved", func() bool { return p.forms[acc.ID].ok.Name == "Alice Liddell" })
 	if h.app.accounts[0].Name != "Alice Liddell" {
@@ -782,7 +782,7 @@ func TestSettingsStaleLoadKeepsSavedSettings(t *testing.T) {
 	h.app.load()
 	h.until("the load read", func() bool { return calls.Load() == 1 })
 	h.openSettings("general")
-	h.click("开机时自动启动")
+	h.click("Open at login")
 	h.until("saved", func() bool { return h.app.writes.keys["settings"] == nil && h.app.settingsOK.LaunchAtLogin })
 	gen := h.app.loads.Gen()
 	close(release)
@@ -793,7 +793,7 @@ func TestSettingsStaleLoadKeepsSavedSettings(t *testing.T) {
 }
 
 func TestSettingsLanguageAtStart(t *testing.T) {
-	t.Cleanup(func() { i18n.SetLanguage("zh-CN") })
+	t.Cleanup(func() { i18n.SetLanguage("en") })
 	h := newHarness(t, func(e *coretest.Env) {
 		e.AddAccount(t, "alice@example.com")
 		st, err := e.Svc.GetSettings(context.Background())
@@ -857,7 +857,7 @@ func TestSettingsLoadDuringSaveKeepsEdit(t *testing.T) {
 	h, _ := withAccount(t)
 	g := gateSettings(h)
 	h.openSettings("general")
-	h.click("开机时自动启动")
+	h.click("Open at login")
 	h.until("the save blocks", func() bool { return g.saves.Load() == 1 })
 	gen := g.staleLoad(h)
 	close(g.releaseSave)
@@ -873,7 +873,7 @@ func TestSettingsLoadBeforeSaveKeepsBothEdits(t *testing.T) {
 	h, _ := withAccount(t)
 	g := gateSettings(h)
 	h.openSettings("general")
-	h.click("开机时自动启动")
+	h.click("Open at login")
 	h.until("the save blocks", func() bool { return g.saves.Load() == 1 })
 	gen := g.staleLoad(h)
 	close(g.releaseLoad)
@@ -881,7 +881,7 @@ func TestSettingsLoadBeforeSaveKeepsBothEdits(t *testing.T) {
 	if !h.app.settings.LaunchAtLogin {
 		t.Fatal("a load during the save reverted the edit")
 	}
-	h.click("在菜单栏显示未读数")
+	h.click("Show the unread count in the menu bar")
 	close(g.releaseSave)
 	h.until("saves done", func() bool { return h.app.writes.keys["settings"] == nil })
 	st, err := h.env.Svc.GetSettings(context.Background())
@@ -956,7 +956,7 @@ func TestLocalAPIDefaultOff(t *testing.T) {
 		t.Fatal("the Local API is on by default")
 	}
 	h.aiTab(aiApps)
-	h.see("允许外部应用和脚本接入")
+	h.see("Allow external apps and scripts")
 	if h.tt.HasText(localAPISock) || h.tt.HasText(`"mcp"`) {
 		t.Fatal("the socket shows while the Local API is off")
 	}
@@ -965,7 +965,7 @@ func TestLocalAPIDefaultOff(t *testing.T) {
 func TestLocalAPISwitch(t *testing.T) {
 	h := localAPIHarness(t, nil)
 	h.aiTab(aiApps)
-	h.click("允许外部应用和脚本接入")
+	h.click("Allow external apps and scripts")
 	h.see(localAPISock)
 	exe, err := os.Executable()
 	if err != nil {
@@ -976,12 +976,12 @@ func TestLocalAPISwitch(t *testing.T) {
 	if h.tt.HasText(config) {
 		t.Fatal("the config shows; it is only copied")
 	}
-	h.click("复制配置")
+	h.click("Copy configuration")
 	if got := h.tt.Clipboard(); got != config {
 		t.Fatalf("clipboard %q, want %q", got, config)
 	}
-	h.see("已复制")
-	h.click("复制路径")
+	h.see("Copied")
+	h.click("Copy path")
 	if got := h.tt.Clipboard(); got != localAPISock {
 		t.Fatalf("clipboard %q, want the socket", got)
 	}
@@ -989,7 +989,7 @@ func TestLocalAPISwitch(t *testing.T) {
 		st, err := h.env.Svc.GetSettings(context.Background())
 		return err == nil && st.LocalAPI
 	})
-	h.click("允许外部应用和脚本接入")
+	h.click("Allow external apps and scripts")
 	h.until("the socket hides", func() bool { h.tt.Frame(); return !h.tt.HasText(localAPISock) })
 	h.until("saved off", func() bool {
 		st, err := h.env.Svc.GetSettings(context.Background())
@@ -1005,9 +1005,11 @@ func TestLocalAPIStartsOnLoad(t *testing.T) {
 }
 
 func TestLocalAPICopyWarnsFullAccess(t *testing.T) {
-	t.Cleanup(func() { i18n.SetLanguage("zh-CN") })
+	t.Cleanup(func() { i18n.SetLanguage("en") })
 	h := localAPIHarness(t, nil)
 	h.aiTab(aiApps)
+	i18n.SetLanguage("zh-Hans")
+	h.tt.Frame()
 	h.see("允许这台电脑上的 AI 工具（phygital-mail mcp）和脚本（phygital-mail call）连接 Phygital Mail")
 	h.see("完整的本机 API 能读取邮件、发送邮件、修改账户和设置")
 	h.see("只能读取邮件和写草稿，能否发信看「通过 MCP 发送」")
@@ -1031,7 +1033,7 @@ func TestLocalAPIMCPConfigDataDir(t *testing.T) {
 	if h.tt.HasText(config) {
 		t.Fatal("the config shows; it is only copied")
 	}
-	h.click("复制配置")
+	h.click("Copy configuration")
 	if got := h.tt.Clipboard(); got != config {
 		t.Fatalf("clipboard %q, want %q", got, config)
 	}
@@ -1055,8 +1057,8 @@ func (h *harness) fillRow(label, value string) {
 	h.typeText(value)
 }
 
-// clickRemove presses the 删除账户 button, found by its accessible label (the visible text is also the section title).
-func (h *harness) clickRemove() { h.t.Helper(); h.click("删除账户 alice@example.com") }
+// clickRemove presses the Remove account button, found by its accessible label (the visible text is also the section title).
+func (h *harness) clickRemove() { h.t.Helper(); h.click("Remove account alice@example.com") }
 
 // quietAccount is an account on a harness with no background sync, so only the test's own events set a sync time.
 func quietAccount(t *testing.T) (*harness, core.Account) {
@@ -1079,13 +1081,13 @@ func TestAccountHeaderMeta(t *testing.T) {
 	st.Theme = "dark"
 	h.app.changeSettings(st)
 	h.openSettings(accountRoute(acc.ID))
-	if _, ok := h.tt.Find("已同步"); !ok {
+	if _, ok := h.tt.Find("Synced"); !ok {
 		t.Fatalf("no bare chip before a sync: %q", h.tt.Texts())
 	}
 	h.syncedHoursAgo(acc.ID, 3)
-	h.see("已同步 · 3 小时前")
+	h.see("Synced · 3 hours ago")
 	// The header's sync status follows the meta, a green dot left of its text.
-	status, ok := h.tt.Find("已同步 · 3 小时前")
+	status, ok := h.tt.Find("Synced · 3 hours ago")
 	if !ok {
 		t.Fatalf("no sync status: %q", h.tt.Texts())
 	}
@@ -1107,23 +1109,23 @@ func TestReauthBannerElapsed(t *testing.T) {
 	h.openSettings(accountRoute(acc.ID))
 	h.until("unknown-time banner", func() bool {
 		h.advance(refreshEvery)
-		return h.tt.HasText("登录已过期") && h.tt.HasText("已停止同步。")
+		return h.tt.HasText("Sign-in expired") && h.tt.HasText("Syncing has stopped.")
 	})
 	h.syncedHoursAgo(acc.ID, 3)
-	h.see("3 小时前起停止同步。")
-	h.see("需要重新登录")
+	h.see("Syncing stopped 3 hours ago.")
+	h.see("Sign-in required")
 }
 
 func TestDeleteAccountOutline(t *testing.T) {
 	h, acc := withAccount(t)
 	h.openSettings(accountRoute(acc.ID))
 	help := i18n.T("settings.account.remove.help")
-	h.see(strings.TrimSuffix(help, "。"))
+	h.see(strings.TrimSuffix(help, "."))
 	if h.tt.HasText(help) {
-		t.Fatal("row desc keeps the trailing 。")
+		t.Fatal("row desc keeps the trailing period")
 	}
 	h.clickRemove()
-	h.see("删除 alice@example.com？") // the dialog keeps the email
+	h.see("Remove alice@example.com?") // the dialog keeps the email
 }
 
 // The ranges are 500, 2000, 3 months and all, nothing else; the header counts the
@@ -1134,17 +1136,17 @@ func TestSyncRangeOptionsAndFolders(t *testing.T) {
 	for _, o := range opts {
 		got = append(got, o.Label)
 	}
-	if want := "每个文件夹最近 500 封|每个文件夹最近 2000 封|最近 3 个月|全部"; strings.Join(got, "|") != want {
+	if want := "Latest 500 per folder|Latest 2,000 per folder|Last 3 months|All"; strings.Join(got, "|") != want {
 		t.Fatalf("options %q", got)
 	}
 	// A limit set outside the app shows as it is, as an option of its own.
-	if o := rangeOptions(core.SyncRange{Limit: 750}, core.SyncRange{Months: 3}); len(o) != 5 || o[4].Label != "每个文件夹最近 750 封" {
+	if o := rangeOptions(core.SyncRange{Limit: 750}, core.SyncRange{Months: 3}); len(o) != 5 || o[4].Label != "Latest 750 per folder" {
 		t.Fatalf("options with 750: %+v", o)
 	}
 	h, acc := withAccount(t)
 	h.syncNow(acc)
 	h.openSettings(accountRoute(acc.ID))
-	h.waitMail("the header counts the folders", func() bool { return h.tt.HasText("其他邮箱 · 4 个文件夹") })
+	h.waitMail("the header counts the folders", func() bool { return h.tt.HasText("Other Mail · 4 folders") })
 }
 
 // A signature page that never answers the flush holds the close for
@@ -1164,7 +1166,7 @@ func TestCloseAsksWhenSignatureUnsaved(t *testing.T) {
 	if closed {
 		t.Fatal("closed with the signature unsaved")
 	}
-	h.see("签名没有保存成功")
+	h.see("The signature was not saved")
 	// A save that lands late settles the close it held.
 	h.plat.sigAnswer(true)
 	h.until("closed after the late save", func() bool { return closed })
@@ -1227,7 +1229,7 @@ func TestSignatureHTMLMode(t *testing.T) {
 	if got := p.sigCode.st.Buffer.String(); got != "<p>Alice</p>" {
 		t.Fatalf("code %q", got)
 	}
-	h.see("保存时会去掉脚本、事件属性和外链图片。图片在代码里写作 cid:…，要加新图片请切回富文本用「插入图片」上传。")
+	h.see("Saving removes scripts, event attributes and remote images. Images are written as cid:…; to add one, switch back to rich text and use Insert image.")
 
 	p.sigCode.st.Buffer.Set(`<p onclick="x()">Bob</p><script>alert(1)</script>`)
 	h.tt.Frame()
@@ -1241,13 +1243,13 @@ func TestSignatureHTMLMode(t *testing.T) {
 	p.sigCode.st.Buffer.Set(five)
 	h.tt.Frame()
 	h.advance(accountSaveDelay)
-	h.see("最多 4 张图片，这次修改没有保存")
+	h.see("At most 4 images; this change was not saved")
 	if got := h.signatureHTML(sig.ID); got != core.SignatureHTMLPrefix+"<p>Bob</p>" {
 		t.Fatalf("a refused save changed the signature: %q", got)
 	}
 
 	shows := len(slices.DeleteFunc(h.plat.Calls(), func(c string) bool { return !strings.HasPrefix(c, "ShowSignature") }))
-	h.click("HTML 代码")
+	h.click("HTML code")
 	// The close saves in the background; a click before it answers is ignored.
 	h.until("the close's save answers", func() bool { return p.sigCode == nil || !p.sigCode.closing })
 	if p.sigCode == nil {
@@ -1255,7 +1257,7 @@ func TestSignatureHTMLMode(t *testing.T) {
 	}
 	p.sigCode.st.Buffer.Set("<p>Bobby</p>")
 	h.tt.Frame()
-	h.click("HTML 代码")
+	h.click("HTML code")
 	h.until("back to the page, which reads it again", func() bool {
 		return p.sigCode == nil && len(slices.DeleteFunc(h.plat.Calls(), func(c string) bool { return !strings.HasPrefix(c, "ShowSignature") })) > shows
 	})
@@ -1270,8 +1272,8 @@ func TestSignatureDeletedInHTMLMode(t *testing.T) {
 	p := h.app.pages[PageSettings].(*settingsPage)
 	h.app.SignatureHTML()
 	h.until("the code loads", func() bool { return p.sigCode != nil && !p.sigCode.loading })
-	h.click("删除签名「A」")
-	h.click("删除")
+	h.click("Delete signature “A”")
+	h.click("Delete")
 	h.until("deleted", func() bool { return h.app.route.Settings == "signatures" })
 	h.until("its code dropped", func() bool { return p.sigCode == nil })
 	_ = sig
@@ -1330,19 +1332,19 @@ func tinyPNG(t *testing.T, shade uint8) string {
 	return base64.StdEncoding.EncodeToString(b.Bytes())
 }
 
-// 签名: the empty state makes one and opens it; the list shows each with
+// Signatures: the empty state makes one and opens it; the list shows each with
 // its users and text; a row opens it.
 func TestSignaturesList(t *testing.T) {
 	h, acc := withAccount(t)
 	h.openSettings("signatures")
-	h.see("还没有签名")
-	if h.tt.HasText("在签名前加分隔线（-- ）") {
+	h.see("No signatures yet")
+	if h.tt.HasText("Add a separator line before the signature (-- )") {
 		t.Error("the options show with no signature")
 	}
-	h.click("新建签名")
+	h.click("New signature")
 	h.until("made and opened", func() bool { return strings.HasPrefix(h.app.route.Settings, "signature:") })
-	h.see("未命名签名")
-	h.see("没有账户在用")
+	h.see("Untitled signature")
+	h.see("No account uses it")
 
 	sig := h.openSignature(acc.ID, "Work")
 	text := core.SignatureHTMLPrefix + "<p><b>Alice</b></p><p>CEO</p><p>Acme</p>"
@@ -1351,25 +1353,25 @@ func TestSignaturesList(t *testing.T) {
 	}
 	h.app.load()
 	h.openSettings("signatures")
-	h.see("1 个账户在用")
+	h.see("1 account uses it")
 	h.see("CEO")
 	if h.tt.HasText("Acme") {
 		t.Error("the preview shows more than two lines")
 	}
-	h.see("方便 Mutt、Thunderbird 这类客户端识别和折叠签名")
-	h.click("在签名前加分隔线（-- ）")
+	h.see("Lets clients such as Mutt and Thunderbird recognize and fold the signature")
+	h.click("Add a separator line before the signature (-- )")
 	h.until("the delimiter is on", func() bool {
 		st, err := h.env.Svc.GetSettings(context.Background())
 		return err == nil && st.SignatureDelimiter
 	})
 	h.click("Work")
 	h.until("opened", func() bool { return h.app.route.Settings == signatureRoute(sig.ID) })
-	h.click("后退") // the title bar's back: the list was the route before
+	h.click("Back") // the title bar's back: the list was the route before
 	h.until("back to the list", func() bool { return h.app.route.Settings == "signatures" })
 }
 
-// A signature's page: its name saves once typing pauses; 默认用于 switches
-// replace an account's signature; 删除签名 says who loses it, then deletes.
+// A signature's page: its name saves once typing pauses; Default for switches
+// replace an account's signature; Delete signature says who loses it, then deletes.
 func TestSignatureDetail(t *testing.T) {
 	var a, b core.Account
 	h := newHarness(t, func(e *coretest.Env) {
@@ -1379,27 +1381,27 @@ func TestSignatureDetail(t *testing.T) {
 	h.until("initial load", func() bool { return h.app.loaded })
 	other := h.openSignature(b.ID, "Other")
 	sig := h.openSignature(a.ID, "Work")
-	h.see("1 个账户在用")
-	h.see("正在用这个签名")
-	h.see("现在用「Other」")
+	h.see("1 account uses it")
+	h.see("Uses this signature")
+	h.see("Uses “Other” now")
 
-	h.fillRow("名称", "Work 2")
+	h.fillRow("Name", "Work 2")
 	h.advance(accountSaveDelay)
 	h.until("renamed", func() bool { return h.signatureHTML(sig.ID) == "" && h.app.signatures[1].Name == "Work 2" })
 
-	h.click("bob@example.com 默认用这个签名")
+	h.click("bob@example.com uses this signature by default")
 	h.until("bob uses it", func() bool { return h.account(b.ID).SignatureID == sig.ID })
-	h.see("2 个账户在用")
-	h.see("删除后，alice@example.com、bob@example.com 写信时不再带签名")
+	h.see("2 accounts use it")
+	h.see("Once deleted, mail from alice@example.com, bob@example.com has no signature")
 	_ = other
 
-	h.click("alice@example.com 默认用这个签名")
+	h.click("alice@example.com uses this signature by default")
 	h.until("alice has none", func() bool { return h.account(a.ID).SignatureID == 0 })
-	h.see("现在不带签名")
+	h.see("No signature now")
 
-	h.click("删除签名「Work 2」")
-	h.see("删除「Work 2」？")
-	h.click("删除")
+	h.click("Delete signature “Work 2”")
+	h.see("Delete “Work 2”?")
+	h.click("Delete")
 	h.until("deleted", func() bool { return h.account(b.ID).SignatureID == 0 && h.app.route.Settings == "signatures" })
 	h.see("Other")
 }
@@ -1414,33 +1416,33 @@ func TestAccountDefaultSignature(t *testing.T) {
 	}
 	h.app.load()
 	h.openSettings(accountRoute(acc.ID))
-	h.click("不使用签名")
+	h.click("No signature")
 	h.click("Work")
 	h.until("picked", func() bool { return h.account(acc.ID).SignatureID == sig.ID })
 	h.see("Alice at work")
-	h.click("设置 › 签名")
+	h.click("Settings › Signatures")
 	h.until("opened", func() bool { return h.app.route.Settings == "signatures" })
 }
 
-// 隐私与安全 lists the trusted senders; 移除 stops trusting one.
+// Privacy & security lists the trusted senders; Remove stops trusting one.
 func TestSettingsTrustedSenders(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("images")
-	h.see("还没有信任的发件人")
+	h.see("No trusted senders yet")
 	if err := h.env.Svc.TrustImageSender(context.Background(), "Bob <bob@example.com>"); err != nil {
 		t.Fatal(err)
 	}
 	h.settle()
 	h.advance(refreshEvery)
 	h.see("bob@example.com")
-	h.click("移除 bob@example.com") // the button names whom it removes
+	h.click("Remove bob@example.com") // the button names whom it removes
 	h.until("untrusted", func() bool {
 		l, err := h.env.Svc.TrustedImageSenders(context.Background())
 		return err == nil && len(l) == 0
 	})
 	h.settle()
 	h.advance(refreshEvery)
-	h.see("还没有信任的发件人")
+	h.see("No trusted senders yet")
 }
 
 func TestMailboxRoleOptions(t *testing.T) {
@@ -1455,11 +1457,11 @@ func TestMailboxRoleOptions(t *testing.T) {
 		return strings.Join(out, "|")
 	}
 	for i, want := range []string{
-		"不使用|Bin",  // drafts: none yet; never another role's folder
-		"Sent|Bin", // sent: no 不使用 once set
-		"不使用|Bin",  // junk
+		"Don't use|Bin", // drafts: none yet; never another role's folder
+		"Sent|Bin",      // sent: no Don't use once set
+		"Don't use|Bin", // junk
 		"Trash|Bin",
-		"Archive|Bin|不使用", // archive keeps 不使用
+		"Archive|Bin|Don't use", // archive keeps Don't use
 	} {
 		if got := labels(i); got != want {
 			t.Errorf("%s: %q, want %q", mailboxRoles[i], got, want)
@@ -1471,18 +1473,18 @@ func TestSettingsMailboxPurge(t *testing.T) {
 	h, acc := withAccount(t)
 	h.syncNow(acc)
 	h.openSettings(accountRoute(acc.ID))
-	h.see("邮箱行为")
-	h.see("超过这个时间的已删除邮件会被永久删除")
-	h.click("永不") // junk's purge comes first
-	h.click("一周后")
+	h.see("Mailbox behaviour")
+	h.see("Deleted mail older than this is deleted for good")
+	h.click("Never") // junk's purge comes first
+	h.click("After a week")
 	h.until("the junk purge saved", func() bool {
 		p, err := h.env.Svc.Purges(context.Background(), acc.ID)
 		return err == nil && p["junk"].Days == 7 && p["trash"].Days == 0
 	})
 }
 
-// 链接 on the signature page asks in a native dialog: a bad address is
-// said, a good one answered; 移除链接 for a link already there; 取消 and
+// Link on the signature page asks in a native dialog: a bad address is
+// said, a good one answered; Remove link for a link already there; Cancel and
 // leaving the page cancel.
 func TestSignatureLinkDialog(t *testing.T) {
 	h, acc := withAccount(t)
@@ -1495,26 +1497,26 @@ func TestSignatureLinkDialog(t *testing.T) {
 	answer := func(url string, ok bool) { got = append(got, ans{url, ok}) }
 
 	h.app.SignatureLink("", answer)
-	h.see("链接地址")
-	h.fill("链接地址", "example.com")
-	h.click("添加链接")
-	h.see("请输入以 http://、https:// 或 mailto: 开头的地址")
-	r, _ := h.tt.Find("链接地址") // the field under its label: the error moved the focus off it
+	h.see("Link address")
+	h.fill("Link address", "example.com")
+	h.click("Add link")
+	h.see("Enter an address starting with http://, https:// or mailto:")
+	r, _ := h.tt.Find("Link address") // the field under its label: the error moved the focus off it
 	h.tt.ClickAt(r.X+r.W/2, r.Y+r.H+16)
 	h.tt.Command("selectAll")
 	h.typeText("https://example.com/a")
-	h.click("添加链接")
+	h.click("Add link")
 	h.until("answered", func() bool { return len(got) == 1 })
 	if got[0] != (ans{"https://example.com/a", true}) {
 		t.Fatalf("answer %+v", got[0])
 	}
 
 	h.app.SignatureLink("https://example.com/a", answer)
-	h.click("移除链接")
+	h.click("Remove link")
 	h.until("taken off", func() bool { return len(got) == 2 && got[1] == ans{"", true} })
 
 	h.app.SignatureLink("", answer)
-	h.click("取消")
+	h.click("Cancel")
 	h.until("cancelled", func() bool { return len(got) == 3 && got[2] == ans{"", false} })
 
 	h.app.SignatureLink("", answer)
@@ -1542,24 +1544,24 @@ func TestLinkHref(t *testing.T) {
 func TestSettingsBlockedSenders(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("blocked")
-	h.see("没有已屏蔽的发件人")
+	h.see("No blocked senders.")
 	if err := h.env.Svc.BlockSender(context.Background(), "spammer@example.com"); err != nil {
 		t.Fatal(err)
 	}
 	h.settle()
 	h.advance(refreshEvery)
 	h.see("spammer@example.com")
-	h.click("取消屏蔽 spammer@example.com")
+	h.click("Unblock spammer@example.com")
 	h.until("unblocked", func() bool {
 		l, err := h.env.Svc.BlockedSenders(context.Background())
 		return err == nil && len(l) == 0
 	})
 	h.settle()
 	h.advance(refreshEvery)
-	h.see("没有已屏蔽的发件人")
+	h.see("No blocked senders.")
 }
 
-// 接入 AI 应用 offers the AI apps on this computer; a click writes phygital-mail
+// AI apps offers the AI apps on this computer; a click writes phygital-mail
 // mcp into one's config, another takes it out.
 func TestConnectAIApp(t *testing.T) {
 	h := localAPIHarness(t, func(st *core.Settings) { st.LocalAPI = true })
@@ -1568,13 +1570,13 @@ func TestConnectAIApp(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := h.aiTab(aiApps)
-	h.see("选中的应用可以读取你的邮件、起草回复。其他应用请复制配置手动添加。")
+	h.see("The apps you pick can read your mail and draft replies. For any other app, copy the config and add it there.")
 	h.see("Claude Code")
 	if h.tt.HasText("ChatGPT (Codex)") {
 		t.Fatal("Codex is offered, though it is not on this computer")
 	}
 	h.click("Claude Code")
-	h.see("已接入 Claude Code，新开一个会话后生效。")
+	h.see("Connected Claude Code. A new session can use Phygital Mail.")
 	h.until("written", func() bool {
 		b, err := os.ReadFile(config)
 		return err == nil && strings.Contains(string(b), `"phygital-mail"`) && strings.Contains(string(b), `"mcp"`)
@@ -1582,7 +1584,7 @@ func TestConnectAIApp(t *testing.T) {
 	// A click toggles the state last read, and the toast comes before the read after it.
 	h.until("the row shows it connected", func() bool { return p.clients[mcpclients.ClaudeCode] == mcpclients.On })
 	h.click("Claude Code")
-	h.see("已断开 Claude Code。")
+	h.see("Disconnected Claude Code.")
 	h.until("taken out", func() bool { b, _ := os.ReadFile(config); return !strings.Contains(string(b), `"phygital-mail"`) })
 }
 
@@ -1595,14 +1597,14 @@ func TestConnectClaudeExtension(t *testing.T) {
 	}
 	h.aiTab(aiApps)
 	h.click("Claude")
-	h.see("已在 Claude 中打开，在弹窗里点安装即可。")
+	h.see("Opened Claude. Click Install there to finish.")
 	h.until("bundled", func() bool { _, err := os.Stat(filepath.Join(h.home, "Phygital Mail.mcpb")); return err == nil })
 	installClaudeExtension(t, h.home, h.app.mcpServer())
 	h.openSettings("general") // back: the AI apps are read again
 	p := h.aiTab(aiApps)
 	h.until("the row shows it installed", func() bool { return p.clients[mcpclients.Claude] == mcpclients.On })
 	h.click("Claude")
-	h.see("请在 Claude 的设置 › 扩展中移除 Phygital Mail。")
+	h.see("Remove Phygital Mail in Claude's Settings › Extensions.")
 }
 
 // installClaudeExtension puts Phygital Mail's extension where Claude installs it.
@@ -1708,9 +1710,9 @@ func TestSettingsReauthPublicClient(t *testing.T) {
 	h.until("the account signs in with OAuth", func() bool { a, _ := h.app.accountByID(acc.ID); return a.AuthType == "oauth" })
 	p := h.openSettings(accountRoute(acc.ID))
 
-	h.click("重新登录")
-	h.see("使用前请知悉")
-	h.click("在浏览器中登录")
+	h.click("Sign in again")
+	h.see("Before you use it")
+	h.click("Sign in in the browser")
 	h.until("the sign-in page opens", func() bool { return len(fo.began()) == 1 })
 	if got, want := fo.began()[0], (core.OAuthClient{ID: pub.ID, Secret: pub.Secret}); got != want {
 		t.Fatalf("client %+v, want Thunderbird's", got)
@@ -1718,14 +1720,14 @@ func TestSettingsReauthPublicClient(t *testing.T) {
 	fo.fail("f1", context.Canceled)
 	h.until("the wait ends", func() bool { return !p.reauth[acc.ID] })
 
-	h.click("重新登录")
-	h.click("自己创建的")
+	h.click("Sign in again")
+	h.click("Your own")
 	if p.client.id != "" {
 		t.Fatalf("own client ID %q: Thunderbird's must not fill it", p.client.id)
 	}
-	h.fill("客户端 ID", "9-own.apps.googleusercontent.com")
+	h.fill("Client ID", "9-own.apps.googleusercontent.com")
 	p.client.secret = "GOCSPX-9"
-	h.click("在浏览器中登录")
+	h.click("Sign in in the browser")
 	h.until("the sign-in with the own client", func() bool { return len(fo.began()) == 2 })
 	if got, want := fo.began()[1], (core.OAuthClient{ID: "9-own.apps.googleusercontent.com", Secret: "GOCSPX-9"}); got != want {
 		t.Fatalf("client %+v, want %+v", got, want)
@@ -1750,12 +1752,12 @@ func TestSettingsReauthOwnClient(t *testing.T) {
 	h.until("the account signs in with OAuth", func() bool { a, _ := h.app.accountByID(acc.ID); return a.AuthType == "oauth" })
 	p := h.openSettings(accountRoute(acc.ID))
 
-	h.click("重新登录")
-	h.see("客户端 ID")
+	h.click("Sign in again")
+	h.see("Client ID")
 	if p.client.id != "id.apps.googleusercontent.com" {
 		t.Fatalf("client ID %q, want the saved one", p.client.id)
 	}
-	h.click("在浏览器中登录")
+	h.click("Sign in in the browser")
 	h.until("the sign-in page opens", func() bool { return len(fo.began()) == 1 })
 	if got := fo.began()[0]; got != (core.OAuthClient{Account: acc.ID}) {
 		t.Fatalf("client %+v, want the saved one", got)
@@ -1763,9 +1765,9 @@ func TestSettingsReauthOwnClient(t *testing.T) {
 	fo.fail("f1", context.Canceled)
 	h.until("the wait ends", func() bool { return !p.reauth[acc.ID] })
 
-	h.click("重新登录")
-	h.fill("客户端密钥", " n3w ")
-	h.click("在浏览器中登录")
+	h.click("Sign in again")
+	h.fill("Client secret", " n3w ")
+	h.click("Sign in in the browser")
 	h.until("the sign-in page opens again", func() bool { return len(fo.began()) == 2 })
 	if got, want := fo.began()[1], (core.OAuthClient{ID: "id.apps.googleusercontent.com", Secret: "n3w"}); got != want {
 		t.Fatalf("client %+v, want %+v", got, want)
@@ -1780,10 +1782,10 @@ func TestSettingsReauthOwnClient(t *testing.T) {
 	h.plat.mu.Lock()
 	h.plat.files = []string{path}
 	h.plat.mu.Unlock()
-	h.click("重新登录")
-	h.click("选择文件…")
-	h.see("已导入")
-	h.click("在浏览器中登录")
+	h.click("Sign in again")
+	h.click("Choose file…")
+	h.see("Imported")
+	h.click("Sign in in the browser")
 	h.until("the sign-in with the file's client", func() bool { return len(fo.began()) == 3 })
 	if got, want := fo.began()[2], (core.OAuthClient{ID: "9-new.apps.googleusercontent.com", Secret: "GOCSPX-9"}); got != want {
 		t.Fatalf("client %+v, want %+v", got, want)
@@ -1798,22 +1800,22 @@ func TestUpdateCard(t *testing.T) {
 	h.plat.mu.Lock()
 	h.plat.latest = "9.0.0"
 	h.plat.mu.Unlock()
-	if h.advance(latestFirst - time.Second); h.tt.HasText("有新版本") {
+	if h.advance(latestFirst - time.Second); h.tt.HasText("Update Available") {
 		t.Fatal("the card shows before the updater's own check had its head start")
 	}
 	h.advance(time.Second)
-	h.click("有新版本 v9.0.0")
+	h.click("Update Available v9.0.0")
 	h.called("CheckForUpdates")
 	h.plat.mu.Lock()
 	h.plat.autoUpdates = true
 	h.plat.mu.Unlock()
 	h.advance(latestEvery)
-	h.see("重启以更新")
+	h.see("Relaunch to Update")
 	h.plat.mu.Lock()
 	h.plat.latest = "" // relaunched elsewhere, or the feed took it back
 	h.plat.mu.Unlock()
 	h.advance(latestEvery)
-	h.until("the card gone", func() bool { h.tt.Frame(); return !h.tt.HasText("重启以更新") })
+	h.until("the card gone", func() bool { h.tt.Frame(); return !h.tt.HasText("Relaunch to Update") })
 }
 
 // The remote images page lets the user keep unused cached images for a while, or until the cache is full.
@@ -2131,7 +2133,7 @@ func TestSettingsImportedOAuthOwnClientRequiresSecret(t *testing.T) {
 	h.see(i18n.T("settings.account.reauth.imported"))
 
 	h.click(i18n.T("settings.account.reauth.browser"))
-	h.see("客户端 ID")
+	h.see("Client ID")
 	if h.tt.HasText(i18n.T("settings.account.client.secret_help")) {
 		t.Fatal("missing-credentials dialog claimed saved secret can be kept by leaving blank")
 	}
@@ -2142,7 +2144,7 @@ func TestSettingsImportedOAuthOwnClientRequiresSecret(t *testing.T) {
 		t.Fatalf("began OAuth without client secret: %+v", fo.began())
 	}
 
-	h.fill("客户端密钥", "secret-123")
+	h.fill("Client secret", "secret-123")
 	h.click(i18n.T("onboarding.own_client.signin"))
 	h.until("sign-in started with supplied secret", func() bool { return len(fo.began()) == 1 })
 	if got, want := fo.began()[0], (core.OAuthClient{ID: "imported-own.apps.googleusercontent.com", Secret: "secret-123"}); got != want {

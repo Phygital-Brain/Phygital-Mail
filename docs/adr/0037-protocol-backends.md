@@ -2,90 +2,90 @@
 status: proposed
 ---
 
-# 协议后端交出变更集，本地负责落库；第一种新协议是 JMAP
+# Protocol backends hand over changesets, and the local side stores them; the first new protocol is JMAP
 
-用户的邮箱不一定走 IMAP（#583）：本地部署的 Exchange 只开 EWS（#581），企业邮箱只开 POP3（#416），Stalwart、Fastmail、Cyrus 原生支持 JMAP（[Discussion #481](https://github.com/Phygital-Brain/phygital-mail/discussions/481)）。现在 `core/mailsync` 的每个函数都收 `*imapclient.Client`，一边讲 IMAP 一边写 SQLite，表里的服务器位置和游标也是 IMAP 的形状，第二种协议没有地方接进来。设计过程记在 #584 及其子 issue 里。
+A user's mailbox does not always speak IMAP (#583): an on-premises Exchange opens only EWS (#581), some corporate mailboxes open only POP3 (#416), and Stalwart, Fastmail and Cyrus support JMAP natively ([Discussion #481](https://github.com/Phygital-Brain/phygital-mail/discussions/481)). Today every function in `core/mailsync` takes an `*imapclient.Client`, speaks IMAP and writes SQLite at the same time. The server location and the cursor in the tables also have the shape of IMAP, so a second protocol has nowhere to plug in. The design process is recorded in #584 and its sub-issues.
 
-我们把**协议后端**（见 GLOSSARY）放在**变更集**这一层：一轮同步由收信后端交出协议无关的变更和一个不透明游标，怎么拉增量（UID 分页、`Email/changes`、`SyncFolderItems`、delta）全由后端自己决定；落库、认领、孤儿、合并，以及一轮同步内的顺序，都留在本地。协议后端放在本仓库的独立包里，不依赖 `core` 和 `store`。IMAP/SMTP 先迁到这个接缝后面，行为不变；第一种新协议是 JMAP。
+We put the **protocol backend** (see GLOSSARY) at the level of the **changeset**: one sync round has the receive backend hand over protocol-neutral changes and one opaque cursor. How to pull increments (UID paging, `Email/changes`, `SyncFolderItems`, delta) is decided entirely by the backend. Storing, claiming, orphans, merging, and the order within one sync round all stay local. Protocol backends live in a separate package in this repo and do not depend on `core` or `store`. IMAP/SMTP is migrated behind this seam first, with behavior unchanged. The first new protocol is JMAP.
 
-## 接缝
+## The seam
 
-- **一个账户一个收信后端、一个发信后端。** 收信后端提供：一轮同步、按服务器引用取内容（整封、某个部件、指定头字段，部件用后端给的不透明引用）、执行一条写回操作、可选的 Watch，以及添加账户时的检查。发信后端只负责投递，并声明服务器会不会自动存已发送副本；不会存的话，由收信后端执行「存到已发送」。发件箱、审批和「最多发一次」（[0003](0003-no-extension-can-send.md)、[0006](0006-send-at-most-once.md)）都留在 core。
-- **写回操作返回四种结果之一**：完成（带新的服务器位置）、完成但位置未知、失败、不支持。「位置未知」就是现在的待认领，由本地按 Message-ID 加大小认领（[0005](0005-local-first-identity-vs-location.md)）。拉取之后再推一次，推的是拉取期间才就绪的操作：等认领的、等另一个位置出现的延迟归档、本轮中途新排进来的；没有就绪的操作时不连接服务器。
-- **Watch 只发唤醒信号**，附上哪个文件夹或范围变了；随后马上跑一轮只拉那一处的同步。写库路径只有一条。
-- **连接归后端**：拨号、重连、会话、协议记录都由后端负责，凭据从 core 给的回调里取；认证失败用统一的错误报回 core，由 core 刷新令牌或标「需要重新授权」。
-- **接缝上的类型和协议无关**：标记用中性写法（系统标记用固定字段，自定义关键字用字符串），在边界上转成本地的 `\Seen` 拼写，公开 API 不变；MIME 结构用后端包自己的类型，不用 `imap.BodyStructure`；文件夹角色由后端识别。Gmail 的 IMAP 扩展（`X-GM-EXT-1`）搬进 IMAP 后端内部，在变更集里表现为「一封邮件有多个位置、身份在账户内稳定」。
+- **One receive backend and one send backend per account.** The receive backend provides: one sync round, fetching content by server reference (the whole message, one part, or given header fields, with parts using opaque references given by the backend), running one write-back operation, an optional Watch, and the check when an account is added. The send backend only delivers, and declares whether the server saves a Sent copy by itself. If it does not, the receive backend does "save to Sent". The outbox, approval and "send at most once" ([0003](0003-no-extension-can-send.md), [0006](0006-send-at-most-once.md)) all stay in core.
+- **A write-back operation returns one of four results**: done (with the new server location), done but location unknown, failed, unsupported. "Location unknown" is today's pending claim, and the local side claims it by Message-ID plus size ([0005](0005-local-first-identity-vs-location.md)). After a pull there is one more push. It pushes the operations that became ready during the pull: those waiting for a claim, a delayed archive waiting for another location to appear, and those newly queued in the middle of the round. When no operation is ready, we do not connect to the server.
+- **Watch only sends a wake signal**, with which folder or range changed. Then a sync round that pulls only that place runs at once. There is only one path that writes to the database.
+- **The backend owns the connection**: dialing, reconnecting, sessions and protocol logs are all the backend's job, and credentials come from a callback given by core. An auth failure is reported to core with a uniform error, and core refreshes the token or marks "needs re-authorization".
+- **Types on the seam are protocol-neutral**: flags use a neutral form (system flags as fixed fields, custom keywords as strings) and are converted to the local `\Seen` spelling at the boundary, so the public API does not change. The MIME structure uses the backend package's own types, not `imap.BodyStructure`. Folder roles are recognized by the backend. The Gmail IMAP extension (`X-GM-EXT-1`) moves inside the IMAP backend, and in the changeset it shows as "one message has several locations and its identity is stable within the account".
 
-## 数据形状
+## Data shape
 
-[0005](0005-local-first-identity-vs-location.md) 和 [0034](0034-message-and-its-locations.md) 里「服务器位置 = UIDVALIDITY + UID」的说法由本 ADR 修订：
+The statement "server location = UIDVALIDITY + UID" in [0005](0005-local-first-identity-vs-location.md) and [0034](0034-message-and-its-locations.md) is revised by this ADR:
 
-- **服务器位置**改成一列不透明的 `server_ref`，约束为 `UNIQUE(folder_id, server_ref)`。IMAP 后端把 UIDVALIDITY 和 UID 编进这个字符串；UIDVALIDITY 一变，后端就发「文件夹重置」，本地清掉这个文件夹的服务器位置再重新认领。本地代码不再理解 UIDVALIDITY。
-- **文件夹**加一列不透明的 `server_ref` 作唯一键：IMAP 用名字，其他协议用文件夹 id，所以改名时只改名字。
-- **身份**：`messages.gmail_msgid` 改成通用的 `server_id`。后端声明账户的身份属于哪一类：账户内稳定（Gmail IMAP、JMAP、Gmail API、Graph ImmutableId）、只有位置（普通 IMAP、EWS）、只有收件箱（POP3）。身份稳定的账户照 0034 合并。JMAP 合并邮件后 id 会变，当作旧邮件消失、新邮件到达。
-- **游标**是不透明字符串，账户级、文件夹级各有一个，由后端自己决定用哪个。每一页变更和它的游标在同一个事务里写入。`synced`、`filled_since` 是本地的同步进度，留在本地。
-- **变更集**里，删除可以按增量写（「这个位置没了」），也可以给出一个文件夹的完整快照，由本地对比出差异。每封新出现的邮件都由后端标明是新到达还是补全；提醒、规则和 `message.received` 都以这个标记为准。
-- **只有收件箱的账户**是 0034 的例外：服务器上的信没了，只清掉 `server_ref`，邮件仍然保留。
+- **The server location** becomes one opaque column `server_ref`, with the constraint `UNIQUE(folder_id, server_ref)`. The IMAP backend encodes UIDVALIDITY and UID into this string. When UIDVALIDITY changes, the backend sends "folder reset", and the local side clears the server locations of this folder and claims them again. Local code no longer understands UIDVALIDITY.
+- **The folder** gets one opaque `server_ref` column as the unique key: IMAP uses the name and other protocols use the folder id, so a rename changes only the name.
+- **Identity**: `messages.gmail_msgid` becomes the generic `server_id`. The backend declares which class the account identity belongs to: stable within the account (Gmail IMAP, JMAP, Gmail API, Graph ImmutableId), location-only (ordinary IMAP, EWS), or inbox-only (POP3). Accounts with stable identity merge as in 0034. After JMAP merges messages the id changes, and that is treated as the old message disappearing and a new message arriving.
+- **Cursors** are opaque strings, with one at account level and one at folder level, and the backend decides which one to use. Each page of changes and its cursor are written in the same transaction. `synced` and `filled_since` are the local sync progress and stay local.
+- **In a changeset**, deletes can be written as increments ("this location is gone"), or the backend can give a full snapshot of a folder and the local side computes the difference. Each message that newly appears is marked by the backend as newly arrived or as backfill. Reminders, rules and `message.received` all follow this mark.
+- **Inbox-only accounts** are an exception to 0034: when the mail is gone from the server, only `server_ref` is cleared, and the message is still kept.
 
-## 协议能力
+## Protocol capabilities
 
-**协议能力**（`Feature`，见 GLOSSARY）分两层声明。随协议写死的是一张静态表，放在后端包里。要看服务器的那部分（UIDPLUS、MOVE、IDLE、`X-GM-EXT-1`）在连上服务器后写进账户，记录时机和 0034 记 `X-GM-EXT-1` 相同。分三级：支持、支持但有说明、不支持（附原因）。
+**Protocol capabilities** (`Feature`, see GLOSSARY) are declared in two layers. What is fixed with the protocol is a static table, kept in the backend package. The part that depends on the server (UIDPLUS, MOVE, IDLE, `X-GM-EXT-1`) is written to the account after connecting to the server, and the time of recording is the same as how 0034 records `X-GM-EXT-1`. There are three levels: supported, supported with a note, not supported (with a reason).
 
-命名规则：会改变用户数据结果的差异，就拆成不同的名字，例如「复制」（产生独立副本）和「加到文件夹」（同一封邮件多一个位置）；只是精度或匹配方式不同，就同名并附一句说明。界面把做不到的操作置灰并写明原因，整块功能都不存在时才隐藏。助手的工具描述不随账户变化，调用时返回「不支持：原因」，这样审批和「信任的只读工具」都不会失效（[0004](0004-permission-gateway-taint.md)）。没有推送的后端由自己声明轮询间隔：HTTP 增量接口 1 分钟，POP3 和没有 IDLE 的 IMAP 5 分钟。
+Naming rule: a difference that changes the result for the user's data is split into different names, for example "copy" (produces an independent copy) and "add to folder" (one message gets one more location). A difference only in precision or matching method keeps the same name with a one-line note. The UI greys out actions that cannot be done and states the reason, and hides a feature only when the whole feature does not exist. The tool descriptions of the Assistant do not change with the account. A call returns "Not supported: reason", so neither approval nor "trusted read-only tools" breaks ([0004](0004-permission-gateway-taint.md)). A backend with no push declares its own polling interval: 1 minute for HTTP delta endpoints, and 5 minutes for POP3 and for IMAP without IDLE.
 
-## 账户与服务商
+## Accounts and providers
 
-服务商表从「IMAP、SMTP 两个槽」改成一组后端条目，每条是「协议 + 端点 + 登录方式」，同一个服务商可以有多条。账户也改成收信后端、发信后端两个通用槽，Outlook 的 Graph 发信（#577）成为发信槽里的一种协议。本机 API 里账户的 `IMAPHost/Port/Security`、`SMTP*` 直接换成通用字段，这是破坏性改动。
+The provider table changes from "two slots, IMAP and SMTP" to a set of backend entries. Each entry is "protocol + endpoint + login method", and one provider can have several. The account also changes to two generic slots, a receive backend and a send backend, and Outlook's Graph send (#577) becomes one protocol in the send slot. In the local API, the account fields `IMAPHost/Port/Security` and `SMTP*` are replaced directly by generic fields. This is a breaking change.
 
 ## JMAP
 
-- **为什么先做 JMAP**：它对接缝的检验最强（账户级游标、一封邮件在多个 mailbox、推送、服务器自动存已发送、下载主机和 API 主机不同）；用户出了问题可以随时退回 IMAP。EWS 和 POP3 等接缝验证过之后，各自另开工作（EWS 见下文）。
-- **实现与维护**：由维护者实现并维护，#481 的贡献者帮忙实测和评审。JMAP 先作为实验性功能上线，要在设置里打开才能添加 JMAP 账户。如果以后停止维护，就退回实验性：停止添加新账户，并提示已有账户改用 IMAP。
-- **主机与凭据**：信任 session 给出的主机；HTTP 重定向只跟随同一主机的，添加账户时的 `/.well-known/jmap` 除外。添加账户时显示 session 主机。第一版的认证方式是 Basic 和 Bearer。同步流量和 IMAP 一样算账户配置，不走外发审批。
-- **第一版范围**：JMAP 账户收信、发信都走 JMAP：发信用 `EmailSubmission/set` 加 `onSuccessUpdateEmail`，由服务器把副本归入已发送，会话不支持 `urn:ietf:params:jmap:submission` 时（比如 API 令牌没有发信权限），只有检查里的发信这一步失败，账户只能以仅收信方式添加或保留。已有的 IMAP 账户不能原地切换成 JMAP。
-- **客户端库**：用 `godwit-email/go-jmap`，它是 `git.sr.ht/~rockorager/go-jmap` 的 fork。规矩和 go-imap fork 一样，内存 JMAP 服务器也放在这个 fork 里。
+- **Why JMAP first**: it tests the seam the hardest (account-level cursor, one message in several mailboxes, push, the server saving to Sent by itself, a download host different from the API host). If a user has trouble, they can go back to IMAP at any time. EWS, POP3 and others get their own work after the seam is proven (EWS is below).
+- **Implementation and maintenance**: implemented and maintained by the maintainers, with contributors of #481 helping with testing and review. JMAP ships first as an experimental feature, and the user must turn it on in settings before adding a JMAP account. If maintenance stops later, it falls back to experimental: adding new accounts stops, and existing accounts are asked to switch to IMAP.
+- **Host and credentials**: we trust the host given by the session. HTTP redirects are followed only on the same host, except `/.well-known/jmap` when adding an account. The session host is shown when the account is added. The first version authenticates with Basic and Bearer. Sync traffic counts as account configuration, the same as IMAP, and does not go through outbound approval.
+- **Scope of the first version**: a JMAP account both receives and sends through JMAP. Sending uses `EmailSubmission/set` with `onSuccessUpdateEmail`, and the server files the copy into Sent. When the session does not support `urn:ietf:params:jmap:submission` (for example, the API token has no send permission), only the send step in the check fails, and the account can only be added or kept as receive-only. An existing IMAP account cannot be switched to JMAP in place.
+- **Client library**: we use `godwit-email/go-jmap`, a fork of `git.sr.ht/~rockorager/go-jmap`. The rules are the same as for the go-imap fork, and the in-memory JMAP server also lives in this fork.
 
 ## EWS
 
-EWS 是接在这个接缝上的第二种协议，设计过程记在 #634 及其子 issue 里。它只面向本地部署的 Exchange Server（2016 及以后），只做邮件：Exchange Online 已经开始拦截 EWS，那里的用户继续用 IMAP 或 Graph。
+EWS is the second protocol on this seam, and its design process is recorded in #634 and its sub-issues. It targets only on-premises Exchange Server (2016 and later) and only does mail. Exchange Online has started blocking EWS, and users there keep using IMAP or Graph.
 
-- **上线方式**：EWS 和 JMAP 一样先作为实验性功能（`ExperimentalEWS`）。EWS 账户收信、发信都走 EWS：发信用 `CreateItem` 加 `SendAndSaveCopy`，由服务器自动存已发送。
-- **身份和游标**：身份属于「只有位置」。账户级游标是 `SyncFolderHierarchy` 的 SyncState，文件夹级游标是各文件夹 `SyncFolderItems` 的 SyncState。SyncState 失效时，后端报「文件夹重置」。
-- **认证**：只做 NTLMv2 和 Basic。邮件地址和登录名分开填写。
-- **主机与凭据**：凭据只通过 HTTPS 发送。Autodiscover 要跳到邮件地址所在可注册域名以外的主机时，先在添加账户界面显示目标主机，用户确认后才把凭据发过去。JMAP 不需要这一步，因为它的 session 主机是用户自己填的地址给出的；而 Autodiscover 的 302、SRV 记录和 `redirectUrl` 都可能把凭据带到别人的服务器。EWS URL 确定后，后端只跟随同一主机的重定向。
-- **服务器怪异行为**：EWS 没有可以 fork 的 Go 协议库，所以后端在 `backend/ews` 里手写一层薄 SOAP。服务器的怪异行为就修在这一层，每一处都配一个复现测试。这是「修在协议库 fork 里」这条规矩的例外。NTLM 库（Azure/go-ntlmssp）的问题仍然修在它的 fork 里。
+- **How it ships**: like JMAP, EWS ships first as an experimental feature (`ExperimentalEWS`). An EWS account both receives and sends through EWS. Sending uses `CreateItem` with `SendAndSaveCopy`, and the server saves to Sent by itself.
+- **Identity and cursors**: identity is "location-only". The account-level cursor is the SyncState of `SyncFolderHierarchy`, and the folder-level cursor is the SyncState of `SyncFolderItems` for each folder. When a SyncState becomes invalid, the backend reports "folder reset".
+- **Authentication**: only NTLMv2 and Basic. The email address and the login name are filled in separately.
+- **Host and credentials**: credentials are sent only over HTTPS. When Autodiscover wants to jump to a host outside the registrable domain of the email address, the target host is first shown in the add-account UI, and credentials are sent only after the user confirms. JMAP does not need this step, because its session host comes from the address the user typed. For Autodiscover, a 302, an SRV record and `redirectUrl` can all take credentials to someone else's server. After the EWS URL is settled, the backend follows only redirects on the same host.
+- **Server quirks**: there is no Go protocol library for EWS that we can fork, so the backend hand-writes a thin SOAP layer in `backend/ews`. Server quirks are fixed in this layer, and each one has a reproduction test. This is an exception to the rule "fix it in the protocol library fork". Problems in the NTLM library (Azure/go-ntlmssp) are still fixed in its fork.
 
 ## Microsoft Graph
 
-Microsoft Graph 收信后端（`backend/graph`）让新添加的 Outlook 个人账户完全不走 IMAP 和 SMTP，收发都走 Graph REST API。
+The Microsoft Graph receive backend (`backend/graph`) lets newly added Outlook personal accounts skip IMAP and SMTP completely, and both receiving and sending go through the Graph REST API.
 
-- **上线方式**：先作为实验性功能（`ExperimentalGraph`）上线，只在新添加 Outlook 账户时提供选择；已有的 IMAP 账户不原地切换。Graph 账户的发信槽固定为 `graph`，用 `sendMail` 投递并由服务器自动存已发送副本。
-- **权限与已有账户**：Outlook 的 OAuth 授权范围加入 `Mail.ReadWrite`。按 Microsoft 单一令牌只能对应单一资源的规定，初始授权码仍换取 `outlook.office.com` 令牌，Graph 收发令牌再由账户的 refresh token 单独换取。因此旧版已添加、未授权过 `Mail.ReadWrite` 的 IMAP 账户刷新令牌时仍只请求 `outlook.office.com` 权限，继续正常工作；若 Graph 账户缺少 `Mail.ReadWrite` 授权或令牌失效，直接走现有的「需要重新授权」流程。
-- **身份、游标与轮询**：所有请求固定带 `Prefer: IdType="ImmutableId"`，跨文件夹移动后邮件 id 不变，身份属于「账户内稳定」。账户级游标取 `/me/mailFolders/delta` 的 `deltaLink`，文件夹级游标取各文件夹 `/me/mailFolders/{id}/messages/delta` 的 `deltaLink`；`deltaLink` 失效（HTTP 410 或 `syncStateNotFound`）时报「文件夹重置」。桌面端无法接收 Graph 的 webhook 推送，`Watch` 返回不支持，按每 1 分钟轮询。
-- **内容与写回**：整封邮件通过 `/me/messages/{id}/$value` 拉取原始 MIME，部件结构由 `backend/graph` 自行解析。已读和旗标用 `PATCH` 更新 `isRead` 与 `flag`，移动用 `/move`，删除移入 `deleteditems`、永久删除用 `/permanentDelete`；自定义关键字映射到 Outlook `categories`（在能力表里声明为「支持但有说明」）。同一账户的请求串行发送，遇到 429 或 503 按 `Retry-After` 退避重试。
+- **How it ships**: it ships first as an experimental feature (`ExperimentalGraph`), offered only when adding a new Outlook account. Existing IMAP accounts are not switched in place. The send slot of a Graph account is fixed to `graph`, and it delivers with `sendMail`, and the server saves the Sent copy by itself.
+- **Permissions and existing accounts**: the OAuth scopes for Outlook add `Mail.ReadWrite`. Microsoft allows one token to map to only one resource. So the initial authorization code is still exchanged for an `outlook.office.com` token, and the Graph token for receiving and sending is exchanged separately from the account's refresh token. So an IMAP account added in an older version, which never granted `Mail.ReadWrite`, still asks only for `outlook.office.com` permission when refreshing its token, and keeps working. If a Graph account lacks the `Mail.ReadWrite` grant or its token is invalid, it goes straight to the existing "needs re-authorization" flow.
+- **Identity, cursors and polling**: all requests carry `Prefer: IdType="ImmutableId"`, so the message id does not change after a move across folders, and identity is "stable within the account". The account-level cursor is the `deltaLink` of `/me/mailFolders/delta`, and the folder-level cursor is the `deltaLink` of `/me/mailFolders/{id}/messages/delta` for each folder. When a `deltaLink` becomes invalid (HTTP 410 or `syncStateNotFound`), it reports "folder reset". A desktop app cannot receive Graph webhook pushes, so `Watch` returns unsupported, and it polls every 1 minute.
+- **Content and write-back**: the whole message is pulled as raw MIME through `/me/messages/{id}/$value`, and `backend/graph` parses the part structure itself. Read and flag use `PATCH` to update `isRead` and `flag`. Move uses `/move`. Delete moves to `deleteditems`, and permanent delete uses `/permanentDelete`. Custom keywords map to Outlook `categories` (declared in the capability table as "supported with a note"). Requests of the same account are sent one at a time, and on 429 or 503 they back off and retry by `Retry-After`.
 
 ## Gmail API
 
-`backend/gmailapi` 对接 Gmail REST API v1（`https://gmail.googleapis.com`），面向防火墙封禁 IMAP/SMTP 端口、只能走 HTTPS 的 Gmail 用户。
+`backend/gmailapi` connects to the Gmail REST API v1 (`https://gmail.googleapis.com`). It is for Gmail users whose firewall blocks the IMAP/SMTP ports and who can only use HTTPS.
 
-- **上线方式与登录限制**：先作为实验性功能（`ExperimentalGmailAPI`）。Gmail API 只接受 OAuth（不支持应用专用密码），且要求客户端所在的 Google Cloud 项目显式启用 `gmail.googleapis.com`；Mozilla 为 Thunderbird 注册的公开客户端只用于 IMAP/POP3/SMTP XOAUTH2，因此本后端只对新添加、且使用用户自己创建的 Google Cloud OAuth 客户端的 Gmail 账户开放，已有账户不能原地切换。现有的 `https://mail.google.com/` scope 已覆盖全部接口权限。
-- **收信、文件夹与身份**：Gmail 标签映射为文件夹（`server_ref` 为 label ID）；`UNREAD` 拆成 `Seen` 标记，`STARRED` 同时映射为 `flagged` 角色文件夹与 `Flagged` 标记，`IMPORTANT` 作为普通文件夹，`CHAT` 与 `CATEGORY_*` 忽略；补一个合成的 `[Gmail]/All Mail`（`RoleAll`）承载所有非垃圾邮件、非废纸篓、非草稿的邮件，和 Gmail IMAP 的多位置与归档语义对齐（[0034](0034-message-and-its-locations.md)）。邮件身份取不可变的 `message.id`（`IdentityStable`）。
-- **同步、推送与发信**：初次同步按窗口调 `messages.list`；增量调 `history.list?startHistoryId=`，以 `historyId` 作账户级游标；`historyId` 过期（HTTP 404）时按文件夹发出 `FolderSnapshot` 做全量核对，不重置已有邮件身份。Gmail API 推送依赖 Cloud Pub/Sub，桌面端无法直接接收，因此 `Watch` 返回 `ErrUnsupported`、轮询间隔 1 分钟。发信槽调 `users.messages.send`（`SavesSent() == true`）。
-- **主机、外发与限流**：只向账户配置的 API 主机发送 Bearer 令牌，只跟随同主机 HTTPS 重定向；同步流量算账户配置，不走外发审批。遇到 HTTP 429 或 403 `rateLimitExceeded` 时和 EWS 一样按单账户串行并退避重试。
-- **实现与测试**：直接基于标准库 `net/http` 和本地 MIME 解析实现，不引入 Google API SDK；内存假服务器 `backend/gmailapi/gmailapitest` 覆盖契约测试与 `coretest` 端到端测试。
+- **How it ships and login limits**: it ships first as an experimental feature (`ExperimentalGmailAPI`). The Gmail API accepts only OAuth (app-specific passwords are not supported), and it requires the Google Cloud project of the client to enable `gmail.googleapis.com` explicitly. The public client Mozilla registered for Thunderbird is used only for IMAP/POP3/SMTP XOAUTH2. So this backend is open only to newly added Gmail accounts that use a Google Cloud OAuth client the user created, and existing accounts cannot be switched in place. The existing `https://mail.google.com/` scope already covers the permissions of all endpoints.
+- **Receiving, folders and identity**: Gmail labels map to folders (`server_ref` is the label ID). `UNREAD` is split into the `Seen` flag. `STARRED` maps both to a folder with the `flagged` role and to the `Flagged` flag. `IMPORTANT` is an ordinary folder, and `CHAT` and `CATEGORY_*` are ignored. A synthetic `[Gmail]/All Mail` (`RoleAll`) is added to hold all mail that is not spam, not trash and not a draft, matching the multi-location and archive semantics of Gmail IMAP ([0034](0034-message-and-its-locations.md)). Message identity takes the immutable `message.id` (`IdentityStable`).
+- **Sync, push and sending**: the first sync calls `messages.list` by window. Increments call `history.list?startHistoryId=`, with `historyId` as the account-level cursor. When the `historyId` expires (HTTP 404), it sends a `FolderSnapshot` per folder for a full check and does not reset the identity of existing messages. Gmail API push depends on Cloud Pub/Sub, which a desktop app cannot receive directly, so `Watch` returns `ErrUnsupported` and the polling interval is 1 minute. The send slot calls `users.messages.send` (`SavesSent() == true`).
+- **Host, egress and rate limits**: the Bearer token is sent only to the API host set in the account, and only same-host HTTPS redirects are followed. Sync traffic counts as account configuration and does not go through outbound approval. On HTTP 429 or 403 `rateLimitExceeded`, as with EWS, requests go one at a time per account and back off and retry.
+- **Implementation and tests**: it is built directly on the standard library `net/http` and local MIME parsing, with no Google API SDK. The in-memory fake server `backend/gmailapi/gmailapitest` covers contract tests and `coretest` end-to-end tests.
 
 ## Considered Options
 
-- **接缝放在 IMAP 动词这一层**（ListFolders、FetchByUID、StoreFlags），让其他协议去模拟 IMAP：改动最小，但 JMAP、Gmail 的账户级游标和 EWS 的 SyncState 都得硬塞成 UID 的形状。Himalaya、aerc、Thunderbird 都没有走这条路。
-- **后端直接落库**：每种协议最自由，但违反「不依赖 store」，落库、认领、合并的逻辑也要每个后端各写一份。
-- **服务器位置保留整数列，另加一列文本**：迁移最少，但本地每一处都要同时处理两种形状。
-- **照搬 Himalaya 的四级能力**（`Full / Partial / Server / None`）：命令行用户读说明就够了，但 Phygital Mail 的本地存储、界面和助手都要按结构化的信息分支，`Partial` 里的说明文字没法拿来分支。
-- **只在运行时报「不支持」**（aerc 的做法）：界面只能先让用户点下去，失败了再回滚。
-- **JMAP 后端做成原生插件**（[0015](0015-native-plugins-trusted-subprocess.md)）：协议后端调用很频繁、要按页提交变更、要保持推送长连接，全部搬到子进程的 JSON ABI 上代价太大。
+- **Put the seam at the level of IMAP verbs** (ListFolders, FetchByUID, StoreFlags) and let other protocols imitate IMAP: the smallest change. But the account-level cursor of JMAP and Gmail, and the SyncState of EWS, would all be forced into the shape of a UID. Himalaya, aerc and Thunderbird all did not take this road.
+- **Backends write to the database directly**: the most freedom for each protocol. But it breaks "do not depend on store", and the logic for storing, claiming and merging would have to be written once in each backend.
+- **Keep the integer column for the server location and add a text column**: the least migration. But every place in local code would have to handle both shapes at once.
+- **Copy the four capability levels of Himalaya** (`Full / Partial / Server / None`): command line users can just read the notes. But the local storage, the UI and the Assistant of Phygital Mail must all branch on structured information, and the note text in `Partial` cannot be used to branch.
+- **Report "not supported" only at run time** (what aerc does): the UI can only let the user click first and then roll back after the failure.
+- **Make the JMAP backend a native plugin** ([0015](0015-native-plugins-trusted-subprocess.md)): protocol backend calls are very frequent, changes must be committed by page, and a long push connection must be kept. Moving all of this onto the JSON ABI of a subprocess costs too much.
 
 ## Consequences
 
-- `mailsync` 要先把「服务器说了什么」和「本地怎么落库」拆开。落库这一部分（位置、认领、孤儿、合并）变成协议无关的代码，留在 `mailsync`。
-- 迁移时把现有数据按同样的规则编码进新列：`server_ref` 由 UIDVALIDITY 和 UID 编成，`server_id` 取 `gmail_msgid`，文件夹的 `server_ref` 取名字，IMAP 的文件夹游标由 `uidvalidity/last_uid` 编成。用户看到的行为不变。
-- 测试：一套后端契约测试，同时跑 IMAP（testmail）和 JMAP（内存服务器）。现有的 coretest 测试一行不改，作为回归网。
-- 按 AGENTS.md「IMAP server quirks」，服务器的怪异行为仍然修在 go-imap 或 go-jmap 的 fork 里，不放进协议后端。
+- `mailsync` must first separate "what the server said" from "how the local side stores it". The storing part (locations, claiming, orphans, merging) becomes protocol-neutral code and stays in `mailsync`.
+- At migration, existing data is encoded into the new columns by the same rules: `server_ref` is built from UIDVALIDITY and UID, `server_id` takes `gmail_msgid`, the `server_ref` of a folder takes the name, and the IMAP folder cursor is built from `uidvalidity/last_uid`. The behavior the user sees does not change.
+- Tests: one set of backend contract tests that runs on IMAP (testmail) and JMAP (the in-memory server) at the same time. Existing coretest tests do not change by one line and serve as the regression net.
+- By "IMAP server quirks" in AGENTS.md, server quirks are still fixed in the go-imap or go-jmap fork, and not in the protocol backend.

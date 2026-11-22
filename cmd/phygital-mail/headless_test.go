@@ -423,7 +423,7 @@ func TestHeadlessGraphicalEngineOptions(t *testing.T) {
 		t.Fatalf("written PDF = %q, %v", data, err)
 	}
 
-	// 4. RequestMCPSend under 每次确认 (default) with no interface connected
+	// 4. RequestMCPSend under Confirm each time (default) with no interface connected
 	// waits for the user behind a notification that names no mail content.
 	var draft core.Draft
 	if err := c.Call(ctx, "NewDraft", &draft, acc.ID, "new", int64(0)); err != nil {
@@ -596,7 +596,7 @@ func TestHeadlessWithoutGraphicalSession(t *testing.T) {
 		t.Fatalf("PDF rule action without graphical session = %+v, want failed/%s", act, core.RuleFailNoPDF)
 	}
 
-	// RequestMCPSend under 每次确认 rejects with ErrMCPSendNoUI: nothing can ask the user.
+	// RequestMCPSend under Confirm each time rejects with ErrMCPSendNoUI: nothing can ask the user.
 	var draft core.Draft
 	if err := c.Call(ctx, "NewDraft", &draft, acc.ID, "new", int64(0)); err != nil {
 		t.Fatalf("NewDraft: %v", err)
@@ -996,9 +996,9 @@ func TestHeadlessTrayActions(t *testing.T) {
 	}
 }
 
-// Under 一直继续 the tray offers 退出并停止收信 and its plain Quit asks the
+// Under Always keep receiving the tray offers Quit and Stop Receiving and its plain Quit asks the
 // interface to quit, the backend staying; with no interface connected, plain
-// Quit has nothing else to quit and stops the backend as 退出并停止收信 does.
+// Quit has nothing else to quit and stops the backend as Quit and Stop Receiving does.
 // The setting takes effect at once.
 func TestHeadlessTrayQuitUnderAlways(t *testing.T) {
 	sink := &recordingSink{supported: true}

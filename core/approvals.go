@@ -61,7 +61,7 @@ type Approval struct {
 	Args                      json.RawMessage
 	Summary, State, Error     string
 	Destinations              []string
-	// SessionAllow: 本次对话都允许 can approve it (ResolveApprovalForConversation).
+	// SessionAllow: Allow for this conversation can approve it (ResolveApprovalForConversation).
 	SessionAllow bool
 	// DraftID is the draft it made (an allowed create_draft), while that
 	// draft exists: 0 once it is sent or deleted.
@@ -78,7 +78,7 @@ type Approval struct {
 // ErrNotGrantable: the approval's tool cannot be allowed for the whole conversation.
 var ErrNotGrantable = errors.New("this tool cannot be allowed for the whole conversation")
 
-// sessionTools are the tools 本次对话都允许 can grant: built-in ones that
+// sessionTools are the tools Allow for this conversation can grant: built-in ones that
 // write only locally, with no destinations. Never an external (plugin or
 // MCP) tool, and never a send: no tool sends. A grant is keyed by
 // conversation, tool and extension binding (empty for built-ins), not by
@@ -89,7 +89,7 @@ var sessionTools = []string{"create_draft"}
 const decisionSession = "auto:session"
 
 // grantKey is a session grant: a tool, as bound, in one conversation. Grants
-// live in memory (本次): they end with the app or the conversation.
+// live in memory (this conversation): they end with the app or the conversation.
 type grantKey struct {
 	conv          int64
 	tool, binding string
@@ -146,7 +146,7 @@ func (s *Service) putGrantsBack(runID int64) {
 func (s *Service) forgetGrants(runID int64) { s.setAside.Delete(runID) }
 
 // ResolveApprovalForConversation accepts pending approval id and allows its
-// tool for the rest of its conversation (本次对话都允许): the run's other
+// tool for the rest of its conversation (Allow for this conversation): the run's other
 // pending calls of the tool are accepted too, and later ones as soon as they
 // come (applyInitial), audited auto:session. The tool and the conversation
 // come from the approval. Only sessionTools qualify, else ErrNotGrantable.

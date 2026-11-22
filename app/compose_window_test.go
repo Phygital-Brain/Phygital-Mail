@@ -65,7 +65,7 @@ func (h *harness) sent(acc core.Account, n int) []string {
 func TestSidebarComposeOpensWindow(t *testing.T) {
 	h, accs := mailHarness(t, nil, "me@example.com")
 	route := h.app.route
-	h.click("写邮件")
+	h.click("Compose")
 	id := h.composeOpened(0)
 	if d := h.draft(id); d.AccountID != accs[0].ID || d.Mode != "new" {
 		t.Fatalf("draft %+v", d)
@@ -107,7 +107,7 @@ func TestPageMailtoFromDefaultAccount(t *testing.T) {
 func TestSettingsChangedReachesPlatform(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("general")
-	h.click("深色")
+	h.click("Dark")
 	h.called("SettingsChanged dark")
 }
 
@@ -127,12 +127,12 @@ func TestDeleteDraftNotifiesPlatform(t *testing.T) {
 	if _, err := h.env.Svc.SaveDraft(context.Background(), d); err != nil {
 		t.Fatal(err)
 	}
-	h.folder("草稿")
+	h.folder("Drafts")
 	h.see("Draft bye")
 	if err := h.tt.RightClick("Draft bye"); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.tt.ChooseMenuItem("删除草稿"); err != nil {
+	if err := h.tt.ChooseMenuItem("Delete draft"); err != nil {
 		t.Fatal(err)
 	}
 	h.tt.Frame()

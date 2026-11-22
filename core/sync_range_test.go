@@ -48,7 +48,7 @@ func TestSyncRangeValidation(t *testing.T) {
 }
 
 // A months range first-syncs only mail with INTERNALDATE since the cutoff,
-// whatever the UID order; growing it to 全部 fetches the rest, including the
+// whatever the UID order; growing it to All fetches the rest, including the
 // old message above the oldest stored UID; shrinking back deletes nothing.
 func TestSyncRangeMonths(t *testing.T) {
 	e := newSyncEnv(t)
@@ -96,7 +96,7 @@ func TestSyncRangeCountToMonths(t *testing.T) {
 	assert.Equal(t, []string{"a@x", "b@x", "c@x"}, e.stored(t, "Archive"))
 }
 
-// 全部 from a count fetches everything, in pages, without a cap.
+// All from a count fetches everything, in pages, without a cap.
 func TestSyncRangeCountToAll(t *testing.T) {
 	e := newSyncEnv(t)
 	e.setRange(t, SyncRange{Limit: 2})
@@ -113,7 +113,7 @@ func TestSyncRangeCountToAll(t *testing.T) {
 	assert.Len(t, e.stored(t, "Archive"), 7)
 }
 
-// 全部 on a first sync takes the whole folder.
+// All on a first sync takes the whole folder.
 func TestSyncRangeAllFirstSync(t *testing.T) {
 	e := newSyncEnv(t)
 	e.setRange(t, SyncRange{})
@@ -138,7 +138,7 @@ func TestFolderCounts(t *testing.T) {
 }
 
 // A folder empty at its first sync: what arrives later is new mail (logged,
-// so it notifies), whatever its date, under a months range and under 全部.
+// so it notifies), whatever its date, under a months range and under All.
 func TestSyncRangeEmptyFolderNewMail(t *testing.T) {
 	for _, r := range []SyncRange{{Months: 3}, {}} {
 		e := newSyncEnv(t)
@@ -185,7 +185,7 @@ func TestSyncRangeMonthsUIDValidityReset(t *testing.T) {
 	assert.Equal(t, 1, e.count(t, filled))
 }
 
-// months → 全部 → months with new mail between: all of it stays, once each.
+// months → All → months with new mail between: all of it stays, once each.
 func TestSyncRangeMixed(t *testing.T) {
 	e := newSyncEnv(t)
 	now := time.Now()

@@ -1,122 +1,122 @@
-# 插件和 MCP 向用户提问：设计调研
+# Plugins and MCP asking the user: design research
 
-调研于 2026-10-24，基于 PR upstream #203（`ask_user_question`、`QuestionCard`）和 go-sdk v1.8.0。只是设计，没有代码。涉及 ADR 0003、0004、0015、0018、0020。
+Researched on 2026-10-24, based on PR upstream #203 (`ask_user_question`, `QuestionCard`) and go-sdk v1.8.0. This is design only. There is no code. It touches ADRs 0003, 0004, 0015, 0018 and 0020.
 
-## 结论
+## Conclusion
 
-**提问一律是一次「先停下、答完再调用」的往返，不在调用中途挂起等待。** 扩展要问用户时，工具调用直接结束并返回「需要输入」；宿主把问题存成一行 SQLite 审批，界面显示提问卡片；用户作答等于批准一次带着答案的**重新调用**，走现有的 `decideExternal` 路径。
+**Asking is always a round trip: stop first, then call again after the answer. A call never hangs in the middle waiting.** When an extension needs to ask the user, the tool call ends right away and returns "input needed". The host stores the question as one SQLite approval row, and the UI shows a question card. The user's answer counts as approving one **re-call** that carries the answer. It goes through the existing `decideExternal` path.
 
-- MCP：只支持 2026-07-28 协议的 MRTR（SEP-2322，`input_required` 结果）。旧协议在工具调用中途发来的 `elicitation/create` 不支持。
-- 插件：工具返回 `ctx.ui.ask(...)` 生成的「需要输入」结果，形状与 MRTR 对齐。不提供「await 用户」的宿主 API。
-- 卡片沿用 `QuestionCard`，加上来源标识、目的地和几种字段类型。
+- MCP: only the MRTR of the 2026-07-28 protocol is supported (SEP-2322, the `input_required` result). The old protocol's `elicitation/create`, sent in the middle of a tool call, is not supported.
+- Plugins: a tool returns the "input needed" result made by `ctx.ui.ask(...)`. Its shape matches MRTR. There is no host API to "await the user".
+- The card keeps using `QuestionCard`, and adds a source label, a destination, and several field types.
 
-理由：现有审批是持久的、可恢复的、至多执行一次的（ADR 0004）。一次挂在内存里的请求做不到这些，而 MRTR 本来就设计成无状态往返，正好能放进审批行。
+Reason: today's approvals are durable, resumable, and run at most once (ADR 0004). A request held in memory cannot do any of that. MRTR is designed as a stateless round trip, so it fits into an approval row.
 
 ## 1. MCP
 
-### SDK 提供什么（go-sdk v1.8.0）
+### What the SDK provides (go-sdk v1.8.0)
 
-两条路径：
+There are two paths:
 
-1. **旧路径，调用中途的服务器请求**：`ClientOptions.ElicitationHandler func(ctx, *ElicitRequest) (*ElicitResult, error)`。设置了 handler 就会声明 `elicitation` 能力（2025-11-25 及之后还会声明 `form`）。服务器在 `CallTool` 进行中发来 `elicitation/create`，handler 返回之前 `CallTool` 一直阻塞。SDK 先校验 schema，再按 schema 校验 `accept` 的内容（`client.go` 的 `elicit`）。
-2. **新路径，MRTR**（`mrtr.go`，协议 `2026-07-28`，也是 SDK 的 `latestProtocolVersion`）：`CallTool` 返回 `resultType: "input_required"`，带上 `InputRequests`（id → `*ElicitParams`）和不透明的 `RequestState`。客户端重新调用 `CallTool`，带上 `InputResponses`（id → `*ElicitResult`）和原样的 `RequestState`。SDK 默认装了一个中间件，在内存里自动走完这个循环（最多 10 轮），走法是调用同一个 `ElicitationHandler`。设 `ClientOptions.MultiRoundTrip.Disabled = true` 后，`CallToolResult.NeedsInput()` 原样交给调用方。新协议的会话上，服务器端的 `ServerSession.Elicit` 不能再发起服务器请求（`assertServerInitiatedRequestAllowed`）。用 SDK 写的服务器即使是 MRTR 写法，遇到旧客户端也会退回旧路径（`serverMultiRoundTripMiddleware`）。
+1. **Old path, a server request in the middle of a call**: `ClientOptions.ElicitationHandler func(ctx, *ElicitRequest) (*ElicitResult, error)`. If a handler is set, the client declares the `elicitation` capability (and from 2025-11-25 on, it also declares `form`). The server sends `elicitation/create` while `CallTool` is running, and `CallTool` blocks until the handler returns. The SDK first checks the schema, then checks the content of `accept` against the schema (`elicit` in `client.go`).
+2. **New path, MRTR** (`mrtr.go`, protocol `2026-07-28`, which is also the SDK's `latestProtocolVersion`): `CallTool` returns `resultType: "input_required"`, with `InputRequests` (id to `*ElicitParams`) and an opaque `RequestState`. The client calls `CallTool` again, with `InputResponses` (id to `*ElicitResult`) and the same `RequestState` unchanged. By default the SDK installs a middleware that runs this loop in memory (at most 10 rounds). It does this by calling the same `ElicitationHandler`. If you set `ClientOptions.MultiRoundTrip.Disabled = true`, `CallToolResult.NeedsInput()` is handed to the caller as it is. On a session with the new protocol, the server-side `ServerSession.Elicit` can no longer start a server request (`assertServerInitiatedRequestAllowed`). A server written with the SDK in the MRTR style still falls back to the old path when it meets an old client (`serverMultiRoundTripMiddleware`).
 
-`ElicitResult.Action` 有三种：`accept`（带 `Content map[string]any`）、`decline`（用户明确拒绝）、`cancel`（用户关掉了，没有表态）。
+`ElicitResult.Action` has three values: `accept` (with `Content map[string]any`), `decline` (the user refused clearly), and `cancel` (the user closed it without a choice).
 
-### 规范允许的 schema（form 模式）
+### Schemas the spec allows (form mode)
 
-`requestedSchema` 是一个扁平的 `object`，只有顶层属性，属性都是原始类型（SDK 的 `validateElicitSchema` 会拒绝嵌套）：
+`requestedSchema` is a flat `object`. It has only top-level properties, and each property is a primitive type (the SDK's `validateElicitSchema` rejects nesting):
 
-| 字段 | 约束 | 卡片上的样子 |
+| Field | Constraints | How it looks on the card |
 |---|---|---|
-| `string` | `minLength`、`maxLength`、`format`（email、uri、date、date-time）、`default` | 只有自由输入的问题（新加：没有选项） |
-| `number` / `integer` | `minimum`、`maximum`、`default` | 数字输入 |
-| `boolean` | `default` | 「是 / 否」两个选项 |
-| 单选枚举 | `string` 加 `enum`，或 `oneOf: [{const, title}]`（旧的 `enumNames` 也接受） | 选项；4 个以内用现在的按钮，更多就用下拉列表 |
-| 多选枚举 | `array`，`items` 带 `enum` 或 `anyOf`，`minItems` / `maxItems` | `multiSelect` |
+| `string` | `minLength`, `maxLength`, `format` (email, uri, date, date-time), `default` | A question with free input only (new: no options) |
+| `number` / `integer` | `minimum`, `maximum`, `default` | Number input |
+| `boolean` | `default` | Two options, "Yes / No" |
+| Single-choice enum | `string` with `enum`, or `oneOf: [{const, title}]` (the old `enumNames` is also accepted) | Options. Up to 4 use the current buttons. More use a dropdown list |
+| Multi-choice enum | `array`, with `items` that has `enum` or `anyOf`, plus `minItems` / `maxItems` | `multiSelect` |
 
-每个属性的 `title` 对应卡片的 header，`description` 对应 description，`required` 决定能否跳过。顶层的 `message` 放在卡片最上方。规范要求服务器**不得**在 form 模式下索要敏感信息（密码、密钥）。URL 模式（打开一个网址，比如 OAuth）是另一种东西，**不声明、不支持**：它本质上是让一个服务器把用户引到任意网址。
+Each property's `title` maps to the card header, and `description` maps to the description. `required` decides whether it can be skipped. The top-level `message` goes at the top of the card. The spec says a server **must not** ask for sensitive information (passwords, keys) in form mode. URL mode (open a web address, for example for OAuth) is a different thing. We **do not declare it and do not support it**. It lets a server send the user to any web address.
 
-### 映射到审批
+### Mapping to approvals
 
-1. 连接时设 `MultiRoundTrip.Disabled = true`，并且只声明 `elicitation.form`。
-2. `callMCP` 拿到 `res.NeedsInput()`：
-   - `InputRequests` 为空表示服务器在限流（load-shedding）。按工具调用失败处理，告诉模型「服务器忙」。
-   - 里面有 elicitation 以外的请求（sampling、roots），或者 URL 模式：调用失败，提示「Phygital Mail 不支持」。
-   - 否则返回一个新错误 `errNeedsInput{requests, state}`。
-3.助手的执行层（无论是运行中的受信任工具，还是 `decideExternal` 里已批准的调用）收到 `errNeedsInput` 时，**新建一行待审批**：`Tool` 仍是这个 MCP 工具，`Args` 是 `{args, inputRequests, requestState}`，`Binding` 是同一个 `version:definitionHash`，来源 `mcp:<name>`。然后 run 中断，原调用的审批记为 done，告诉模型「等待用户回答 <服务器> 的问题」，并且不允许模型自己补答。
-4. 用户作答（`AnswerQuestion` 的扩展版，答案按 schema 转成有类型的 `Content`）就是批准这一行。执行就是 `decideExternal`：重新检查 binding，然后用 `InputResponses` 和 `RequestState` 再调一次 `CallTool`。结果回到模型的方式和今天一样（`mcpUntrusted`）。如果又返回 `input_required`，就再建一行，**每个调用最多 3 轮**，超过就失败。
-5. 逐题跳过可选字段：这些字段不放进答案。全部跳过就拒绝这次调用，**不再联系服务器**（MRTR 是无状态的，服务器不需要收尾），并告诉模型用户没有回答。`decline` 和 `cancel` 暂不发送。如果某个服务器需要知道用户拒绝了，再加。
+1. When connecting, set `MultiRoundTrip.Disabled = true` and declare only `elicitation.form`.
+2. `callMCP` gets `res.NeedsInput()`:
+   - If `InputRequests` is empty, the server is load-shedding. Treat it as a failed tool call, and tell the model "Server busy".
+   - If it holds requests other than elicitation (sampling, roots), or URL mode: fail the call with "Phygital Mail does not support".
+   - Otherwise return a new error, `errNeedsInput{requests, state}`.
+3. When the Assistant's execution layer gets `errNeedsInput`, it **creates one new pending approval row**. This happens both for a trusted tool in a running run and for an approved call inside `decideExternal`. `Tool` is still this MCP tool. `Args` is `{args, inputRequests, requestState}`. `Binding` is the same `version:definitionHash`. The source is `mcp:<name>`. Then the run stops, and the original call's approval is marked done. The model is told "Waiting for the user to answer the question from <server>", and it may not fill in an answer itself.
+4. The user's answer (an extended `AnswerQuestion`, where the answer is turned into typed `Content` by the schema) approves this row. Execution is `decideExternal`. It checks the binding again, then calls `CallTool` once more with `InputResponses` and `RequestState`. The result returns to the model the same way as today (`mcpUntrusted`). If it returns `input_required` again, a new row is created. **Each call gets at most 3 rounds**, and more than that fails.
+5. Optional fields can be skipped one by one. Skipped fields are left out of the answer. If all are skipped, the call is rejected and **the server is not contacted again** (MRTR is stateless, so the server needs no cleanup). The model is told the user did not answer. `decline` and `cancel` are not sent for now. If some server needs to know the user refused, add it later.
 
-### 重启、取消、超时
+### Restart, cancel, timeout
 
-- **重启**：问题行留在 SQLite 里。答完后在新连接上带 `RequestState` 重调。MRTR 要求服务器把需要的状态放进 `RequestState`，所以在规范上行得通。服务器如果拒绝了过期状态，就是一次普通失败，会告诉模型。重调属于 external 执行，崩在执行中时，照 ADR 0004 记为 `uncertain`，不重试。
-- **取消**：`CancelRun` 把待答问题和其他待审批一样关闭，不联系服务器。MRTR 是无状态的，服务器那边没有挂着的东西。
-- **超时**：等待用户的时候没有任何连接或请求开着，所以不需要用户超时，问题可以像其他审批一样一直挂着。`mcpCallTimeout`（60 秒）仍然只约束每一次实际调用。
-- **服务器版本或工具定义变了**：binding 不符，问题行被标为 stale（今天就是这样）。
+- **Restart**: The question row stays in SQLite. After the user answers, the call is retried on a new connection with `RequestState`. MRTR requires the server to put the state it needs into `RequestState`, so this works under the spec. If the server rejects stale state, that is an ordinary failure, and the model is told. The re-call is an external execution. If it crashes during execution, it is recorded as `uncertain` and not retried, as in ADR 0004.
+- **Cancel**: `CancelRun` closes a pending question the same way as other pending approvals, without contacting the server. MRTR is stateless, so nothing is left hanging on the server side.
+- **Timeout**: While waiting for the user, no connection or request is open. So no user timeout is needed, and a question can stay pending like any other approval. `mcpCallTimeout` (60 seconds) still limits only each actual call.
+- **Server version or tool definition changed**: The binding does not match, and the question row is marked stale (this is what happens today).
 
-### 被否决的选项：支持旧的调用中途 `elicitation/create`
+### Rejected option: support the old `elicitation/create` in the middle of a call
 
-可行的做法是：handler 建一行「live」问题，等用户回答期间暂停 `mcpCallTimeout`，另设比如 10 分钟的上限，到时回 `cancel`；启动时把残留的 live 行标为 stale。不做的原因：
+A workable approach: the handler creates a "live" question row. While it waits for the user, it pauses `mcpCallTimeout`, and it has its own cap, for example 10 minutes, after which it replies `cancel`. At startup, leftover live rows are marked stale. We do not do it, for these reasons:
 
-- **请求只在内存里**：重启、断线或服务器被停，请求就丢了。卡片和调用的结局只能靠一套新的「live」状态补救，ADR 0004 的至多一次也得为它开例外。
-- **归属不清**：handler 的 `ctx` 不说明这个 elicitation 属于哪次 `CallTool`。stdio 上同一服务器有并发调用时，没法可靠地挂到某个 run 的某次调用上。
-- **运行中的受信任调用**会让 run 停在「running」状态等用户，而现在的界面和 `recoverRuns` 都假设等待中的 run 是「interrupted」。
-- 新版 SDK 写的服务器在新协议下自动改用 MRTR，旧路径正在退出。
+- **The request lives only in memory**: A restart, a disconnect, or a stopped server loses the request. The outcome of the card and the call could only be patched with a new "live" state, and ADR 0004's at-most-once rule would need an exception for it.
+- **Unclear ownership**: The handler's `ctx` does not say which `CallTool` the elicitation belongs to. When one server has concurrent calls over stdio, there is no reliable way to attach it to one call of one run.
+- **A trusted call in a running run** would leave the run in the "running" state while it waits for the user. But the current UI and `recoverRuns` both assume that a waiting run is "interrupted".
+- Servers written with a newer SDK switch to MRTR automatically under the new protocol, and the old path is on its way out.
 
-代价：只支持旧协议的服务器问不了问题。它们得到的是「客户端不支持 elicitation」（没声明能力；如果服务器还是发了，handler 回 JSON-RPC 错误，而不是替用户回 `cancel`）。需要的话，以后可以在**仅 approved external 调用**上补一个有上限的 live 路径。
+Cost: servers that support only the old protocol cannot ask questions. They get "The client does not support elicitation" (the capability is not declared. If the server sends it anyway, the handler replies with a JSON-RPC error and does not answer `cancel` for the user). If needed, we can add a capped live path later, for **approved external calls only**.
 
-## 2. 插件
+## 2. Plugins
 
-现状：脚本插件的宿主调用（`ctx.mail.*`、`ctx.llm.*`）是 VM 里的 Promise。可 VM 一次只跑一个调用（`VM.Call` 走一个 channel），外部调用的上限是 `externalTimeout` 60 秒。插件如果 `await ctx.ui.askUser()` 等用户几分钟，它的翻译、Hook 和其他工具都会被堵住，重启后还得重放 JS 状态。所以**不做 await 式 API**。
+Current state: host calls from script plugins (`ctx.mail.*`, `ctx.llm.*`) are Promises in the VM. But the VM runs only one call at a time (`VM.Call` goes through one channel), and the cap for an external call is `externalTimeout`, 60 seconds. If a plugin did `await ctx.ui.askUser()` and waited minutes for the user, its translation, its hooks and its other tools would all be blocked, and the JS state would have to be replayed after a restart. So we **do not build an await-style API**.
 
-做法和 MCP 一样是往返：
+The approach is the same round trip as MCP:
 
 ```js
 ctx.tools.register({ name: "book_room", /* ... */ async run(args, input) {
-  if (!input?.answers) return ctx.ui.ask({ message: "订哪间？", schema: {/* 同 MCP requestedSchema */}, state: "..." })
-  // input.answers：{ action: "accept" | "decline" | "cancel", content }
+  if (!input?.answers) return ctx.ui.ask({ message: "Which room to book?", schema: {/* same as MCP requestedSchema */}, state: "..." })
+  // input.answers: { action: "accept" | "decline" | "cancel", content }
 }})
 ```
 
-- `ctx.ui.ask` 只生成一个带标记的返回值，宿主据此识别，插件不能伪造别的形状。字段直接用 MCP 的 `requestedSchema` 子集，这样卡片只需要一个转换器。
-- `state` 是插件自己的不透明字符串（有大小上限），存在审批行里，重调时原样还回去。插件的内存状态不需要跨重启存活。
-- 原生插件（ADR 0015、0018）：在工具结果的 JSON 信封里加同样的 `input_required` 字段，两种运行时的请求和响应保持一致。ADR 0018 说宿主 API 只给 JS，这里不冲突：这是一种**结果形状**，不是宿主回调。
-- 只有**工具**可以问。Action 由用户亲手触发，有它自己的界面；Hook、`message.received`、翻译、模型这些后台调用没有地方显示卡片。它们返回 `ask` 时一律按错误处理。
+- `ctx.ui.ask` only builds a marked return value. The host uses the mark to recognize it, and a plugin cannot forge any other shape. The fields use a subset of MCP's `requestedSchema` directly, so the card needs only one converter.
+- `state` is an opaque string owned by the plugin (with a size cap). It is stored in the approval row and given back unchanged on the re-call. The plugin's in-memory state does not need to survive a restart.
+- Native plugins (ADR 0015, 0018): add the same `input_required` field to the tool result's JSON envelope, so requests and responses stay the same in both runtimes. ADR 0018 says the host API is for JS only. There is no conflict here: this is a **result shape**, not a host callback.
+- Only **tools** may ask. An Action is triggered by the user by hand and has its own UI. Background calls such as hooks, `message.received`, translation, and the model have no place to show a card. When they return `ask`, it is always treated as an error.
 
-零代码的替代方案：工具返回错误，比如「缺少 room 参数，请向用户询问」，模型再用 `ask_user_question` 去问。这能用，但插件没法确认答案真的来自用户，模型可能自己编一个。凡是要用户亲自确认的场景，都需要宿主中转的提问。可以在插件文档里把它列为不需要确认时的写法。
+Zero-code alternative: the tool returns an error, for example "Missing room parameter, ask the user", and the model then asks with `ask_user_question`. This works, but the plugin cannot confirm that the answer really came from the user. The model might make one up. Any case that needs the user's own confirmation needs a question relayed by the host. The plugin docs can list this as the way to write it when no confirmation is needed.
 
-## 3. 卡片
+## 3. Card
 
-沿用 `QuestionCard`（`web/src/assistant/Panel.tsx`）和 `questionnaire.tsx`，补充这些：
+Keep using `QuestionCard` (`web/src/assistant/Panel.tsx`) and `questionnaire.tsx`, and add these:
 
-- **来源标识**，放在标题行，不能被内容覆盖：「MCP 服务器 *名字* 在问」或「插件 *名字* 在问」，用宿主的图标和名字，不用服务器自报的名字或图标。`message` 和各个字段的文本都按**纯文本**显示（不渲染 Markdown 和链接），视觉上和助手自己的提问区分开。
-- **目的地**一行：「你的回答会发给 mcp:*名字*」，插件则写插件名，插件声明了 `net` 主机时一并列出。
-- 固定提示：「Phygital Mail 不会在这里要你的密码或验证码」。
-- 字段类型：除了现有的选项和多选，新增纯文本、数字、日期、是 / 否，以及多于 4 个选项时用的下拉列表。按 schema 做前端校验，后端再校验一次。
-- 三个结局：提交（accept）、拒绝（decline）、关闭或跳过（cancel）。必填题不能单独跳过。
+- **Source label**, in the title row. Content cannot override it: "MCP server *name* is asking" or "Plugin *name* is asking". It uses the host's icon and name, not the name or icon the server reports about itself. `message` and the text of each field are shown as **plain text** (no Markdown and no links rendered). It looks visibly different from the Assistant's own questions.
+- **Destination** line: "Your answer will be sent to mcp:*name*". For a plugin, it shows the plugin name, and also lists the `net` hosts if the plugin declared them.
+- Fixed hint: "Phygital Mail will never ask for your password or verification code here".
+- Field types: besides the current options and multi-select, add plain text, number, date, yes / no, and a dropdown list for more than 4 options. Validate in the frontend by the schema, and validate again in the backend.
+- Three outcomes: submit (accept), refuse (decline), close or skip (cancel). A required question cannot be skipped alone.
 
-## 4. 安全（ADR 0003、0004）
+## 4. Security (ADR 0003, 0004)
 
-- **谁能问**：只有正在助手run 里执行的 MCP 或插件**工具调用**能问，而且只能问用户，问题落在发起这个 run 的会话里。后台事件、翻译、模型请求、Action 都不能问。每个调用最多 3 轮，每轮的字段数和文本长度有上限（沿用 `ask_user_question` 的 1–4 题，扩展字段先限制在 8 个以内）。
-- **没有自动作答**：问题只能由 `AnswerQuestion` 的扩展版接受。「全部允许」「本次对话都允许」和受信任工具的标记都不替用户作答（#203 的 `ResolveAll` 已经跳过问题，扩展的问题沿用这一点）。没有默认答案自动提交。旧协议在调用中途发来的表单不会被自动回 `cancel` 或 `decline`，而是得到协议错误（客户端没有 handler）。
-- **外发与 taint**：答案是一次外发，目的地就是这个扩展（`mcp:<name>`，或者插件及其 net 主机）。用户可能把邮件里的内容填进答案，而且原调用所在的 run 可能读过邮件。重调走 external 执行，所以仍然受 ADR 0004 的出口检查。区别在于：**作答卡片本身就是这次外发的审批**，卡片上显示目的地，用户不必再批一次。对插件来说，重调前和今天一样先标 `holds_mail`（如果 run 读过邮件）。
-- **至多一次**：重调是一次新的 external 执行，崩在执行中就记 `uncertain`，不再重发（ADR 0004）。工具可以用调用 ID `approval:<id>` 自己去重。
-- **不发信**（ADR 0003）：这个机制不给扩展新增任何能力，只是把用户的回答交给扩展。
-- **审计**：服务器每次提问写一行 `input_required` 审计，重调照常写 `executed` / `failed`。答案按用户填写的原样存在审批行里（要原样发出，所以不做 Redact），审计和日志里不记答案。
-- **模型看不到答案**：MCP 和插件的答案只发给扩展，不进入模型上下文。模型只看到扩展返回的结果，而这个结果照常标为不可信数据。
+- **Who can ask**: Only an MCP or plugin **tool call** running inside an Assistant run can ask, and it can ask only the user. The question lands in the conversation that started the run. Background events, translation, model requests and Actions cannot ask. Each call gets at most 3 rounds. Each round has caps on the number of fields and on text length (keep `ask_user_question`'s 1 to 4 questions, and for now limit extended fields to 8 or fewer).
+- **No auto-answer**: A question can be accepted only by the extended `AnswerQuestion`. "Allow all", "Allow for this whole conversation" and the trusted-tool mark never answer for the user (`ResolveAll` in #203 already skips questions, and extension questions keep that). No default answer is submitted automatically. A form that the old protocol sends in the middle of a call is not auto-answered with `cancel` or `decline`. It gets a protocol error (the client has no handler).
+- **Egress and taint**: The answer is an outbound send, and the destination is this extension (`mcp:<name>`, or the plugin and its net hosts). The user may put content from a message into the answer, and the run that made the original call may have read mail. The re-call goes through external execution, so it is still under ADR 0004's egress check. The difference: **the answer card itself is the approval for this outbound send**. The card shows the destination, and the user does not need to approve it again. For a plugin, before the re-call, the run is first marked `holds_mail` (if it read mail), the same as today.
+- **At most once**: The re-call is a new external execution. If it crashes during execution, it is recorded as `uncertain` and is not sent again (ADR 0004). A tool can deduplicate by itself using the call ID `approval:<id>`.
+- **No sending mail** (ADR 0003): This mechanism gives extensions no new ability. It only hands the user's answer to the extension.
+- **Audit**: Each time a server asks, one `input_required` audit row is written, and the re-call writes `executed` / `failed` as usual. The answer is stored in the approval row exactly as the user filled it in (it must be sent as it is, so there is no Redact). Audit and logs do not record the answer.
+- **The model never sees the answer**: Answers for MCP and plugins go only to the extension. They do not enter the model context. The model sees only the result the extension returns, and that result is marked as untrusted data as usual.
 
-## 5. 实施顺序
+## 5. Order of work
 
-前三步（MCP）已实现：表单存在 `approvals.input` 列（`core/mcp_question.go`），卡片读 `Approval.form`。
+The first three steps (MCP) are done: the form is stored in the `approvals.input` column (`core/mcp_question.go`), and the card reads `Approval.form`.
 
-1. 后端的通用「扩展提问」审批：`Args` 的形状、`AnswerQuestion` 支持带类型的内容、binding 检查、轮数上限、`ResolveAll` 跳过。
-2. MCP 的 MRTR：关掉自动中间件，`callMCP` 处理 `NeedsInput`，两条执行路径建问题行；用 `mcpTestTransport` 起一个 MRTR 测试服务器。
-3. 卡片：来源、目的地、新字段类型。
-4. 插件：`ctx.ui.ask`，工具重调时带 `input`，原生插件的信封字段，插件文档。
+1. The generic backend approval for "extension question": the shape of `Args`, `AnswerQuestion` supporting typed content, the binding check, the round cap, `ResolveAll` skipping.
+2. MCP MRTR: turn off the automatic middleware, make `callMCP` handle `NeedsInput`, create question rows in both execution paths. Use `mcpTestTransport` to start an MRTR test server.
+3. Card: source, destination, new field types.
+4. Plugins: `ctx.ui.ask`, tool re-calls that carry `input`, the envelope field for native plugins, the plugin docs.
 
-## 待定
+## Open questions
 
-- 先只做 MCP 吗？插件提问目前没有具体的使用者。
-- 扩展提问的字段上限：8 个是否合适？超过 4 个选项时用下拉列表，还是放宽卡片？
-- 旧协议的服务器是否需要上面那条被否决的 live 路径（取决于用户实际在用的服务器）。
+- Do MCP only first? Plugin questions have no concrete user right now.
+- The cap on fields for extension questions: is 8 right? For more than 4 options, use a dropdown list, or relax the card?
+- Do servers on the old protocol need the rejected live path above? This depends on which servers users actually use.

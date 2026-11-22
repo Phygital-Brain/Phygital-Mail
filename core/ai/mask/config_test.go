@@ -197,7 +197,7 @@ func TestALabeledSecretIsKnownWithoutItsLabel(t *testing.T) {
 }
 
 // The user's rule, stored under a built-in kind before Check refused one,
-// masks what it finds even when that kind's category is off or set to 仅警告.
+// masks what it finds even when that kind's category is off or set to Warn only.
 func TestAUserRuleIgnoresItsKindsCategory(t *testing.T) {
 	rules := []mask.Rule{{Kind: "EMAIL", Regex: `customer-[0-9]+`}}
 	for _, c := range []mask.Config{{Off: []string{mask.Emails}, Rules: rules}, {Actions: map[string]string{mask.Emails: mask.Warn}, Rules: rules}} {

@@ -829,7 +829,7 @@ func TestSendRestoresAPlaceholder(t *testing.T) {
 	assert.Equal(t, "Card "+card, store.Str(e.rows(t, "SELECT subject FROM outbox")[0][0]))
 }
 
-// A program's draft is shown to the user as 批准并发送 would send it, its
+// A program's draft is shown to the user as Approve and send would send it, its
 // placeholders restored (ADR 0043); the program still gets the placeholders.
 func TestProgramDraftShownRestored(t *testing.T) {
 	const card = "4111 1111 1111 1111"

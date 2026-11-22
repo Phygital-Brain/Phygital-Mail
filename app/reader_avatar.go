@@ -9,14 +9,14 @@ import (
 )
 
 // senderAvatar is the sender's avatar a message shows, as far as it may: an
-// image loads only as core allows the message's images, the user's 加载图片
+// image loads only as core allows the message's images, the user's Load images
 // (allow) or the address books' card. All of it lives on the UI thread.
 type senderAvatar struct {
 	avatar        ui.ImageSource
 	avatarSource  string // where avatar came from: "carddav" for an address book's card
 	avatarRun     latest // reading it
 	avatarDone    bool   // read since it was last forgotten
-	avatarAllow   bool   // the user's 加载图片 asked for it
+	avatarAllow   bool   // the user's Load images asked for it
 	avatarBlocked bool   // its images are blocked: the notice offers it
 }
 
@@ -37,9 +37,9 @@ type avatarChange int
 
 const (
 	// trustChanged: what lets images load changed (the trusted senders, the
-	// remote images setting, an account gone): the user's 加载图片 goes too.
+	// remote images setting, an account gone): the user's Load images goes too.
 	trustChanged avatarChange = iota
-	// settingsChanged: the settings changed elsewhere; 加载图片 stays.
+	// settingsChanged: the settings changed elsewhere; Load images stays.
 	settingsChanged
 	// settingsSettled: a local settings change was saved or undone, or a load
 	// read the settings: what loadAvatar held while one was unsaved loads.
@@ -85,7 +85,7 @@ func (r *reader) forgetAvatars(revoke bool) {
 	}
 }
 
-// loadAvatar reads message id's avatar, manual for the user's 加载图片, and
+// loadAvatar reads message id's avatar, manual for the user's Load images, and
 // converts its image, off the UI thread. A read again drops the one before.
 func (r *reader) loadAvatar(id int64, manual bool) {
 	b := r.bodies[id]

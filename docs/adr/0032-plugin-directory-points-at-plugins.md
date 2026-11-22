@@ -2,11 +2,11 @@
 status: proposed
 ---
 
-# 插件目录只维护指向，发布时合成 registry.json
+# The plugin directory only maintains pointers, and registry.json is composed at publish time
 
-`Phygital-Brain/plugins` 里的 `registry.json` 把所有插件的版本和文件清单写在一起，插件的发版信息却由各自的仓库产生。改为仓库只维护一份目录：每个条目写展示信息，再用提交 SHA 指向插件自己维护的 `phygital-mail-plugin.json`。CI 按提交 SHA 取回这些文件、校验后合成 `registry.json`，签名发布。应用读取和校验的方式不变（[0016](0016-signed-plugin-registry.md)）。
+The `registry.json` in `Phygital-Brain/plugins` puts the versions and file lists of all plugins together, while the release information of a plugin is produced by its own repo. This changes to a repo that maintains only one directory. Each entry has display information, and points by commit SHA to the `phygital-mail-plugin.json` that the plugin maintains itself. CI fetches these files by commit SHA, validates them, composes `registry.json`, and publishes it with a signature. The way the app reads and validates it does not change ([0016](0016-signed-plugin-registry.md)).
 
-目录条目说明插件是什么，由审核方掌握：
+A directory entry says what the plugin is, and is controlled by the reviewer:
 
 ```json
 {
@@ -17,27 +17,27 @@ status: proposed
   "publisher": "Phygital Mail",
   "dataFlow": "third-party",
   "homepage": "https://github.com/Phygital-Brain/plugins/tree/main/packages/zen-free",
-  "source": { "repo": "Phygital-Brain/plugins", "path": "packages/zen-free/phygital-mail-plugin.json", "sha": "<完整提交 SHA>" }
+  "source": { "repo": "Phygital-Brain/plugins", "path": "packages/zen-free/phygital-mail-plugin.json", "sha": "<full commit SHA>" }
 }
 ```
 
-`phygital-mail-plugin.json` 说明插件发了什么，由作者维护，内容是 `name` 和 `releases`，格式和现在 `registry.json` 里的一样，包括每个文件的 URL、大小和 SHA-256。
+`phygital-mail-plugin.json` says what the plugin released, and is maintained by the author. Its content is `name` and `releases`, in the same format as in the current `registry.json`, including the URL, size and SHA-256 of each file.
 
 ## Considered Options
 
-- **应用直接读插件 JSON**（`index.json` 加每个插件一个文件）：应用只凭提交 SHA 无法校验内容，只能相信 GitHub 和 TLS，而这份 JSON 决定了哪个二进制能通过校验，违反 0016「不依赖谁控制 CDN」。改用文件 SHA-256 又要多一层镜像和按插件缓存，还要同时发布两种格式。只有几个插件时不值得。
-- **作者用自己的密钥签名，发版不走 PR**：发版更省事，但「已审核」不再成立，作者的密钥泄露就能给所有用户推送原生插件。
-- **目录不放展示信息，全写进插件 JSON**：作者发新版时可以悄悄淡化风险说明。
+- **The app reads plugin JSON directly** (`index.json` plus one file per plugin): the app cannot validate the content by commit SHA alone and can only trust GitHub and TLS. This JSON decides which binary passes validation, which breaks 0016 "do not depend on who controls the CDN". Using the file SHA-256 instead would need one more mirror layer and a per-plugin cache, and would publish two formats at once. It is not worth it with only a few plugins.
+- **The author signs with their own key, and releases do not go through a PR**: releases are easier, but "reviewed" no longer holds. If an author's key leaks, a native plugin could be pushed to all users.
+- **No display information in the directory, all of it in the plugin JSON**: when an author releases a new version, they could quietly play down the risk notes.
 
 ## Consequences
 
-- 发版分两步：作者发布包含新 `phygital-mail-plugin.json` 的提交，再提 PR 改目录里的 `sha`。这个 PR 就是审核，PR 检查要显示合成结果相对线上 `registry.json` 的差异，审核的是这份差异。
-- `releases` 要累积。安装中的旧版本如果不在列表里，应用会按撤销处理。
-- `registry.json` 不再提交进仓库，是 CI 的产物；`updated` 由 CI 在合成时写入，不再手工修改。提交 SHA 要用完整的 40 位。
-- 撤销：删掉目录条目，撤销整个插件；条目上的 `revoked`（版本列表）撤销单个版本，不需要作者配合。
-- 某个插件的提交取不回时（仓库被删或改写历史），合成失败，所有发布都会卡住。这时删掉或改掉这个条目再发布。
-- 不维护旧格式，也不做兼容层。URL 和 `schema` 不变，新字段放在插件条目上，旧版应用读不到它们，但照常收到列表和撤销，这不需要任何额外工作。
-- `phygital-mail-registry build` 负责合成，并要求每个条目都有 `category`、`publisher` 和 `dataFlow`。`CheckRegistry` 严格校验，所以插件仓库的 CI 要用包含这些字段的版本。
-- 合成后的文件仍是一个，整体下载，上限 `maxRegistry`（4 MB）。接近上限时再考虑拆分。
-- `name` 发布后不可变，改显示名只改 `title`。
-- 对话框里的 README 直接从 `homepage` 对应的 GitHub 仓库读取，先试 `README.<语言>.md`，再试 `README.md`，不锁定版本，也不在审核范围内，界面要说明这一点。只在用户打开对话框时请求，不加载远程图片，内容不发给模型。风险说明以目录条目为准。
+- A release has two steps: the author publishes a commit that contains the new `phygital-mail-plugin.json`, then opens a PR that changes the `sha` in the directory. This PR is the review. The PR check must show the difference between the composed result and the live `registry.json`, and the review is of this difference.
+- `releases` must accumulate. If an installed old version is not in the list, the app treats it as revoked.
+- `registry.json` is no longer committed to the repo and is a CI product. `updated` is written by CI at composition and is no longer edited by hand. The commit SHA must be the full 40 characters.
+- Revocation: deleting a directory entry revokes the whole plugin. `revoked` on an entry (a list of versions) revokes a single version, without the author's help.
+- When the commit of some plugin cannot be fetched (the repo was deleted or its history rewritten), composition fails and all publishing is stuck. Then delete or change that entry and publish again.
+- The old format is not maintained, and there is no compatibility layer. The URL and `schema` do not change, and the new fields sit on the plugin entries. Old app versions cannot read them, but still receive the list and revocations as usual, which needs no extra work.
+- `phygital-mail-registry build` does the composing and requires every entry to have `category`, `publisher` and `dataFlow`. `CheckRegistry` validates strictly, so the CI of the plugin repo must use a version that has these fields.
+- The composed file is still one file, downloaded as a whole, with the limit `maxRegistry` (4 MB). Splitting is considered when it nears the limit.
+- `name` cannot change after publishing. To change the display name, change only `title`.
+- The README in the dialog is read directly from the GitHub repo that `homepage` points to. It tries `README.<language>.md` first, then `README.md`. It is not pinned to a version and is not within the scope of the review, and the UI must say so. It is requested only when the user opens the dialog, loads no remote images, and its content is not sent to a model. For risk notes, the directory entry is the authority.

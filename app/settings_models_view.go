@@ -23,7 +23,7 @@ func (m *modelsView) empty() bool {
 	return m.loaded && len(m.services) == 0 && !slices.ContainsFunc(m.plugins, func(p core.PluginModels) bool { return len(p.Models) > 0 })
 }
 
-// view is the 模型 page, under its heading (modelsPage).
+// view is the Models page, under its heading (modelsPage).
 func (m *modelsView) view(c *ui.Context) {
 	if m.empty() {
 		emptyCard(c, kit.EmptyOpts{Icon: "cpu", Title: i18n.T("settings.models.empty.title"), Desc: i18n.T("settings.models.empty.desc"), Actions: func() {
@@ -50,7 +50,7 @@ func (m *modelsView) close() {
 
 // svcMark is a service's avatar: its provider's glyph, else the favicon of
 // the site it talks to, else its initial, as a sender's in mail; a gateway on
-// this Mac without a favicon is a router, as the design's 本地网关.
+// this Mac without a favicon is a router, as the design's Local gateway.
 func (m *modelsView) svcMark(c *ui.Context, s core.ModelService) {
 	t, th := theme.Of(c), c.Theme()
 	glyph := icons.BrandIcon(s.Provider)
@@ -149,7 +149,7 @@ func statusLine(c *ui.Context, l line) ui.Element {
 	})
 }
 
-// usage is the 用途 card: the generate, small-task and judge defaults with
+// usage is the Usage card: the generate, small-task and judge defaults with
 // their last tests, an alert when the generator is broken, and a hint when
 // generation answers the judge.
 func (m *modelsView) usage(c *ui.Context, u usage) {
@@ -221,7 +221,7 @@ func (m *modelsView) usage(c *ui.Context, u usage) {
 	}
 }
 
-// usageRow is a row of the 用途 card: label, description and, when its last
+// usageRow is a row of the Usage card: label, description and, when its last
 // test found something, a status line on the left, the select on the right.
 func usageRow(c *ui.Context, label, desc string, l *line, control func()) {
 	t, th := theme.Of(c), c.Theme()
@@ -440,7 +440,7 @@ func (m *modelsView) accountRow(c *ui.Context, f *modelForm) {
 }
 
 // capCard is a capability as a form row: its name in the label column, then
-// its switch (or 不支持) beside what it does, and while on, body; warn says
+// its switch (or Not supported) beside what it does, and while on, body; warn says
 // what turning it off does to the defaults.
 func capCard(c *ui.Context, title, desc, unsupported, switchLabel string, supported bool, on *bool, warn string, body func()) {
 	t, th := theme.Of(c), c.Theme()
@@ -552,7 +552,7 @@ func (m *modelsView) tiles(c *ui.Context, f *modelForm) ui.Element {
 }
 
 // gatewayChips are the usual compatible services, to fill the address (and
-// while it follows the address, the name) of 其他服务.
+// while it follows the address, the name) of Other service.
 func (m *modelsView) gatewayChips(c *ui.Context, f *modelForm) {
 	t, th := theme.Of(c), c.Theme()
 	ui.Row(c).Wrap().Gap(th.Space(1)).AlignItems(ui.Center).Children(func() {

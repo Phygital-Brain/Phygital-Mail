@@ -24,7 +24,7 @@ var settingsNav = []struct {
 	{"", []string{"labs", "about"}},
 }
 
-// privacyPages are the pages of 隐私与安全.
+// privacyPages are the pages of Privacy & security.
 var privacyPages = []string{"masking", "security", "images", "blocked"}
 
 func isPrivacyPage(sec string) bool { return slices.Contains(privacyPages, sec) }
@@ -71,7 +71,7 @@ func pageName(sec string) string {
 }
 
 // settingsParent is the sidebar page that the page sec belongs to: a
-// signature is a page of 签名, 脱敏记录 one of 隐私脱敏.
+// signature is a page of Signature, Masking log one of Privacy masking.
 func settingsParent(sec string) string {
 	switch {
 	case strings.HasPrefix(sec, "signature:"):
@@ -108,7 +108,7 @@ func (p *settingsPage) Breadcrumb() (parent, current string, ok bool) {
 }
 
 // BreadcrumbUp is the breadcrumb's parent, clicked: up from the subpage open.
-// A signature or 脱敏记录 is a route of its own, and the history knows no way
+// A signature or Masking log is a route of its own, and the history knows no way
 // to its parent (a signature opened from a link, say), so this goes there; the
 // plugin directory and the rule editor close in place.
 func (p *settingsPage) BreadcrumbUp() {
@@ -135,7 +135,7 @@ func pageIcon(c *ui.Context, icon string, selected bool) {
 }
 
 // Sidebar: the accounts group (mail accounts and address books with no mail
-// account, each with its mark, a status dot and what it syncs, and 添加账户
+// account, each with its mark, a status dot and what it syncs, and Add account
 // in its title), then the pages, a group each. A search keeps the pages that
 // match.
 func (p *settingsPage) Sidebar(c *ui.Context) {
@@ -176,7 +176,7 @@ func (p *settingsPage) Sidebar(c *ui.Context) {
 	})
 }
 
-// accountsGroup is the sidebar's accounts: a title with 添加账户 at its end,
+// accountsGroup is the sidebar's accounts: a title with Add account at its end,
 // then a row per account or address book, dragged to reorder.
 func (p *settingsPage) accountsGroup(c *ui.Context, hit searchHit, cur string) {
 	a := p.a

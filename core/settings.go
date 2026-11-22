@@ -29,7 +29,7 @@ type Settings struct {
 	NoTranslate                                  []string
 	LaunchAtLogin, ShowTrayIcon, UnreadInMenuBar bool
 	UnreadOnAppIcon                              bool
-	// BackgroundReceive is 后台收信, how long the backend keeps receiving
+	// BackgroundReceive is Background receive, how long the backend keeps receiving
 	// once the interface goes: BackgroundReceiveStopOnClose,
 	// BackgroundReceiveUntilQuit (the default) or BackgroundReceiveAlways.
 	// Enabled background rules raise it to at least BackgroundReceiveUntilQuit.
@@ -59,24 +59,24 @@ type Settings struct {
 	// answers keep their probabilities.
 	JudgeThreshold float64
 	LocalAPI       bool // the GUI serves the Local API; off by default
-	// ExperimentalJMAP (实验性 JMAP) offers JMAP when adding an account; off
+	// ExperimentalJMAP (Experimental JMAP) offers JMAP when adding an account; off
 	// by default. Off, JMAP accounts already added keep working.
 	ExperimentalJMAP bool
-	// ExperimentalEWS (实验性 EWS) offers Exchange (EWS) when adding an
+	// ExperimentalEWS (Experimental EWS) offers Exchange (EWS) when adding an
 	// account; off by default. Off, EWS accounts already added keep working.
 	ExperimentalEWS bool
-	// ExperimentalPOP3 (实验性 POP3) offers POP3 when adding an account; off
+	// ExperimentalPOP3 (Experimental POP3) offers POP3 when adding an account; off
 	// by default. Off, POP3 accounts already added keep working.
 	ExperimentalPOP3 bool
-	// ExperimentalGraph (实验性 Microsoft Graph) offers Microsoft Graph when
+	// ExperimentalGraph (Experimental Microsoft Graph) offers Microsoft Graph when
 	// adding an Outlook account; off by default. Off, Graph accounts already
 	// added keep working.
 	ExperimentalGraph bool
-	// ExperimentalGmailAPI (实验性 Gmail API) offers Gmail API when adding a
+	// ExperimentalGmailAPI (Experimental Gmail API) offers Gmail API when adding a
 	// Gmail account with the user's own OAuth client; off by default. Off,
 	// Gmail API accounts already added keep working.
 	ExperimentalGmailAPI bool
-	// MCPSend is what phygital-mail mcp's send_draft does (通过 MCP 发送):
+	// MCPSend is what phygital-mail mcp's send_draft does (Send via MCP):
 	// MCPSendOff, MCPSendConfirm (the default; "" too) or MCPSendDirect.
 	MCPSend string
 	// SignatureDelimiter puts the RFC 3676 "-- " line before a new draft's
@@ -86,21 +86,21 @@ type Settings struct {
 	// AutoLabel lets the classifier label new Inbox mail; on by default.
 	// A rescan runs either way.
 	AutoLabel bool
-	// Masking is 脱敏 (docs/adr/0025-mask-at-cloud-egress.md): keys, ID and
+	// Masking is masking (docs/adr/0025-mask-at-cloud-egress.md): keys, ID and
 	// card numbers go to a model off this device as placeholders. On by
 	// default, for settings stored before it too.
 	Masking bool
 	// MaskCategories say which categories masking finds, and what is done
 	// with each one's values.
 	MaskCategories MaskCategories
-	// MaskWords are the user's own words to mask (自定义词), as TERM: in either
+	// MaskWords are the user's own words to mask (custom words), as TERM: in either
 	// letter case unless MaskWordsCase, inside longer words unless MaskWordsWhole.
 	MaskWords                     []string
 	MaskWordsCase, MaskWordsWhole bool
-	// MaskRules are the user's patterns (自定义正则), each masking as its kind;
+	// MaskRules are the user's patterns (custom regex), each masking as its kind;
 	// at most mask.MaxRules, checked as they are saved.
 	MaskRules []mask.Rule
-	// MaskAllow are the values never masked (白名单), whatever their letter case; at most mask.MaxAllow.
+	// MaskAllow are the values never masked (allowlist), whatever their letter case; at most mask.MaxAllow.
 	MaskAllow []string
 	// SecurityWarnings shows potential spoofing and authentication failure warnings
 	// in the reader; on by default.
@@ -111,11 +111,11 @@ type Settings struct {
 	// SecurityAI analyzes unverified email contents with the configured judge
 	// model, which may be remote, to detect fraud and phishing; off by default.
 	SecurityAI bool
-	// RuleAI lets rules take AI actions (让 Assistant 起草回复, 让 Assistant 提取要点),
+	// RuleAI lets rules take AI actions (Assistant drafts a reply, Assistant extracts key points),
 	// which send the mail to the default model, masked, unattended
 	// (docs/adr/0030-mail-rules.md); off by default (ADR 0010).
 	RuleAI bool
-	// RecognitionModel is 识别模型 (docs/adr/0028-recognition-model-for-masking.md): a
+	// RecognitionModel is the recognition model (docs/adr/0028-recognition-model-for-masking.md): a
 	// model on this device finds names, addresses, accounts, phone numbers,
 	// email addresses, secrets and card numbers the rules can't. Off by default; it turns on only once its
 	// files are here (ErrRecognitionModelMissing), and turns names on with it.
@@ -150,22 +150,22 @@ type Settings struct {
 	// default, else 280 to 560.
 	ListWidth int
 	// RemoteImages is when a message's remote images and sender avatars load, through the image
-	// proxy: "ask" (the default) after 加载图片, "auto" ("" too) at once, "trusted" for the trusted
+	// proxy: "ask" (the default) after Load images, "auto" ("" too) at once, "trusted" for the trusted
 	// senders only. Mail in Junk never loads them by itself.
 	RemoteImages string
 	// ProxyMode is what mail, remote images, unsubscribes and the update
-	// check connect through (网络代理, Service.Proxy): ProxySystem (the
+	// check connect through (Network proxy, Service.Proxy): ProxySystem (the
 	// default; "" too), ProxyCustom or ProxyOff. Only the user sets it: a
 	// proxy reroutes mail.
 	ProxyMode string
-	// ProxyURL is 自定义's proxy, http://host:port or socks5://host:port
+	// ProxyURL is Custom's proxy, http://host:port or socks5://host:port
 	// (ParseProxyURL), with no credentials. Checked only in ProxyCustom: the
 	// other modes keep it as it is, so switching back loses nothing.
 	ProxyURL string
-	// ProxyBypass is 自定义's 不使用代理的主机: names, *-patterns, .suffixes,
+	// ProxyBypass is Custom's hosts that skip the proxy: names, *-patterns, .suffixes,
 	// addresses and CIDR ranges (sysproxy.Bypassed), at most MaxProxyBypass.
 	ProxyBypass []string
-	// ProxyUser is 自定义's username, "" for none.
+	// ProxyUser is Custom's username, "" for none.
 	ProxyUser string
 	// ProxyPassword is write-only: a SetSettings with one puts it in the
 	// keychain (proxyKeyringUser); it is never stored here nor handed back.
@@ -616,7 +616,7 @@ func listWrite(key string, list []string) (sqlite.Statement, error) {
 }
 
 // TrustedImageSenders are the lower-cased From addresses whose remote
-// images load at once (始终信任此发件人).
+// images load at once (Always trust this sender).
 func (s *Service) TrustedImageSenders(ctx context.Context) ([]string, error) {
 	return s.list(ctx, trustedSenders)
 }

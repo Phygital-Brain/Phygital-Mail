@@ -51,7 +51,7 @@ func TestProgramDraftMarked(t *testing.T) {
 	assert.True(t, d.FromProgram)
 }
 
-// 批准并发送 sends exactly the revision approved, and only a program's draft;
+// Approve and send sends exactly the revision approved, and only a program's draft;
 // the thread lists the program's reply until it is queued.
 func TestApproveDraft(t *testing.T) {
 	e := coretest.New(t)

@@ -1,13 +1,13 @@
-# 标签只存本地，手动永远优先
+# Labels are stored locally only, and manual always wins
 
-邮件标签只存在本地，不同步到服务器。每个标签有一个建好后不再改的 `slug`，为以后同步成 IMAP 关键字留好身份；预置标签用英文 slug（如 `otp`），用户新建的由 `u` 加 id 生成。预置标签的名称和说明按首次启动时的界面语言写入，之后不随语言切换，因为它们已经是用户的数据。
+Mail labels exist only locally and are not synced to the server. Each label has a `slug` that does not change after creation, which keeps an identity ready for syncing as IMAP keywords later. Preset labels use English slugs (such as `otp`). Labels created by the user get `u` plus the id. The names and descriptions of preset labels are written in the UI language at the first start. They do not change with later language switches, because they are already the user's data.
 
-按确定规则打标签已由 [0030](0030-mail-rules.md) 修订：用户建的规则可以打标签，记为单独的来源，手动仍然优先。
+Labeling by fixed rules is amended by [0030](0030-mail-rules.md). Rules created by the user can add labels. This is recorded as a separate source, and manual still wins.
 
-只存本地已由 [0035](0035-labels-as-imap-keywords.md) 修订：账户可以打开同步，让标签和服务器上的 IMAP 关键字互相跟随，默认仍只存本地。
+Local-only storage is amended by [0035](0035-labels-as-imap-keywords.md). An account can turn on sync, so that labels and IMAP keywords on the server follow each other. The default is still local only.
 
-手动操作永远优先于模型：用户手动加的标签不会被分类器删掉，手动去掉的（记为 `source=manual, active=0`）不会被加回来，回扫时也一样。分类器遇到某封邮件已有手动记录的标签，直接不出这道题。
+Manual actions always win over the model. A label the user added by hand is never removed by the classifier. A label the user removed by hand (recorded as `source=manual, active=0`) is never added back, including in rescans. When a mail already has a manual record for a label, the classifier does not ask that question at all.
 
 ## Considered Options
 
-不做按发件人等确定规则打标签，不做改了标签后自动回扫，不给已发送、草稿、垃圾邮件分类。
+We do not label by fixed rules such as sender, we do not rescan automatically after labels change, and we do not classify sent mail, drafts or spam.

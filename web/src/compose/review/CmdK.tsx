@@ -6,7 +6,7 @@ import type { T } from "@/shared/i18n";
 import { isMac } from "@/shared/shortcuts";
 
 /**
- * ⌘K's popover, under the selection's block at the body's width: what to change (Enter or 生成 ↵ submits the trimmed text; an
+ * ⌘K's popover, under the selection's block at the body's width: what to change (Enter or Generate ↵ submits the trimmed text; an
  * empty one does nothing), Esc closes. A pointer down or focus leaving it closes it too.
  */
 export function CmdK({

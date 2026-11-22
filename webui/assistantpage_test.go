@@ -182,7 +182,7 @@ func TestAssistantPageLoad(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "m1", st.Model)
 	assert.Zero(t, st.Conversation)
-	assert.Equal(t, "zh-Hans", st.Locale)
+	assert.Equal(t, "en", st.Locale)
 	assert.NotEmpty(t, st.Theme.Light)
 
 	assert.EqualValues(t, 1, f.w.SetConversation(5))
@@ -1132,7 +1132,7 @@ func TestAssistantHandoffQuotes(t *testing.T) {
 	assert.Equal(t, AssistantHandoff{Text: "say yes", Hits: []MailHit{{ID: 7, Subject: "Q4", From: "Lena <lena@x.example>", Date: at.UnixMilli()}}}, q)
 }
 
-// 本次对话都允许: DecideSession approves the draft and the conversation's
+// Allow for this conversation: DecideSession approves the draft and the conversation's
 // next create_draft at once; the card says it may.
 func TestAskDecideSession(t *testing.T) {
 	f := newAssistantPageFixture(t)
@@ -1414,7 +1414,7 @@ func TestAssistantPageRefusedFirstQuestion(t *testing.T) {
 	assert.Empty(t, h.Turns[0].Failed)
 }
 
-// 在编辑器里修改 hands Assistant's proposed rule to the editor, saving nothing;
+// Edit in the Editor hands Assistant's proposed rule to the editor, saving nothing;
 // the card stays pending for the user to come back to.
 func TestAssistantPageEditRule(t *testing.T) {
 	f := newAssistantPageFixture(t)

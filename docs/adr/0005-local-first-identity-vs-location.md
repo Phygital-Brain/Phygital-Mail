@@ -1,15 +1,15 @@
-# 本地优先，邮件的身份和位置分开
+# Local first: a mail's identity and its location are separate
 
-所有修改先写进 SQLite 和操作队列，界面立刻响应，同步模块在后台推送到服务器。Service 不暴露 IMAP UID（UIDVALIDITY 一变 UID 就全部失效），只暴露在邮件整个生命周期内不变的本地 ID。
+All changes are first written to SQLite and the operation queue. The UI responds at once, and the sync module pushes to the server in the background. Service does not expose the IMAP UID (when UIDVALIDITY changes, all UIDs become invalid). It exposes only a local ID that does not change during the whole life of the mail.
 
-每封邮件同时记录两个位置：**期望位置**（用户看到的文件夹，本地修改立即生效）和**服务器位置**（最后确认的文件夹 + UIDVALIDITY + UID）。拉取按服务器位置去重，所以还没推送的移动不会让源文件夹里的邮件被重复导入。
+Each mail records two locations. The **expected location** is the folder the user sees, and local changes take effect at once. The **server location** is the last confirmed folder + UIDVALIDITY + UID. A fetch deduplicates by server location, so a move that is not yet pushed does not cause a mail in the source folder to be imported again.
 
-位置部分已由 [0034](0034-message-and-its-locations.md) 修订：一封邮件可以有几个位置，每个位置各有期望位置和服务器位置；Gmail 上同一个 `X-GM-MSGID` 是一封邮件，普通 IMAP 仍然只有一个位置。
+The location part is amended by [0034](0034-message-and-its-locations.md). One mail can have several locations, and each location has its own expected location and server location. On Gmail, the same `X-GM-MSGID` is one mail. Plain IMAP still has one location.
 
-服务器位置的形状已由 [0037](0037-protocol-backends.md) 修订：不再是 UIDVALIDITY + UID，而是协议后端给的不透明引用；UIDVALIDITY 变化由 IMAP 后端报告为「文件夹重置」。
+The shape of the server location is amended by [0037](0037-protocol-backends.md). It is no longer UIDVALIDITY + UID. It is an opaque reference from the protocol backend. A UIDVALIDITY change is reported by the IMAP backend as "folder reset".
 
 ## Consequences
 
-- 移动后服务器返回 COPYUID 时直接更新服务器位置；不返回时进入「待认领」，下次拉取目标文件夹时，只有 Message-ID 非空、且和大小一起唯一匹配的那封才会被认回；有歧义就标为冲突，按新邮件导入。
-- 操作队列里每个操作都记下它针对的「文件夹 + UIDVALIDITY + UID」；推送前先核对 UIDVALIDITY，不一致的操作标为冲突、不再重放。同一封邮件的操作按顺序执行。
-- `Delete` 只是移到废纸篓，Service 不提供硬删除。
+- After a move, if the server returns COPYUID, the server location is updated directly. If it does not, the mail enters "pending claim". At the next fetch of the target folder, a mail is matched back only if its Message-ID is not empty and it is the unique match together with the size. If the match is ambiguous, the mail is marked as a conflict and imported as a new mail.
+- Each operation in the queue records the "folder + UIDVALIDITY + UID" it targets. Before a push, UIDVALIDITY is checked. An operation that does not match is marked as a conflict and is not replayed. Operations on the same mail run in order.
+- `Delete` only moves the mail to the trash. Service has no hard delete.

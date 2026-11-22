@@ -58,7 +58,7 @@ func TestOpenMigrates(t *testing.T) {
 	rows, _ = db.Query(ctx, "PRAGMA synchronous")
 	assert.Equal(t, int64(0), store.Int(rows.Values[0][0]))
 	db.Close()
-	db, err = store.Open(ctx, path) // 重新打开不重复迁移
+	db, err = store.Open(ctx, path) // reopening does not migrate again
 	require.NoError(t, err)
 	defer db.Close()
 	_, err = db.Execute(ctx, "INSERT INTO messages_fts(rowid, subject, from_addr, body) VALUES (1, '通知', 'a@b.c', '请查收本月报销单')")

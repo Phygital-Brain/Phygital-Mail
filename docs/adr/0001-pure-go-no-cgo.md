@@ -1,11 +1,11 @@
-# Go 程序纯 Go 构建，不用 cgo
+# Go code is built as pure Go, without cgo
 
-Phygital Mail 的 Go 程序（`core` 和 `phygital-mail` 二进制）都在 `CGO_ENABLED=0` 下构建和测试，这样交叉编译和发布不需要各平台的 C 工具链。需要原生库的地方都走 purego 或 `syscall.LoadLibrary`：SQLite 用 mygo 的 sqlite 插件（purego 加载、开启 FTS5），钥匙串用 go-keyring，原生插件宿主用 purego `Dlopen`（见 [0015](0015-native-plugins-trusted-subprocess.md)）。
+The Go programs of Phygital Mail (the `core` and `phygital-mail` binaries) are built and tested with `CGO_ENABLED=0`. This way cross-compiling and releasing need no C toolchain for each platform. Wherever a native library is needed, we use purego or `syscall.LoadLibrary`. SQLite uses the sqlite plugin of mygo (loaded with purego, FTS5 enabled). The keychain uses go-keyring. The native plugin host uses purego `Dlopen` (see [0015](0015-native-plugins-trusted-subprocess.md)).
 
-这条只约束 Go 代码：网页界面用 React/TypeScript（见 [0012](0012-native-shell-web-content.md)），平台桥接可以用对应平台的语言（如 `native/` 下的 Swift），只要它们不让 Go 构建依赖 cgo。
+This rule limits Go code only. The web UI uses React/TypeScript (see [0012](0012-native-shell-web-content.md)). Platform bridges can use the language of their platform (for example Swift under `native/`), as long as they do not make the Go build depend on cgo.
 
 ## Considered Options
 
-- **pimalaya**（Rust 邮件库）：没有 C ABI，接入要么用 cgo，要么单独跑一个进程。
-- **DuckDB**：面向分析查询，不适合邮件这种频繁读写单条记录的场景；Go 驱动也需要 cgo。
-- **Go `plugin` 包**：不支持 Windows，且要求插件和主程序用同一个 Go 版本编译。
+- **pimalaya** (Rust mail library): It has no C ABI. We would need cgo or a separate process to use it.
+- **DuckDB**: It is made for analytical queries. It does not fit mail, which reads and writes single records often. Its Go driver also needs cgo.
+- **Go `plugin` package**: It does not support Windows. It also needs the plugin and the main program to be built with the same Go version.

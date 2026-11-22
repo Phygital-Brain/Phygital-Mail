@@ -95,7 +95,7 @@ func TestNotifyEachMessage(t *testing.T) {
 			t.Fatalf("notes %+v, want one per message", notes)
 		}
 		for _, n := range notes {
-			if n.Body != "新邮件" || n.Title != "Phygital Mail" || n.Subtitle != "" || !strings.HasPrefix(n.ID, "message:") || n.MessageID == 0 {
+			if n.Body != "New mail" || n.Title != "Phygital Mail" || n.Subtitle != "" || !strings.HasPrefix(n.ID, "message:") || n.MessageID == 0 {
 				t.Fatalf("note %+v", n)
 			}
 		}
@@ -104,7 +104,7 @@ func TestNotifyEachMessage(t *testing.T) {
 		h, acc := notifyHarness(t, func(st *core.Settings) { st.NotifyPreview = false })
 		h.arrive(acc, "Secret plans")
 		notes := h.notesAfter(1)
-		if len(notes) != 1 || notes[0].Title != "Phygital Mail" || notes[0].Body != "新邮件" || notes[0].Sender != "" || notes[0].ThreadID != 0 {
+		if len(notes) != 1 || notes[0].Title != "Phygital Mail" || notes[0].Body != "New mail" || notes[0].Sender != "" || notes[0].ThreadID != 0 {
 			t.Fatalf("notes %+v, want neither sender nor subject", notes)
 		}
 	})
@@ -138,7 +138,7 @@ func TestNotifyEachMessage(t *testing.T) {
 		h.env.Deliver(t, acc.ID, "Archive", coretest.Msg("bob@example.com", acc.Email, "Filed", "x"))
 		h.env.Deliver(t, acc.ID, "INBOX", coretest.Msg("bob@example.com", acc.Email, "Hello", "x"))
 		h.until("both arrivals", func() bool { return h.newMail(acc.ID) != nil && len(h.newMail(acc.ID).msgs) == 2 })
-		if notes := h.notesAfter(1); len(notes) != 1 || notes[0].Body != "新邮件" || !strings.HasPrefix(notes[0].ID, "message:") {
+		if notes := h.notesAfter(1); len(notes) != 1 || notes[0].Body != "New mail" || !strings.HasPrefix(notes[0].ID, "message:") {
 			t.Fatalf("notes %+v, want the inbox one alone", notes)
 		}
 	})
@@ -244,7 +244,7 @@ func TestNotificationClickOpens(t *testing.T) {
 	notes := h.notesAfter(1)
 	h.app.NotificationClicked(notes[0].ID)
 	h.until("the message open", func() bool {
-		return h.app.route.Page == PageMail && h.app.route.ThreadID != 0 && h.tt.HasText("全部回复")
+		return h.app.route.Page == PageMail && h.app.route.ThreadID != 0 && h.tt.HasText("Reply all")
 	})
 	if !h.hasCall("ShowWindow") {
 		t.Fatal("the click did not show the window")
@@ -360,7 +360,7 @@ func TestNotificationClickBeforeLoad(t *testing.T) {
 	})
 	h.app.NotificationClicked("message:" + strconv.FormatInt(id, 10)) // the click that launched the app
 	// the message opens in the list's place: its actions show
-	h.until("the message open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("全部回复") })
+	h.until("the message open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("Reply all") })
 }
 
 func TestAppUnreadInitialClear(t *testing.T) {
@@ -432,16 +432,16 @@ func TestAppUnreadSettingIndependent(t *testing.T) {
 	h.waitMail("badge shows 1", func() bool { return slices.Contains(h.plat.Calls(), "SetAppUnread 1") })
 	h.openSettings("general")
 	start := len(h.plat.Calls())
-	h.click("在应用图标显示未读数")
+	h.click("Show the unread count on the app icon")
 	h.waitMail("badge cleared", func() bool { return slices.Contains(h.plat.Calls()[start:], "SetAppUnread 0") })
 	h.until("badge preference saved", func() bool { return h.app.writes.keys["settings"] == nil })
-	h.click("在菜单栏显示未读数")
+	h.click("Show the unread count in the menu bar")
 	h.until("menu bar preference saved", func() bool { return h.app.writes.keys["settings"] == nil })
 	start = len(h.plat.Calls())
-	h.click("在应用图标显示未读数")
+	h.click("Show the unread count on the app icon")
 	h.waitMail("badge restored", func() bool { return slices.Contains(h.plat.Calls()[start:], "SetAppUnread 1") })
 	start = len(h.plat.Calls())
-	h.click("在菜单栏显示未读数")
+	h.click("Show the unread count in the menu bar")
 	h.until("menu bar preference saved off", func() bool { return h.app.writes.keys["settings"] == nil && !h.app.settings.UnreadInMenuBar })
 	if slices.Contains(h.plat.Calls()[start:], "SetAppUnread 0") {
 		t.Fatal("disabling the menu bar count cleared the badge")
@@ -457,8 +457,8 @@ func TestAppUnreadSettingFailureRestoresBadge(t *testing.T) {
 	}
 	h.openSettings("general")
 	start := len(h.plat.Calls())
-	h.click("在应用图标显示未读数")
-	h.see("出错了：disk full")
+	h.click("Show the unread count on the app icon")
+	h.see("Something went wrong: disk full")
 	var calls []string
 	for _, call := range h.plat.Calls()[start:] {
 		if strings.HasPrefix(call, "SetAppUnread ") {
@@ -497,7 +497,7 @@ func TestBeforeCloseWaitsAtMostFlushWait(t *testing.T) {
 	closed := false
 	h.app.BeforeClose(func() { closed = true })
 	h.advance(flushWait)
-	h.see("有修改没有保存")
+	h.see("Some changes weren't saved")
 	if closed || !h.hasCall("ShowWindow") {
 		t.Fatalf("closed %v, calls %q", closed, h.plat.Calls())
 	}
@@ -511,7 +511,7 @@ func TestBeforeCloseSlowSaveFinishes(t *testing.T) {
 		closed := false
 		h.app.BeforeClose(func() { closed = true })
 		h.advance(flushWait)
-		h.see("有修改没有保存")
+		h.see("Some changes weren't saved")
 		close(release)
 		h.until("closed", func() bool { return closed })
 		if h.app.closeAsk {
@@ -525,7 +525,7 @@ func TestBeforeCloseSlowSaveFinishes(t *testing.T) {
 		closed := false
 		h.app.BeforeClose(func() { closed = true })
 		h.advance(flushWait)
-		h.click("返回")
+		h.click("Go back")
 		close(release)
 		h.until("saved", func() bool { return h.app.settings.Theme == "dark" })
 		h.advance(time.Second)
@@ -544,12 +544,12 @@ func TestCloseAsksWhenWriteFails(t *testing.T) {
 	closed := false
 	h.app.BeforeClose(func() { closed = true })
 	close(release)
-	h.see("有修改没有保存")
+	h.see("Some changes weren't saved")
 	if closed {
 		t.Fatal("closed although a settings write failed")
 	}
-	h.click("返回")
-	h.until("the dialog gone", func() bool { return !h.tt.HasText("有修改没有保存") })
+	h.click("Go back")
+	h.until("the dialog gone", func() bool { return !h.tt.HasText("Some changes weren't saved") })
 	if closed {
 		t.Fatal("going back closed")
 	}
@@ -557,7 +557,7 @@ func TestCloseAsksWhenWriteFails(t *testing.T) {
 	<-started
 	h.app.BeforeClose(func() { closed = true })
 	close(release)
-	h.click("仍然退出")
+	h.click("Quit anyway")
 	if !closed {
 		t.Fatal("quitting anyway did not close")
 	}
@@ -577,7 +577,7 @@ func TestCloseAsksWhenWriteStartedWhileWaitingFails(t *testing.T) {
 	st.Theme = "light"
 	h.app.changeSettings(st) // waits behind the running save
 	close(release)
-	h.see("有修改没有保存")
+	h.see("Some changes weren't saved")
 	if closed {
 		t.Fatal("closed although a write started while waiting failed")
 	}

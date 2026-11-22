@@ -27,7 +27,7 @@ export interface FieldsHandle {
 const none: Record<AddressKey, string> = { to: "", cc: "", bcc: "", replyTo: "" };
 
 /**
- * The header fields: To; Cc, Bcc and Reply-To behind 抄送 · 密送 unless one has a value;
+ * The header fields: To; Cc, Bcc and Reply-To behind Cc · Bcc unless one has a value;
  * the invalid addresses; Subject; From. `frozen` (an operation running) makes them all read-only.
  */
 export function Fields({

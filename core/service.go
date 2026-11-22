@@ -52,9 +52,9 @@ type Options struct {
 	SecurityMail bool
 	// SystemLanguage is the operating system language (BCP 47) the GUI passes in; empty means "en".
 	SystemLanguage string
-	// Keyring 存储凭据；进程内首次设置的非 nil 实现由所有 Service 共用。
-	// nil 沿用当前实现，未设置时使用 go-keyring。iOS 等平台由外壳提供实现；
-	// cmd/phygital-mail 仅在用户设置 PHYGITAL_MAIL_KEYRING_FILE 时传入加密文件实现。
+	// Keyring stores credentials. The first non-nil implementation set in the process is shared by all Services.
+	// nil keeps the current implementation, and go-keyring is used when none is set. Platforms such as iOS get one from the shell.
+	// cmd/phygital-mail passes the encrypted file implementation only when the user sets PHYGITAL_MAIL_KEYRING_FILE.
 	Keyring Keyring
 	// ImageClient downloads remote mail images; nil is imagefetch.NewClient(false)
 	// (public hosts only). Tests give one that reaches loopback.
@@ -87,19 +87,19 @@ type Options struct {
 	// display names and context windows come from; "" fetches none (the apps set it).
 	ModelsDev string
 	// NotifyMCPSend posts a notification, with no mail content, pointing to
-	// send request id that waits for the user (每次确认) while no ui client is
-	// connected to show it; false: it cannot post one, and 每次确认 refuses the
+	// send request id that waits for the user (Confirm each time) while no ui client is
+	// connected to show it; false: it cannot post one, and Confirm each time refuses the
 	// send. nil: none is posted, as false.
 	NotifyMCPSend func(id int64) bool
 	// OpenURL opens an external URL in the user's default browser.
 	OpenURL func(url string) error
-	// Recognizer reads for 识别模型 while it is on; nil is AstrLink Guard
+	// Recognizer reads for the recognition model while it is on; nil is AstrLink Guard
 	// from its files in the cache (recognitionModelDir). Tests give a fake.
 	Recognizer mask.Recognizer
 	// GuardCoreML is the CoreML bridge AstrLink Guard reads with on a Mac
 	// (libphygital-mail-guard-coreml.dylib); "" leaves it on the CPU.
 	GuardCoreML string
-	// RecognitionModelSources are where 识别模型's files are downloaded from, in
+	// RecognitionModelSources are where the recognition model's files are downloaded from, in
 	// order, each a URL their paths follow; nil is Hugging Face, then its
 	// mirror. Tests give httptest servers'.
 	RecognitionModelSources []string
@@ -125,7 +125,7 @@ type Options struct {
 	// "" turns that off. The apps set ~/.phygital-mail/external.
 	ExternalDir string
 	// StopWithUI runs StopUIBackend once the last interface's connection
-	// ends, however it ended and whatever 后台收信 says: the backend of a
+	// ends, however it ended and whatever Background receive says: the backend of a
 	// mygo dev session goes with its interface (ADR 0038).
 	StopWithUI bool
 }
@@ -158,7 +158,7 @@ type Service struct {
 
 	uiMu       sync.Mutex              // connected RoleUI sessions and in-process UI state
 	uiSessions map[*uiSession]struct{} // live RoleUI connections (WithUISession)
-	quitStop   func()                  // the tray's 退出并停止收信 waiting for the interface to quit (StopWhenUIQuits)
+	quitStop   func()                  // the tray's Quit and stop receiving waiting for the interface to quit (StopWhenUIQuits)
 
 	callsMu     sync.Mutex
 	extMu       sync.Mutex        // one syncExternal at a time, and extSeen
@@ -178,10 +178,10 @@ type Service struct {
 
 	maskMu sync.Mutex
 	mask   *mask.Masker // created on first use; see masker
-	guard  *guardModel  // 识别模型 while it is on; see recognizer
+	guard  *guardModel  // the recognition model while it is on; see recognizer
 
-	recognitionModelMu sync.Mutex       // held while 识别模型's files download (DownloadRecognitionModel)
-	recognition        recognitionState // how 识别模型 last read
+	recognitionModelMu sync.Mutex       // held while the recognition model's files download (DownloadRecognitionModel)
+	recognition        recognitionState // how the recognition model last read
 
 	unsubMu   sync.Mutex
 	unsubbing map[int64]bool // messages whose one-click unsubscribe is under way
@@ -213,7 +213,7 @@ type Service struct {
 	sendReqID int64              // the last send request ID handed out
 
 	assistMu      sync.Mutex // finding or creating a draft's assist conversation
-	sessionGrants sync.Map   // grantKey -> true: session grants (本次对话都允许)
+	sessionGrants sync.Map   // grantKey -> true: session grants (Allow for this conversation)
 	setAside      sync.Map   // run ID -> []grantKey: the grants a question asked again set aside till it replaces or not
 
 	toolsMu sync.Mutex
@@ -334,7 +334,7 @@ func New(ctx context.Context, opts Options) (*Service, error) {
 		s.opts.SystemProxy = sysproxy.For
 	}
 	if err := s.loadProxy(ctx); err != nil {
-		// an unreadable settings row must not keep mail from starting; the default, 跟随系统, stands until a save
+		// an unreadable settings row must not keep mail from starting; the default, Follow system, stands until a save
 		slog.Warn("proxy settings unreadable, following the system proxy", "err", err)
 		s.setProxy(defaultSettings(), "")
 	}
@@ -404,7 +404,7 @@ func New(ctx context.Context, opts Options) (*Service, error) {
 		}
 	}
 	s.sweepAssets(ctx) // best effort: what is left is only disk space
-	// 保留 30 天 holds with masking or the AI off since, when nothing reads or writes the log.
+	// Keep 30 days holds with masking or the AI off since, when nothing reads or writes the log.
 	if err := s.exec(ctx, pruneMaskLog()); err != nil {
 		db.Close()
 		return nil, fmt.Errorf("masking log: %w", err)
@@ -595,7 +595,7 @@ func (s *Service) cleanOrphans(ctx context.Context) error {
 	for _, sub := range []string{"cache", "drafts", "outbox"} {
 		err := store.CleanOrphans(filepath.Join(dataDir, sub), func(p string) bool {
 			p, err := filepath.Abs(p)
-			// the image cache and 识别模型 own their files
+			// the image cache and the recognition model own their files
 			return err != nil || keep[p] || strings.HasPrefix(p, imagesDir+string(filepath.Separator)) || strings.HasPrefix(p, guardDir+string(filepath.Separator))
 		})
 		if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -615,8 +615,8 @@ func (s *Service) Publish(ev events.Event) { s.bus.Publish(ev) }
 
 // StopUIBackend shuts down a backend the interface started (Options.StopUIBackend),
 // as quitting Phygital Mail does; it returns before the shutdown runs. A backend the
-// user started (--headless), or one whose 后台收信 is BackgroundReceiveAlways,
-// refuses and keeps running, unless the tray's 退出并停止收信 asked for it
+// user started (--headless), or one whose Background receive is BackgroundReceiveAlways,
+// refuses and keeps running, unless the tray's Quit and stop receiving asked for it
 // (StopWhenUIQuits). So does one another interface is still connected to;
 // one that is quitting (SetUIReady off, or it asked here) does not count,
 // though its connection may not have ended yet.
@@ -657,7 +657,7 @@ func (s *Service) TrayShown(ctx context.Context) (bool, error) {
 
 // ReplaceUIBackend shuts down a backend the interface started so that an
 // interface of another version can start its own: like StopUIBackend, but
-// even when 后台收信 is BackgroundReceiveAlways, since the new backend goes on
+// even when Background receive is BackgroundReceiveAlways, since the new backend goes on
 // receiving. A backend the user started (--headless) still refuses.
 func (s *Service) ReplaceUIBackend(ctx context.Context) error {
 	if s.opts.StopUIBackend == nil {
@@ -864,7 +864,7 @@ func (s *Service) dialAccount(ctx context.Context, accountID int64) (recv backen
 	return recv, func() { stop(); recv.Close() }, nil
 }
 
-// TracePrefix 标记日志中已脱敏的 IMAP trace 行，供错误报告识别。
+// TracePrefix marks IMAP trace lines in the log that are already masked, so error reports can recognize them.
 const TracePrefix = conn.TracePrefix
 
 // syncAccount runs one sync, fetching only the folders in only (nil: all). An
@@ -901,7 +901,7 @@ func (s *Service) syncAccount(ctx context.Context, accountID int64, explicit boo
 		return err
 	}
 	if only != nil {
-		// 未完成操作和已清除邮件的本地收尾都需要完整拉取，重启后也一样。
+		// Local cleanup of unfinished operations and cleared mail needs a full fetch, also after a restart.
 		full, err := mailsync.NeedsFullFetch(ctx, s.db, accountID)
 		if err != nil {
 			return err

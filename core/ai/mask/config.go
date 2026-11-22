@@ -12,18 +12,18 @@ import (
 	"unicode/utf8"
 )
 
-// The categories of values, as the user turns each on or off (设置 › AI ›
-// 隐私脱敏). Every kind a built-in rule or 识别模型 finds is
-// in one (categories); only 识别模型 finds addresses and accounts.
+// The categories of values, as the user turns each on or off (Settings > AI >
+// Privacy masking). Every kind a built-in rule or the recognition model finds is
+// in one (categories); only the recognition model finds addresses and accounts.
 const (
-	Secrets   = "secrets"   // 密钥
-	IDs       = "ids"       // 证件与金融号码
-	Codes     = "codes"     // 验证码与一次性链接
-	Phones    = "phones"    // 电话
-	Emails    = "emails"    // 邮箱
-	Names     = "names"     // 人名
-	Addresses = "addresses" // 地址
-	Accounts  = "accounts"  // 账号
+	Secrets   = "secrets"   // secrets
+	IDs       = "ids"       // ID and financial numbers
+	Codes     = "codes"     // codes and one-time links
+	Phones    = "phones"    // phone
+	Emails    = "emails"    // email
+	Names     = "names"     // person names
+	Addresses = "addresses" // addresses
+	Accounts  = "accounts"  // accounts
 )
 
 // categories are the built-in kinds' categories.
@@ -37,7 +37,7 @@ var categories = map[string]string{
 // Category is the category of a built-in kind; "" for the user's own.
 func Category(kind string) string { return categories[kind] }
 
-// TermKind is the kind of the user's words (自定义词).
+// TermKind is the kind of the user's words (custom words).
 const TermKind = "TERM"
 
 // How many rules and allowed values the user may have.
@@ -46,7 +46,7 @@ const (
 	MaxAllow = 200
 )
 
-// Rule is one of the user's (自定义正则): Regex, in RE2 syntax, finds values
+// Rule is one of the user's (custom regex): Regex, in RE2 syntax, finds values
 // of Kind, its first group that matched if it has one, else all it matches.
 type Rule struct{ Kind, Regex string }
 
@@ -54,7 +54,7 @@ type Rule struct{ Kind, Regex string }
 // with each category's values (Actions: Warn or Block, else Mask); their
 // Words, matched in any case unless WordsCase, inside other words unless
 // WordsWhole; their Rules; the values never masked (Allow, in any case);
-// and 识别模型, if on (Recognizer).
+// and the recognition model, if on (Recognizer).
 type Config struct {
 	Off                   []string
 	Actions               map[string]string

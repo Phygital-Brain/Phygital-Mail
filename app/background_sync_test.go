@@ -25,8 +25,8 @@ func TestSettingsBackgroundSyncChoice(t *testing.T) {
 	})
 }
 
-// 后台收信 has its row under Startup; choosing 关窗后停止 is saved and makes
-// closing the window quit at once.
+// Background receiving has its row under Startup; choosing Stop when the
+// window closes is saved and makes closing the window quit at once.
 func TestSettingsBackgroundReceiveChoice(t *testing.T) {
 	h, _ := withAccount(t)
 	p := h.openSettings("general")

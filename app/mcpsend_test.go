@@ -17,7 +17,7 @@ import (
 )
 
 // mcpSendHarness has an account and a draft to bob, with plan.pdf attached,
-// that phygital-mail mcp asked to send under 每次确认.
+// that phygital-mail mcp asked to send under Confirm each time.
 func mcpSendHarness(t *testing.T) (*harness, core.Account) {
 	t.Helper()
 	var acc core.Account
@@ -60,13 +60,13 @@ func (h *harness) outbox(acc core.Account) int {
 }
 
 // A request shows the account, the recipients (bob marked first-time), the
-// subject and the body in front, with a notification; 发送 sends it once.
+// subject and the body in front, with a notification; Send sends it once.
 func TestMCPSendConfirmWindow(t *testing.T) {
 	h, acc := mcpSendHarness(t)
-	h.see("发送这封邮件？")
+	h.see("Send this email?")
 	h.see("alice@example.com")
 	h.see("bob@example.com")
-	h.see("首次发送")
+	h.see("First time")
 	h.see("Quarterly plan")
 	h.see("the plan body")
 	if !h.hasCall("ShowWindow") {
@@ -76,14 +76,14 @@ func TestMCPSendConfirmWindow(t *testing.T) {
 	if h.outbox(acc) != 0 {
 		t.Fatal("sent before the user confirmed")
 	}
-	h.click("发送")
+	h.click("Send")
 	h.until("queued", func() bool { return h.outbox(acc) == 1 })
-	h.until("the dialog closed", func() bool { return !h.tt.HasText("发送这封邮件？") })
+	h.until("the dialog closed", func() bool { return !h.tt.HasText("Send this email?") })
 }
 
 // A request made while no interface was open waits for the one its
 // notification starts: opening the notification shows its card, with no
-// second notification (the backend posted one), and 发送 sends it.
+// second notification (the backend posted one), and Send sends it.
 func TestMCPSendConfirmAfterLaunch(t *testing.T) {
 	var acc core.Account
 	h := newHarnessWith(t, []coretest.Option{coretest.WithoutAutoSync(), coretest.WithMCPSendNotify()},
@@ -112,38 +112,38 @@ func TestMCPSendConfirmAfterLaunch(t *testing.T) {
 	n := len(h.plat.Calls())
 	h.connectUI() // the interface the click started
 	h.app.Open("mcp_send:" + strconv.FormatInt(ps[0].ID, 10))
-	h.see("发送这封邮件？")
+	h.see("Send this email?")
 	h.see("Quarterly plan")
 	h.drain()
 	calls := h.plat.Calls()[n:]
 	if !slices.Contains(calls, "ShowWindow") || slices.ContainsFunc(calls, func(c string) bool { return strings.HasPrefix(c, "Notify mcp_send:") }) {
 		t.Fatalf("calls %q: want the window shown and no second notification", calls)
 	}
-	h.click("发送")
+	h.click("Send")
 	h.until("queued", func() bool { return h.outbox(acc) == 1 })
 }
 
-// The draft's attachments, which 发送 sends too, show with their sizes.
+// The draft's attachments, which Send sends too, show with their sizes.
 func TestMCPSendConfirmAttachments(t *testing.T) {
 	h, _ := mcpSendHarness(t)
-	h.see("发送这封邮件？")
+	h.see("Send this email?")
 	h.see("plan.pdf")
 	h.see("2 KB")
 }
 
-// A plugin's warnings on 发送 are shown as the draft list shows them; 仍然发送 sends it once.
+// A plugin's warnings on Send are shown as the draft list shows them; Send anyway sends it once.
 func TestMCPSendConfirmWarns(t *testing.T) {
 	h, acc := mcpSendHarness(t)
 	h.env.InstallPlugin(t, "send-warn")
-	h.see("发送这封邮件？")
-	h.click("发送")
-	h.see("发送前检查：check before sending: Quarterly plan")
+	h.see("Send this email?")
+	h.click("Send")
+	h.see("Check before sending: check before sending: Quarterly plan")
 	if h.outbox(acc) != 0 {
 		t.Fatal("sent before the warning was acknowledged")
 	}
-	h.click("仍然发送")
+	h.click("Send anyway")
 	h.until("queued", func() bool { return h.outbox(acc) == 1 })
-	h.until("the dialog gone", func() bool { return !h.tt.HasText("仍然发送") })
+	h.until("the dialog gone", func() bool { return !h.tt.HasText("Send anyway") })
 	h.until("its window told", func() bool { return h.hasCall("DraftDeleted ") })
 	h.drain()
 	if err := h.env.Svc.ResolveMCPSendAcknowledged(context.Background(), h.app.mcpSend.warnID, h.app.mcpSend.warnings.Digest, true); !errors.Is(err, core.ErrInvalidState) {
@@ -155,13 +155,13 @@ func TestMCPSendConfirmWarns(t *testing.T) {
 func TestMCPSendConfirmWarnsCancel(t *testing.T) {
 	h, acc := mcpSendHarness(t)
 	h.env.InstallPlugin(t, "send-warn")
-	h.see("发送这封邮件？")
-	h.click("发送")
-	h.see("发送前检查：check before sending: Quarterly plan")
+	h.see("Send this email?")
+	h.click("Send")
+	h.see("Check before sending: check before sending: Quarterly plan")
 	evs, unsub := h.env.Svc.Subscribe()
 	defer unsub()
-	h.click("取消")
-	h.until("the dialog gone", func() bool { return !h.tt.HasText("仍然发送") })
+	h.click("Cancel")
+	h.until("the dialog gone", func() bool { return !h.tt.HasText("Send anyway") })
 	// The cancel reaches the backend off the UI thread, over the socket.
 	for ended := false; !ended; {
 		select {
@@ -222,23 +222,23 @@ func TestMCPSendConfirmReplaced(t *testing.T) {
 	if shown != 1 || notified != 1 {
 		t.Fatalf("brought to the front %d times, notified %d times", shown, notified)
 	}
-	// The user confirms the version sent: 发送 waits a moment, saying the draft changed.
-	h.see("内容刚刚有变化，请重新核对后再发送。")
-	h.click("发送")
+	// The user confirms the version sent: Send waits a moment, saying the draft changed.
+	h.see("This changed just now; check it again before you send it.")
+	h.click("Send")
 	h.drain()
 	if h.outbox(acc) != 0 {
 		t.Fatal("the new revision was sent unseen")
 	}
 	h.advance(mcpSendHold)
-	h.click("发送")
+	h.click("Send")
 	h.until("queued", func() bool { return h.outbox(acc) == 1 })
 }
 
 // Closing the window drops the request: nothing is sent, the draft stays.
 func TestMCPSendConfirmWindowClose(t *testing.T) {
 	h, acc := mcpSendHarness(t)
-	h.see("发送这封邮件？")
-	h.click("取消")
+	h.see("Send this email?")
+	h.click("Cancel")
 	h.until("rejected", func() bool {
 		ps, err := h.env.Svc.PendingMCPSends(context.Background())
 		return err == nil && len(ps) == 0
@@ -252,17 +252,17 @@ func TestMCPSendConfirmWindowClose(t *testing.T) {
 	}
 }
 
-// Picking 直接发送 shows its risk.
+// Picking Send directly shows its risk.
 func TestMCPSendSettingRisk(t *testing.T) {
 	h, _ := withAccount(t)
 	h.aiTab(aiApps)
-	h.see("通过 MCP 发送")
-	risk := "选择后，它可以不经你确认就以你的名义发信"
+	h.see("Send through MCP")
+	risk := "it can send in your name without your confirmation"
 	if h.tt.HasText(risk) {
-		t.Fatal("the risk shows under 每次确认")
+		t.Fatal("the risk shows under Confirm each time")
 	}
-	h.click("每次确认")
-	h.click("直接发送")
+	h.click("Confirm each time")
+	h.click("Send directly")
 	h.see(risk)
 	h.until("saved", func() bool {
 		st, err := h.env.Svc.GetSettings(context.Background())

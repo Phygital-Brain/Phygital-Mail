@@ -9,13 +9,13 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/store"
 )
 
-// 回复状态 (ADR 0031), as a thread's status in a view.
+// reply status (ADR 0031), as a thread's status in a view.
 const (
 	ReplyStatusUnreplied = "unreplied" // the newest mail is direct, from someone else, and has no reply
 	ReplyStatusWaiting   = "waiting"   // the newest mail is the user's, or a reply queued after it
 )
 
-// replyStatusDays is how far back 回复状态 reads: a new view for a long-time
+// replyStatusDays is how far back reply status reads: a new view for a long-time
 // customer must not count years of old conversations as needing a reply.
 const replyStatusDays = 30
 
@@ -128,7 +128,7 @@ func (s *Service) mailPeople(ctx context.Context, roles map[int64]string) (mailP
 // mine is whether m is the user's.
 func (p mailPeople) mine(m *logicalMail) bool { return m.in("sent") || p.own[ownKey(m.from)] }
 
-// replyStatuses computes the 回复状态 of every conversation that has any: they
+// replyStatuses computes the reply status of every conversation that has any: they
 // are read, never stored, so that the passage of time needs no job. Only those
 // active in the last replyStatusDays days can have one.
 func (s *Service) replyStatuses(ctx context.Context, now int64) (map[int64]replyStatus, error) {

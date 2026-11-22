@@ -62,8 +62,8 @@ type AssistantTurn struct {
 	// Elapsed is how long its runs worked, in milliseconds (0: not known, as
 	// for a run before this was kept).
 	Elapsed int64 `json:"elapsed"`
-	// Masked is how many values 脱敏 masked in what its runs sent, Warned
-	// how many went as they are (仅警告).
+	// Masked is how many values were masked in what its runs sent, Warned
+	// how many went as they are (Warn only).
 	Masked int `json:"masked"`
 	Warned int `json:"warned"`
 	// CanAskAgain: Ask's rewind takes it now.

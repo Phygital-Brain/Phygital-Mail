@@ -53,15 +53,15 @@ func (h *harness) count(text string) int {
 	return n
 }
 
-// A message sent from anywhere offers 撤销 with its subject and account;
+// A message sent from anywhere offers Undo with its subject and account;
 // taking it back opens its draft again, and nothing reaches the server.
 func TestUndoSendToast(t *testing.T) {
 	h, accs := mailHarness(t, []coretest.Option{coretest.WithoutAutoSync()}, "alice@example.com")
 	acc := accs[0]
 	d := h.sendNew(acc, "bob@example.com", "change of plans")
-	h.see("正在发送")
+	h.see("Sending")
 	h.see("bob@example.com · change of plans")
-	h.click("撤销")
+	h.click("Undo")
 	if id := h.composeOpened(0); id != d.ID {
 		t.Fatalf("opened draft %d, want %d", id, d.ID)
 	}
@@ -93,12 +93,12 @@ func TestUndoSendToastOncePerItem(t *testing.T) {
 	h.sendNew(acc, "bob@example.com", "second") // the outbox changes again
 	h.see("bob@example.com · second")
 	h.waitMail("both listed", func() bool { return len(h.app.mail.outbox) == 2 })
-	if n := h.count("撤销"); n != 2 {
+	if n := h.count("Undo"); n != 2 {
 		t.Fatalf("%d undo buttons, want 2: %q", n, h.tt.Texts())
 	}
 	h.env.AdvanceClock(core.UndoSendWindow)
 	h.syncNow(acc)
-	h.waitMail("the toasts closed", func() bool { return !h.tt.HasText("正在发送") && h.count("撤销") == 0 })
+	h.waitMail("the toasts closed", func() bool { return !h.tt.HasText("Sending") && h.count("Undo") == 0 })
 	if n := len(h.env.Sent(acc.ID)); n != 2 {
 		t.Fatalf("%d messages sent, want 2", n)
 	}
@@ -115,13 +115,13 @@ func TestUndoSendTooLate(t *testing.T) {
 	h.env.AdvanceClock(core.UndoSendWindow)
 	h.syncNow(acc)
 	h.post(func() { h.app.undoSend(outboxEntry{it, "alice@example.com"}) }) // the click, before the toast closed
-	h.see("已开始发送，无法撤销")
+	h.see("Sending has started and can no longer be undone")
 	h.noCompose()
 }
 
-// The outbox shows per state what can be done: 等待撤销 and retrying items
+// The outbox shows per state what can be done: waiting to send and retrying items
 // can be taken back, a retrying one retried now; a failed one says why in
-// words, with the server's own, and 修改 opens its draft.
+// words, with the server's own, and Edit opens its draft.
 func TestOutboxViewStates(t *testing.T) {
 	h, accs := mailHarness(t, []coretest.Option{coretest.WithoutAutoSync()}, "alice@example.com")
 	acc := accs[0]
@@ -134,22 +134,22 @@ func TestOutboxViewStates(t *testing.T) {
 	h.syncNow(acc)
 	waiting := h.sendNew(acc, "bob@example.com", "to bob")
 	h.waitMail("three in the outbox", func() bool { return len(h.app.mail.outbox) == 3 })
-	h.folder("发件箱")
+	h.folder("Outbox")
 	h.see("to bob")
-	h.see("等待撤销")
-	h.see("重试中")
-	h.see("收件人 dave@example.com 被服务器拒绝（550 5.1.1）")
+	h.see("Sending soon, can be undone")
+	h.see("Retrying (next at ")
+	h.see("The server refused the recipient dave@example.com (550 5.1.1)")
 	h.see("no such user here")
-	if n := h.count("取消发送"); n != 2*2 { // a button shows as its label and its text
-		t.Fatalf("%d 取消发送, want 2 (waiting and retrying): %q", n, h.tt.Texts())
+	if n := h.count("Cancel sending"); n != 2*2 { // a button shows as its label and its text
+		t.Fatalf("%d Cancel sending, want 2 (waiting and retrying): %q", n, h.tt.Texts())
 	}
-	h.see("重新发送")
-	h.see("丢弃")
+	h.see("Send again")
+	h.see("Discard")
 
-	h.click("立即重试")
+	h.click("Retry now")
 	h.until("retried now", func() bool { it, ok := h.outboxItem(acc, retry.ID); return ok && it.NextAttempt.IsZero() })
 
-	h.click("修改")
+	h.click("Edit")
 	if id := h.composeOpened(0); id != failed.ID {
 		t.Fatalf("opened draft %d, want %d", id, failed.ID)
 	}
@@ -158,7 +158,7 @@ func TestOutboxViewStates(t *testing.T) {
 	}
 
 	h.waitMail("two left", func() bool { return len(h.app.mail.outbox) == 2 })
-	h.click("取消发送") // the oldest: carol's
+	h.click("Cancel sending") // the oldest: carol's
 	h.until("carol's taken back", func() bool { _, ok := h.outboxItem(acc, retry.ID); return !ok })
 	drafts, err := h.env.Svc.ListDrafts(ctx, acc.ID)
 	if err != nil {
@@ -178,17 +178,17 @@ func TestFailureText(t *testing.T) {
 		why, server string
 	}{
 		{core.OutboxItem{Failure: &core.OutboxFailure{Reason: "rejected", Stage: "RCPT", Recipient: "x@example.com", Code: 550, Enhanced: "5.1.1", Message: "unknown user"}},
-			"收件人 x@example.com 被服务器拒绝（550 5.1.1）", "unknown user"},
+			"The server refused the recipient x@example.com (550 5.1.1)", "unknown user"},
 		{core.OutboxItem{Failure: &core.OutboxFailure{Reason: "rejected", Stage: "DATA", Code: 552, Enhanced: "5.3.4", Message: "too big"}},
-			"邮件过大（552 5.3.4）", "too big"},
+			"The message is too large (552 5.3.4)", "too big"},
 		{core.OutboxItem{Failure: &core.OutboxFailure{Reason: "rejected", Stage: "MAIL", Code: 553, Message: "not yours"}},
-			"服务器拒绝了发件地址（553）", "not yours"},
+			"The server refused the sender address (553)", "not yours"},
 		{core.OutboxItem{Failure: &core.OutboxFailure{Reason: "rejected", Stage: "DATA", Code: 554, Enhanced: "5.7.1", Message: "spam"}},
-			"服务器拒绝了这封邮件（554 5.7.1）", "spam"},
+			"The server refused the message (554 5.7.1)", "spam"},
 		{core.OutboxItem{Failure: &core.OutboxFailure{Reason: "rejected", Stage: "MAIL", Code: 550, Enhanced: "5.7.1", Message: jmap.ReasonNoSubmission}},
-			"此账户的登录凭据不能通过 JMAP 发信。请在账户设置里换成允许发信（email submission）的 API 令牌。", ""},
+			"This account’s sign-in can’t send over JMAP. In account settings, update it to an API token that allows sending (email submission).", ""},
 		{core.OutboxItem{Failure: &core.OutboxFailure{Reason: "expired"}, LastError: "send: queued for over 3 days"},
-			"排队时间过长，没有发出", ""},
+			"Queued too long and not sent", ""},
 		{core.OutboxItem{LastError: "open outbox/1.eml: no such file"}, "open outbox/1.eml: no such file", ""},
 	} {
 		why, server := failureText(c.it)
@@ -205,6 +205,6 @@ func TestOpenDraftInOutbox(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.post(func() { h.app.OpenDraft(ds[0].ID) }) // from a row drawn before the send, or from Assistant
-	h.see("这封邮件在发件箱里，取消发送后才能修改。")
+	h.see("This message is in the outbox. Cancel sending to edit it.")
 	h.noCompose()
 }

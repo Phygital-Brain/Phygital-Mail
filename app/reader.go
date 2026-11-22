@@ -171,7 +171,7 @@ type msgBody struct {
 	glassSet    bool             // whether glass has been sent since the page last reported its height
 	translation *aiRun           // the translated text currently displayed by the page
 
-	// The remote images: allow is the user's 加载图片, which every page
+	// The remote images: allow is the user's Load images, which every page
 	// made for the message is told (Platform.AllowImages); remote that the
 	// page's body has them (BodyBuilt), which hides the notice; allowErr
 	// that reading it so failed (BodyFailed), which offers a retry;
@@ -480,7 +480,7 @@ func (r *reader) loadBody(id int64) {
 
 // loadUnsubscribe asks how message id unsubscribes after its body shows:
 // an older message's headers may be fetched from its server first. Until
-// it answers, or when it fails, there is no 退订.
+// it answers, or when it fails, there is no Unsubscribe.
 func (r *reader) loadUnsubscribe(id int64) {
 	a, s, b := r.p.a, r.session, r.bodies[id]
 	if b == nil { // opening its page may already have switched the reader away
@@ -538,7 +538,7 @@ func (b *msgBody) drop() {
 
 // closeView closes b's page, if it has one; what the page told goes with
 
-// it (the user's 加载图片 stays).
+// it (the user's Load images stays).
 func (b *msgBody) closeView() {
 	if b.close != nil {
 		b.close()
@@ -2123,9 +2123,9 @@ func (r *reader) message(c *ui.Context, m core.MessageSummary) {
 }
 
 // imagesNote follows the recipients while remote images wait (the body's,
-// or the sender's avatar): how many, then 加载 and 信任发件人. A failed
+// or the sender's avatar): how many, then Load and Trust sender. A failed
 // load is an alert under the header instead.
-// unsubInline shows 退订 beside the sender on the thread's newest open
+// unsubInline shows Unsubscribe beside the sender on the thread's newest open
 // message whose headers allow unsubscribing, matching the link grammar of
 // imagesNote and keeping the top header row dedicated to labels and AI tools.
 func (r *reader) unsubInline(c *ui.Context, id int64, b *msgBody) {
@@ -2344,7 +2344,7 @@ func byteSize(n int) string {
 	return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
 }
 
-// allowImages lets message id's page load its remote images (加载图片),
+// allowImages lets message id's page load its remote images (Load images),
 // and every page made for it again while the thread shows; the notice
 // waits for the page's body to have them.
 func (r *reader) allowImages(id int64) {
@@ -2363,7 +2363,7 @@ func (r *reader) loadImages(id int64, manual bool) {
 	}
 }
 
-// trustSender trusts addr's remote images from now on (始终信任此发件人)
+// trustSender trusts addr's remote images from now on (Always trust this sender)
 // and loads them in its messages shown. Core gets the From as sent: a quoted
 // local part parses there, its bare address does not.
 func (r *reader) trustSender(from, addr string) {
@@ -2488,7 +2488,7 @@ func senderDate(now, t time.Time) string {
 	return i18n.T("reader.today") + " " + clock
 }
 
-// unsubMessage is the message the thread's 退订 acts on (unsubInline): the
+// unsubMessage is the message the thread's Unsubscribe acts on (unsubInline): the
 // newest open one whose headers allow it, as its list's mail in a thread
 // all would.
 func (r *reader) unsubMessage() int64 {
@@ -2502,7 +2502,7 @@ func (r *reader) unsubMessage() int64 {
 	return 0
 }
 
-// unsubscribe is a message's 退订, by its headers: one-click asks first, a
+// unsubscribe is a message's Unsubscribe, by its headers: one-click asks first, a
 // web page opens after the link confirmation, a mailto drafts.
 func (r *reader) unsubscribe(id int64) {
 	b := r.bodies[id]
@@ -2558,7 +2558,7 @@ func (a *App) unsubscribed(u core.Unsubscribe, res core.UnsubscribeResult, err e
 }
 
 // unsubscribeDialog confirms a one-click unsubscribe: the host the request
-// goes to in bold, and the list's name; 退订 sends it.
+// goes to in bold, and the list's name; Unsubscribe sends it.
 func (r *reader) unsubscribeDialog(c *ui.Context) {
 	if !r.unsubDlg {
 		return
@@ -2608,7 +2608,7 @@ func (r *reader) attachmentConflictDialog(c *ui.Context) {
 }
 
 // unsubscribeDialog confirms a one-click unsubscribe by u while open: the
-// host the request goes to in bold, and the list's name; 退订 runs send.
+// host the request goes to in bold, and the list's name; Unsubscribe runs send.
 func unsubscribeDialog(c *ui.Context, open *bool, u core.Unsubscribe, send func()) {
 	t := theme.Of(c)
 	opts := kit.DialogOpts{Size: kit.DialogSm, Alert: true, Desc: i18n.T("reader.unsubscribe.desc"), Close: i18n.T("common.close")}

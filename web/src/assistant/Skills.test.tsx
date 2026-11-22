@@ -3,8 +3,8 @@ import { SkillIcon, skillLabel } from "./Skills";
 
 afterEach(cleanup);
 
-describe("Skill 显示信息", () => {
-  it("显示名称优先，旧数据从稳定标识生成名称", () => {
+describe("Skill display info", () => {
+  it("display name comes first; old data builds a name from the stable id", () => {
     expect(skillLabel("email-briefing", "邮件解读")).toBe("邮件解读");
     expect(skillLabel("create-skill")).toBe("Create Skill");
     expect(skillLabel("email-briefing", " ")).toBe("Email Briefing");
@@ -21,7 +21,7 @@ describe("Skill 显示信息", () => {
     },
   );
 
-  it("已知图标使用对应的内置 SVG", () => {
+  it("known icons use their built-in SVG", () => {
     const { container } = render(<SkillIcon icon="file-text" />);
     expect(container.querySelector('svg[data-skill-icon="file-text"]')).toBeInTheDocument();
     expect(container.querySelector('[data-skill-icon="sparkles"]')).toBeNull();

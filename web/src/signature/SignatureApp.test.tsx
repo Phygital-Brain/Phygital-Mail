@@ -63,7 +63,7 @@ test("the HTML toggle saves the edit, then asks native for the HTML mode", async
   expect(screen.getByText("Bob")).toBeInTheDocument();
 });
 
-test("插入图片 waits for native's answer: the picked image goes in", async () => {
+test("Insert image waits for native's answer: the picked image goes in", async () => {
   vi.mocked(api.state).mockResolvedValue({ signature: 1, locale: "en", theme: undefined } as never);
   vi.stubGlobal("mygo", { locale: "en", on: () => () => {} });
   render(<SignatureApp />);

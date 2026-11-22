@@ -695,7 +695,7 @@ func (p *contactsPage) mailRow(c *ui.Context, ct core.Contact, m core.MessageSum
 	})
 }
 
-// archiveLabel names 全部归档 by what it does with the contact's inbox mail
+// archiveLabel names Archive All by what it does with the contact's inbox mail
 // now: how many it moves and keeps, or why it moves none; while the detail
 // is another's, just its name.
 func archiveLabel(d core.ContactDetail, ready bool) string {

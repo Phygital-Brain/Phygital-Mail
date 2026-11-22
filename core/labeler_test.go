@@ -220,7 +220,7 @@ func TestClassifyErrorKeepsPending(t *testing.T) {
 	require.Empty(t, got[a])
 }
 
-// A mail 脱敏 blocks (拦截) is skipped, its labels as they are, and not tried again.
+// A mail masking blocks (Block) is skipped, its labels as they are, and not tried again.
 func TestClassifySkipsABlockedMail(t *testing.T) {
 	s := newLabelService(t, "", "zh-CN")
 	useLabelJudge(s, &fakeJudge{err: fmt.Errorf("judge: %w", &mask.BlockedError{Categories: []string{mask.IDs}})})

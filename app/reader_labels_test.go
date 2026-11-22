@@ -61,36 +61,36 @@ func TestReaderLabelRow(t *testing.T) {
 	h.openThread(thread)
 	h.until("the chip and the add button", func() bool {
 		h.tt.Frame()
-		return h.tt.HasText("去掉标签「验证码」") && h.tt.HasText("添加标签")
+		return h.tt.HasText("Remove label “"+h.labelName("otp")+"”") && h.tt.HasText("Add label")
 	})
 }
 
 func TestReaderLabelRemove(t *testing.T) {
 	h, thread, msgs := labeledThread(t)
 	h.openThread(thread)
-	h.until("the chip", func() bool { h.tt.Frame(); return h.tt.HasText("去掉标签「验证码」") })
-	h.click("去掉标签「验证码」")
+	h.until("the chip", func() bool { h.tt.Frame(); return h.tt.HasText("Remove label “" + h.labelName("otp") + "”") })
+	h.click("Remove label “" + h.labelName("otp") + "”")
 	h.wantOff(msgs, "otp")
-	h.until("the chip gone", func() bool { h.tt.Frame(); return !h.tt.HasText("去掉标签「验证码」") })
+	h.until("the chip gone", func() bool { h.tt.Frame(); return !h.tt.HasText("Remove label “" + h.labelName("otp") + "”") })
 }
 
 func TestReaderLabelFromSearch(t *testing.T) {
 	h, thread, msgs := labeledThread(t)
 	h.app.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}, ThreadID: thread, MessageID: msgs[0].ID})
-	h.until("the thread's chip on its other message", func() bool { h.tt.Frame(); return h.tt.HasText("去掉标签「验证码」") })
-	h.click("去掉标签「验证码」")
+	h.until("the thread's chip on its other message", func() bool { h.tt.Frame(); return h.tt.HasText("Remove label “" + h.labelName("otp") + "”") })
+	h.click("Remove label “" + h.labelName("otp") + "”")
 	h.wantOff(msgs, "otp")
 }
 
 func TestReaderChipOpensMenu(t *testing.T) {
 	h, thread, _ := labeledThread(t)
 	h.openThread(thread)
-	h.until("the chip", func() bool { h.tt.Frame(); return h.tt.HasText("去掉标签「验证码」") })
-	r, _ := h.tt.Find("去掉标签「验证码」")
+	h.until("the chip", func() bool { h.tt.Frame(); return h.tt.HasText("Remove label “" + h.labelName("otp") + "”") })
+	r, _ := h.tt.Find("Remove label “" + h.labelName("otp") + "”")
 	h.tt.ClickAt(r.X-20, r.Y+r.H/2) // on the chip's name, left of its ×
 	h.drain()
 	h.tt.Frame()
-	if !slices.Contains(h.tt.Menu(), "管理标签…") {
+	if !slices.Contains(h.tt.Menu(), "Manage labels…") {
 		t.Fatalf("menu %q", h.tt.Menu())
 	}
 }
@@ -98,26 +98,26 @@ func TestReaderChipOpensMenu(t *testing.T) {
 func TestReaderLabelMenu(t *testing.T) {
 	h, thread, msgs := labeledThread(t)
 	h.openThread(thread)
-	h.until("the add button", func() bool { h.tt.Frame(); return h.tt.HasText("添加标签") })
-	h.click("添加标签")
+	h.until("the add button", func() bool { h.tt.Frame(); return h.tt.HasText("Add label") })
+	h.click("Add label")
 	menu := h.tt.Menu()
-	for _, want := range []string{"订单与物流", "订阅与资讯", "验证码 · 模型标记", "管理标签…"} {
+	for _, want := range []string{h.labelName("order"), h.labelName("newsletter"), h.labelName("otp") + " · By model", "Manage labels…"} {
 		if !slices.Contains(menu, want) {
 			t.Fatalf("no %q in menu %q", want, menu)
 		}
 	}
-	if err := h.tt.ChooseMenuItem("账单"); err != nil {
+	if err := h.tt.ChooseMenuItem(h.labelName("bill")); err != nil {
 		t.Fatalf("%v; menu %q", err, menu)
 	}
 	h.drain()
 	for _, m := range msgs {
 		h.until("bill on by hand", func() bool { src, on := h.labelState(m.ID, "bill"); return src == "manual" && on == 1 })
 	}
-	h.click("添加标签")
-	if slices.Contains(h.tt.Menu(), "账单 · 模型标记") {
+	h.click("Add label")
+	if slices.Contains(h.tt.Menu(), h.labelName("bill")+" · By model") {
 		t.Fatalf("a label put on by hand shows as the model's: %q", h.tt.Menu())
 	}
-	if err := h.tt.ChooseMenuItem("管理标签…"); err != nil {
+	if err := h.tt.ChooseMenuItem("Manage labels…"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.drain()

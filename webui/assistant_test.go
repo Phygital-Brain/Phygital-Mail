@@ -92,7 +92,7 @@ func TestAssistantInfoSkillHints(t *testing.T) {
 	for _, s := range info.Skills {
 		hints[s.ID] = s.Hint
 	}
-	assert.Equal(t, map[string]string{"tone-formal": "语气", "tone-friendly": "语气", "shorter": "长度", "longer": "长度", "proofread": "只改错字和语法", "format": "仅整理段落与结构", "humanize": "去掉 AI 套话"}, hints)
+	assert.Equal(t, map[string]string{"tone-formal": "Tone", "tone-friendly": "Tone", "shorter": "Length", "longer": "Length", "proofread": "Only typos and grammar", "format": "Only paragraphs and structure", "humanize": "Remove AI patterns"}, hints)
 }
 
 func TestComposeAssistantInfo(t *testing.T) {
@@ -117,7 +117,7 @@ func TestComposeAssistantInfo(t *testing.T) {
 	_, model, _ := strings.Cut(st.DefaultModel, "/")
 	assert.Equal(t, model, info.Model, "the model chip: its name, without the provider")
 	assert.NotEmpty(t, info.Model)
-	assert.Equal(t, []Skill{{"tone-formal", "更正式", "语气"}, {"tone-friendly", "更友好", "语气"}, {"shorter", "更短", "长度"}, {"longer", "更长", "长度"}, {"proofread", "校对", "只改错字和语法"}, {"format", "排版整理", "仅整理段落与结构"}, {"humanize", "更自然", "去掉 AI 套话"}}, info.Skills)
+	assert.Equal(t, []Skill{{"tone-formal", "More formal", "Tone"}, {"tone-friendly", "Friendlier", "Tone"}, {"shorter", "Shorter", "Length"}, {"longer", "Longer", "Length"}, {"proofread", "Proofread", "Only typos and grammar"}, {"format", "Format", "Only paragraphs and structure"}, {"humanize", "Humanize", "Remove AI patterns"}}, info.Skills)
 	assert.Equal(t, []Language{
 		{"ja", "日本語"}, {"de", "Deutsch"}, {"zh-Hans", "简体中文"}, {"zh-Hant", "繁體中文"}, {"en", "English"},
 		{"ko", "한국어"}, {"fr", "Français"}, {"es", "Español"}, {"pt", "Português"}, {"it", "Italiano"},
@@ -137,7 +137,7 @@ func TestComposeAssistantInfo(t *testing.T) {
 	f.waitKind(t, 2, "done")
 	info, err = f.page.AssistantInfo(f.ctx(2))
 	require.NoError(t, err)
-	assert.Equal(t, []string{"原邮件", "与 Bob 的往来 1 封"}, info.Chips)
+	assert.Equal(t, []string{"Original email", "1 emails with Bob"}, info.Chips)
 	assert.Equal(t, "正體中文", langName("zh-TW", isZhTW("zh-TW")))
 	assert.Equal(t, "繁體中文", langName("zh-TW", isZhTW("zh-HK")))
 }
@@ -566,7 +566,7 @@ func TestComposeFollowReopenedCmdKRun(t *testing.T) {
 	st, err := f.page.Load(f.ctx(1))
 	require.NoError(t, err)
 	text, _, _ := plainText(st.Body)
-	rs, err := f.page.Rewrite(f.ctx(1), st.Revision, text, 6, 11, "更正式")
+	rs, err := f.page.Rewrite(f.ctx(1), st.Revision, text, 6, 11, "More formal")
 	require.NoError(t, err)
 	require.False(t, rs.Conflict)
 	require.Eventually(t, func() bool {

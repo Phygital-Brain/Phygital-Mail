@@ -253,4 +253,4 @@ The one remaining helper process (~9 MiB RSS, ~2 MiB footprint, no context switc
 | Bg `CSW` / 30s, Phygital Mail | 2,694 | 231 | −2,463 (−91.4%) | 3,190 | 290 | −2,900 (−90.9%) |
 | Bg `CSW` / 30s, tree | 4,216 | 231 | −3,985 (−94.5%) | 4,737 | 290 | −4,447 (−93.9%) |
 
-Decision: closing the window hides the UI, which exits after 5 minutes hidden; see [ADR 0038](adr/0038-backend-process-owns-the-engine.md#关窗的取舍738).
+Decision: closing the window hides the UI, which exits after 5 minutes hidden; see [ADR 0038](adr/0038-backend-process-owns-the-engine.md#the-trade-off-of-closing-the-window-738).

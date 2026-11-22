@@ -12,7 +12,7 @@ import (
 )
 
 // mcpSendEnv is newSyncEnv (no background sync: a queued mail stays in the
-// outbox) with a draft to bob and 通过 MCP 发送 at level; window says whether
+// outbox) with a draft to bob and Send through MCP at level; window says whether
 // a window can confirm (false: --headless).
 func mcpSendEnv(t *testing.T, level string, window bool) (*syncEnv, Draft) {
 	t.Helper()
@@ -64,7 +64,7 @@ func TestMCPSendOff(t *testing.T) {
 	}
 }
 
-// A backend without a window of its own offers 每次确认 while a ui client
+// A backend without a window of its own offers Confirm each time while a ui client
 // is connected to confirm it, and refuses again once none is (ADR 0038).
 func TestMCPSendConfirmWhileUIConnected(t *testing.T) {
 	e, d := mcpSendEnv(t, MCPSendConfirm, false)
@@ -82,7 +82,7 @@ func TestMCPSendConfirmWhileUIConnected(t *testing.T) {
 }
 
 // With no ui client connected, a backend that can post notifications keeps
-// 每次确认's request waiting and notifies the user of it (ADR 0038); one that
+// Confirm each time's request waiting and notifies the user of it (ADR 0038); one that
 // cannot post refuses it, as with no notifications at all. A connected ui
 // client shows the request itself: nothing is notified.
 func TestMCPSendConfirmNotifiesWithoutUI(t *testing.T) {
@@ -249,7 +249,7 @@ func TestMCPSendDirect(t *testing.T) {
 		e.rows(t, "SELECT source, tool, target_id, decision FROM audit_log WHERE source = 'local_mcp'"))
 }
 
-// 直接发送 leaves a draft open in a compose window alone, as the draft
+// Send directly leaves a draft open in a compose window alone, as the draft
 // list's Send and the confirmation do: its window may hold edits not saved yet.
 func TestMCPSendDirectComposing(t *testing.T) {
 	e, d := mcpSendEnv(t, MCPSendDirect, true)
@@ -393,7 +393,7 @@ func TestMCPSendDraftGone(t *testing.T) {
 	assert.Equal(t, [][]any{{"stale"}}, e.rows(t, "SELECT decision FROM audit_log WHERE source = 'local_mcp'"))
 }
 
-// mcpSendWarned is a request whose 发送 a plugin warned about: it stays
+// mcpSendWarned is a request whose Send a plugin warned about: it stays
 // claimed until the user answers the warnings.
 func mcpSendWarned(t *testing.T) (*syncEnv, Draft, int64, SendCheck) {
 	t.Helper()

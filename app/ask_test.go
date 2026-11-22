@@ -58,11 +58,11 @@ func TestAskPageHostsWebView(t *testing.T) {
 
 func TestAskNoModel(t *testing.T) {
 	h, _, _ := askHarness(t, false)
-	h.see("添加模型服务")
+	h.see("Add a model service")
 	if h.tt.WebViewAt(1000, 400) != nil {
 		t.Fatal("the Assistant page shows without a model")
 	}
-	h.click("添加模型服务")
+	h.click("Add a model service")
 	if r := h.app.route; r.Page != PageSettings || r.Settings != "models" {
 		t.Fatalf("route %+v", r)
 	}
@@ -88,7 +88,7 @@ func TestAskConversationCreated(t *testing.T) {
 	if last := opens.convs[len(opens.convs)-1]; last != c.ID || h.ask().version != int64(len(opens.convs)) {
 		t.Fatalf("the page was told %v, version %d", opens.convs, h.ask().version)
 	}
-	h.see("未命名对话") // listed
+	h.see("Untitled conversation") // listed
 	h.app.navigate(Route{Page: PageSettings})
 	h.app.Navigate(-1)
 	if r := h.app.route; r.ConversationID != c.ID {
@@ -127,19 +127,19 @@ func TestAskConversationsList(t *testing.T) {
 		ids = append(ids, c.ID)
 	}
 	h.app.refresh(nil)
-	h.see("最近")
+	h.see("Recent")
 	h.see("上周谁在等我回复")
 	h.click("找一下去年的发票")
 	h.until("the conversation open", func() bool {
 		return h.app.route.ConversationID == ids[1] && opens.convs[len(opens.convs)-1] == ids[1]
 	})
-	if title, sub := h.ask().Title(); title != "找一下去年的发票" || sub != "权限：只读 + 写草稿" {
+	if title, sub := h.ask().Title(); title != "找一下去年的发票" || sub != "Permissions: read-only + write drafts" {
 		t.Fatalf("title %q · %q", title, sub)
 	}
 	if err := h.tt.RightClick("上周谁在等我回复"); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.tt.ChooseMenuItem("删除"); err != nil {
+	if err := h.tt.ChooseMenuItem("Delete"); err != nil {
 		t.Fatal(err)
 	}
 	h.until("the conversation gone", func() bool { return !h.tt.HasText("上周谁在等我回复") })
@@ -147,7 +147,7 @@ func TestAskConversationsList(t *testing.T) {
 	if err != nil || len(cs) != 1 || cs[0].ID != ids[1] {
 		t.Fatalf("conversations %v, %v", cs, err)
 	}
-	h.click("新对话")
+	h.click("New conversation")
 	h.until("a new conversation", func() bool {
 		return h.app.route == Route{Page: PageAssistant} && opens.convs[len(opens.convs)-1] == 0
 	})
@@ -164,9 +164,9 @@ func TestAskConversationAwaiting(t *testing.T) {
 	p.convs = []core.Conversation{{ID: 1, Kind: "ask", Title: "回复 Lena", Awaiting: true}, {ID: 2, Kind: "ask", Title: "这个月的订阅", Answering: true}}
 	p.list.Stop() // the refresh's read, still under way, is dropped
 	h.see("回复 Lena")
-	h.see("待确认")
+	h.see("Waiting")
 	h.ask().convs[0].Awaiting = false
-	h.until("the badge gone once decided", func() bool { return !h.tt.HasText("待确认") })
+	h.until("the badge gone once decided", func() bool { return !h.tt.HasText("Waiting") })
 }
 
 // A run starting or ending re-reads the Assistant sidebar alone, not the whole window.
@@ -191,7 +191,7 @@ func TestAskDeleteShown(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.app.navigate(Route{Page: PageAssistant, ConversationID: c.ID})
-	h.until("listed", func() bool { h.tt.Frame(); return h.tt.HasText("未命名对话") })
+	h.until("listed", func() bool { h.tt.Frame(); return h.tt.HasText("Untitled conversation") })
 	h.app.deleteConversation(c.ID)
 	h.until("a new conversation", func() bool { return h.app.route == Route{Page: PageAssistant} })
 	if opens.convs[len(opens.convs)-1] != 0 {
@@ -206,7 +206,7 @@ func TestAskDeleteShown(t *testing.T) {
 // the mail page's field, with the cursor in it.
 func TestAskSidebarSearch(t *testing.T) {
 	h, _, _ := askHarness(t, true)
-	h.click("搜索")
+	h.click("Search")
 	h.until("the field on the mail page", func() bool { return h.app.route.Page == PageMail && h.app.mail.fieldFocused })
 }
 

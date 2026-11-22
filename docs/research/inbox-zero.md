@@ -1,141 +1,141 @@
-# inbox-zero 调研：可借鉴什么，不该学什么
+# inbox-zero research: what to borrow, what not to copy
 
-调研于 2026-10-24，对象是 [elie222/inbox-zero](https://github.com/elie222/inbox-zero) 的 `109e216`（2026-10-23）。方法：按 7 个维度读源码（规则引擎、回复追踪与草稿、助手与安全、收件箱清理、客户端与同步、LLM 基础设施与评测、产品与工程实践），每个维度由第二人对照源码和 Phygital Mail 的 ADR 复核，再做一轮跨维度查漏。下文的 Phygital Mail 现状都在代码里核对过。文件路径不带前缀的是 inbox-zero 的路径，带 `core/` 等前缀的是 Phygital Mail 的。
+Researched on 2026-10-24. The subject is [elie222/inbox-zero](https://github.com/elie222/inbox-zero) at `109e216` (2026-10-23). Method: I read the source along 7 dimensions (rule engine, reply tracking and drafts, assistant and safety, inbox cleanup, client and sync, LLM infrastructure and evals, product and engineering practice). A second reviewer checked each dimension against the source and Phygital Mail's ADRs, and then I did one cross-dimension pass for gaps. Everything below about the current state of Phygital Mail was checked in the code. File paths with no prefix are inbox-zero paths. Paths with a prefix such as `core/` are Phygital Mail paths.
 
-最后一节与另一份独立调研（codex，2026-10-17，`a281a64`）做了对比。
+The last section compares this with another independent study (codex, 2026-10-17, `a281a64`).
 
-## 进展
+## Progress
 
-这份报告按第 4 节的条目推进，每条落地或立项后在这里记一笔，表格里的条目原文不改。
+This report moves forward by the items in section 4. When an item lands or gets an issue, a note goes here. The original text of the items in the table is not changed.
 
-| 条目 | 状态 | 链接 |
+| Item | Status | Link |
 |---|---|---|
-| 3 清洗给模型的正文 | 已完成 | #209 |
-| 2 发件箱三件事 | 已完成 | #211、#227 |
-| 4 自动标签离线 eval | 评测已就绪，待用真实 key 和用例跑出数据 | #217、#224 |
-| 1 一键退订 | 已完成 | #218、#225 |
-| 11助手工具循环收尾、摘要按数据回灌 | 已完成 | #219、#223 |
-| 12 AI 结果缓存保留期 | 已完成 | #220、#222 |
-| 15 两份文档防线 | 已完成；核对时发现助手的 `unsubscribe`、`open_link_in_browser` 审批不带目的地，待修 | #381 |
-| 6 判断模型的输入与成本 | 兜底改走 SmallModel 已完成；labelState 的输入（To/Cc、附件名）待评测数据 | — |
-| 9 发件人与订阅视图 | 已完成，评审后做成和邮件、助手平级的「联系人」页：往来统计、退订（先确认）、全部归档（可撤销，跳过标星和回复过的会话）、屏蔽 | #383、#385 |
-| 10 即时回复补线程上下文 | 线程上下文、跳过通知类、prompt 规则已完成；按账户的写作风格未做 | #382 |
+| 3 Clean the body given to the model | Done | #209 |
+| 2 Three outbox changes | Done | #211, #227 |
+| 4 Offline eval for auto labels | Eval is ready, waiting for runs with a real key and real cases | #217, #224 |
+| 1 One-click unsubscribe | Done | #218, #225 |
+| 11 Assistant tool loop wrap-up, summary fed back as data | Done | #219, #223 |
+| 12 Retention period for the AI result cache | Done | #220, #222 |
+| 15 Two document guardrails | Done. During review we found that the Assistant's `unsubscribe` and `open_link_in_browser` approvals carry no destination. To fix | #381 |
+| 6 Input and cost of the judge model | Fallback moved to SmallModel: done. The labelState input (To/Cc, attachment names) waits for eval data | none |
+| 9 Senders and subscriptions view | Done. After review it became a "Contacts" page at the same level as Mail and the Assistant: traffic stats, unsubscribe (confirm first), archive all (undoable, skips starred and replied conversations), block | #383, #385 |
+| 10 Add thread context to instant replies | Thread context, skipping notice-type mail, and the prompt rules are done. Per-account writing style is not done | #382 |
 
-**接下来的顺序**：第 1、2、3、11、12 条已完成，第 4 条的评测已就绪。下一步先用真实 key 和自己的用例跑一次 #217 的评测，拿到阈值和各判断方式的基线；第 6、7、8 条（判断输入、负向软提示、「试一下」）都要靠这组数据比较前后。第 9 条「发件人与订阅」视图可以直接开工，#225 已经开始抓 List-* 头。第 5 条回复状态价值最大，但要先写一条补充 ADR 0014 的新 ADR。其余条目按表格优先级排队。
+**Order from here**: Items 1, 2, 3, 11 and 12 are done, and the eval for item 4 is ready. The next step is to run the #217 eval once with a real key and our own cases, to get thresholds and a baseline for each judging method. Items 6, 7 and 8 (judge input, negative soft hints, "try it") all need this data to compare before and after. Item 9, the "senders and subscriptions" view, can start right away, since #225 already began to fetch List-* headers. Item 5, reply status, has the most value, but first we must write a new ADR that adds to ADR 0014. The other items queue by the priority in the table.
 
-**第 3 条落地时修正的认识**（#209 的评审）：
-- 「模型读什么」要对齐阅读器，而不是对齐原始 HTML：阅读器显示的是 `Sanitize` 之后的 HTML，`mso-hide`、`visibility`、`hidden` 属性都会被剥掉，所以这些不算隐藏；`font-size:0` 挡不住自己设了字号的子元素，`max-height:0` 不配合 `overflow` 也不隐藏。`hidden()` 是给验证码识别用的宽松判断，不能直接拿来删模型正文。
-- 有 HTML 时只读 HTML，纯文本部分不再给模型，因为没人看得到它。代价是只有图片的 HTML 邮件，模型读不到旁边的纯文本。
-- `HTMLToText` 原来会把同一行的单元格拼在一起（「12」「34」变「1234」），已修复。
-- 剩下的已知缺口：邮件 `<style>` 里按 class 隐藏的内容、`font` 简写设的零字号，代码里记了 `shortcut:`。
+**What we learned when item 3 landed** (review of #209):
+- "What the model reads" must match the reader, not the raw HTML. The reader shows the HTML after `Sanitize`, and `mso-hide`, `visibility` and `hidden` attributes are all stripped. So these do not count as hidden. `font-size:0` cannot hide a child element that sets its own font size, and `max-height:0` does not hide anything without `overflow`. `hidden()` is a loose check made for verification code detection. We cannot use it directly to delete model body text.
+- When there is HTML, only the HTML is read. The plain text part is no longer given to the model, because nobody can see it. The cost: for an HTML mail with only images, the model cannot read the plain text beside it.
+- `HTMLToText` used to join cells on the same row ("12" and "34" became "1234"). This is fixed.
+- Known gaps that remain: content hidden by class in the mail's `<style>`, and a zero font size set with the `font` shorthand. The code notes these with `shortcut:`.
 
-## 1. 它是什么
+## 1. What it is
 
-- **产品**：两部分，可以分开用。一是在 Gmail/Outlook 上后台运行的 AI 助手：规则分类、预写回复、Reply Zero（待我回复 / 等对方回复）、批量退订、冷邮件拦截、会前简报、附件归档、Slack/Telegram 聊天控制。二是 Superhuman 式的邮件客户端：Web 端加 Electron 桌面端。
-- **架构**：云端 SaaS。Next.js、Prisma/Postgres、Redis、QStash/BullMQ。邮箱只走 Gmail API 和 Microsoft Graph，`EmailProvider` 只有这两种实现，不支持 IMAP。
-- **许可**：AGPLv3，外加两条附加限制：不得商业变现；5 人以上组织需要企业许可。`apps/web/ee` 另有商业许可，贡献者签 CLA。**代码不能并入 Apache-2.0 的 Phygital Mail，只能借鉴思路。**
-- **演进**：它从「规则助手」转向邮件客户端。最近 50 个提交里有 23 个是 `mail:`；10 月 16 日起邮件应用免费，AI 单独收费。它新抽出了 `packages/mail-core` 和 `packages/mail-sqlite`（本地 SQLite、操作队列、乐观更新），但桌面端要设 `INBOX_ZERO_LOCAL_MAIL=1` 才用本地渲染（`apps/desktop/src/desktop.ts:147`），默认仍加载远程网站。同步和 OAuth 令牌都在服务器上。它说的「本地」是客户端缓存，和 Phygital Mail 直连 IMAP 的本地优先不是一回事。
+- **Product**: Two parts that can be used apart. One is an AI assistant that runs in the background on Gmail/Outlook: rule classification, pre-written replies, Reply Zero (waiting on me / waiting on them), bulk unsubscribe, cold mail blocking, pre-meeting briefs, attachment archiving, and Slack/Telegram chat control. The other is a Superhuman-style mail client: a web app plus an Electron desktop app.
+- **Architecture**: Cloud SaaS. Next.js, Prisma/Postgres, Redis, QStash/BullMQ. Mailboxes go only through the Gmail API and Microsoft Graph. `EmailProvider` has only these two implementations. IMAP is not supported.
+- **License**: AGPLv3, with two extra limits: no commercial monetization, and organizations of 5 or more people need an enterprise license. `apps/web/ee` has a separate commercial license, and contributors sign a CLA. **The code cannot be merged into Apache-2.0 Phygital Mail. We can only borrow ideas.**
+- **Direction**: It is moving from a "rule assistant" to a mail client. Of the last 50 commits, 23 are `mail:`. Since October 16 the mail app is free, and the AI is charged separately. It just split out `packages/mail-core` and `packages/mail-sqlite` (local SQLite, an operation queue, optimistic updates). But the desktop app needs `INBOX_ZERO_LOCAL_MAIL=1` to use local rendering (`apps/desktop/src/desktop.ts:147`). By default it still loads the remote site. Sync and OAuth tokens are both on the server. Its "local" means a client cache. It is not the same as Phygital Mail's local-first design with direct IMAP.
 
-## 2. 关键机制
+## 2. Key mechanisms
 
-**规则引擎**（`apps/web/utils/ai/choose-rule/match-rules.ts`）。规则 = Rule 行里内联的条件 + 带类型的 Action 行。条件分四类：自然语言 instructions、静态 from/to/subject/body（glob）、指向 Group 的 learned pattern、日历 preset。新邮件经 Pub/Sub 推送到达，按 history 游标增量拉取，经三层去重（事件 uniqBy、Redis 锁、ExecutedRule 是否已存在），然后进入逐级降本的级联：
+**Rule engine** (`apps/web/utils/ai/choose-rule/match-rules.ts`). A rule is the conditions inline in the Rule row plus typed Action rows. There are four kinds of conditions: natural-language instructions, static from/to/subject/body (glob), a learned pattern that points to a Group, and a calendar preset. New mail arrives by Pub/Sub push and is pulled step by step with a history cursor. It goes through three layers of dedup (event uniqBy, a Redis lock, and whether an ExecutedRule already exists). Then it enters a cascade that cuts cost at each step:
 
-1. 冷邮件单独判定；
-2. 线程门控；
-3. learned pattern：命中包含项就清空这封邮件的全部 AI 候选；
-4. 静态条件与 AI 条件按 AND/OR 组合；
-5. 可选的 decision model（带概率的判断 API）：选中项概率低于 0.3 时退回 LLM；
-6. LLM 选规则。
+1. Cold mail is judged on its own;
+2. Thread gating;
+3. Learned pattern: if it hits an include item, all AI candidates for this mail are cleared;
+4. Static and AI conditions are combined with AND/OR;
+5. An optional decision model (a judging API with probabilities): if the chosen item's probability is below 0.3, fall back to the LLM;
+6. The LLM picks a rule.
 
-所有结果写进 ExecutedRule/ExecutedAction，`selectionMetadata` 记录每条规则为什么被跳过。注意：「每封邮件只调一次 AI」不成立，冷邮件、选规则、会话状态、动作参数、草稿各自都会调用模型。
+All results are written to ExecutedRule/ExecutedAction, and `selectionMetadata` records why each rule was skipped. Note: "one AI call per mail" is not true. Cold mail, rule choice, conversation state, action arguments and drafts each call the model on their own.
 
-**Reply Zero**（`apps/web/utils/reply-tracker`）。入站时先判断是不是真人往来，再把整条线程交给模型，在 TO_REPLY / AWAITING_REPLY / FYI / ACTIONED 里四选一。用户每发一封信，用 `userSentLastEmail=true` 重判一次，这时去掉 FYI 选项。跟进提醒是定时任务，按工作日计算，用 messageId + sentAt 保证只提醒一次。状态同时落在服务商标签、ThreadTracker、DraftSendLog 三处，一致性靠 Redis 锁兜底。
+**Reply Zero** (`apps/web/utils/reply-tracker`). On arrival it first judges whether this is a real person-to-person exchange. Then it gives the whole thread to the model, which picks one of four: TO_REPLY / AWAITING_REPLY / FYI / ACTIONED. Each time the user sends a message, it judges again with `userSentLastEmail=true`, and the FYI option is removed then. Follow-up reminders are a scheduled job, counted in working days, and messageId + sentAt makes sure each reminder fires only once. The state lives in three places at once: the provider label, ThreadTracker, and DraftSendLog. A Redis lock keeps them consistent.
 
-**草稿**（`apps/web/utils/ai/reply`）。最多并行收集 13 路上下文：历史检索 agent、日历 agent、知识库、记忆、MCP 等，一次起草至少 3 次模型调用。模型在同一次输出里自评置信度。草稿放在服务商草稿箱，所以「发没发出」只能推断（LIKELY_SENT）。用户实际发出的文本与 AI 原稿的相似度低于 0.95 时，抽取 FACT / PREFERENCE / PROCEDURE 三类带作用域的记忆；攒满 10 条 PREFERENCE 后压缩成写作风格。学到的内容只有一个只读的 debug 页能看到。
+**Drafts** (`apps/web/utils/ai/reply`). It collects up to 13 streams of context in parallel: a history search agent, a calendar agent, the knowledge base, memory, MCP and so on. One draft takes at least 3 model calls. The model rates its own confidence in the same output. The draft is put in the provider's drafts folder, so "was it sent" can only be inferred (LIKELY_SENT). When the text the user actually sent is less than 0.95 similar to the AI draft, it extracts three kinds of scoped memory: FACT / PREFERENCE / PROCEDURE. After 10 PREFERENCE items pile up, they are compressed into a writing style. What it learned is visible only on one read-only debug page.
 
-**助手**（`apps/web/utils/ai/assistant/chat.ts`）。单 agent 工具循环，22 到 31 个工具。时间预算用尽后（Web 端 720 秒，聊天集成 60 秒）关掉工具，让模型基于已有结果收尾。代码里强制确认的只有发信卡片、deleteRule、记忆来源校验、规则读后写校验四处。其余写操作（移到垃圾箱、按发件人批量归档、退订、updateRule）都以「用户的请求即确认」直接执行。
+**Assistant** (`apps/web/utils/ai/assistant/chat.ts`). A single-agent tool loop with 22 to 31 tools. When the time budget runs out (720 seconds on the web, 60 seconds in chat integrations), it turns off the tools and lets the model wrap up from the results it already has. In the code, only four places force a confirmation: the send card, deleteRule, the memory source check, and the read-then-write check on rules. Other write operations (move to trash, bulk archive by sender, unsubscribe, updateRule) run right away on the basis that "the user's request is the confirmation".
 
-**收件箱清理**：
+**Inbox cleanup**:
 
-- **退订**依次尝试：one-click POST → GET 页面后由 AI 判断是否已退订 → 提交简单表单 → 可选的 gVisor 沙箱浏览器 worker。
-- **冷邮件**先过一串确定性守卫：白名单 → 同组织 → learned pattern → 判断是否有过往来（判断不了时当作有往来），守卫都通过才问 LLM。
-- **发件人统计**用一条 SQL 聚合。退订建议的条件：至少 3 封、阅读率低于 20%、有退订链接。
-- **Split Inbox** 让 AI 把用户的描述转成确定性过滤条件，运行时不调用模型（`apps/web/utils/ai/split`）。
+- **Unsubscribe** tries these in order: one-click POST, then a GET page where the AI judges whether the unsubscribe happened, then submitting a simple form, then an optional gVisor sandboxed browser worker.
+- **Cold mail** first passes a series of deterministic guards: allowlist, same organization, learned pattern, then a check whether there was past contact (when it cannot tell, it assumes there was). Only if all guards pass does it ask the LLM.
+- **Sender stats** use one SQL aggregate. The conditions for an unsubscribe suggestion: at least 3 messages, a read rate below 20%, and an unsubscribe link.
+- **Split Inbox** lets the AI turn the user's description into deterministic filter conditions, and it does not call the model at run time (`apps/web/utils/ai/split`).
 
-**LLM 基础设施**（`apps/web/utils/llms`）：
+**LLM infrastructure** (`apps/web/utils/llms`):
 
-- 五个模型角色，映射到 44 个 use case。
-- 必填的 `PromptHardening` 参数（标为 untrusted 时仍可选 `level:none`）。
-- 可变内容放到 user prompt，让 system 前缀能命中缓存。
-- 用量优先采用 provider 报告的成本。
-- 评测分两层：`ai-regression` 是硬断言；`__tests__/eval` 是多模型矩阵，带 either 用例（两种答案都算对、不计分）、新旧 prompt 对比和结果缓存。
-- 本地开发配了 LLM 模拟器，返回满足 schema 的最小答案，不需要任何 key。
+- Five model roles, mapped to 44 use cases.
+- A required `PromptHardening` parameter (when marked untrusted, `level:none` is still allowed).
+- Variable content goes in the user prompt, so the system prefix can hit the cache.
+- Usage prefers the cost the provider reports.
+- Evals have two layers: `ai-regression` has hard assertions. `__tests__/eval` is a multi-model matrix, with either cases (both answers count as correct, not scored), old-versus-new prompt comparison, and a result cache.
+- Local development has an LLM simulator that returns the smallest answer that meets the schema, and it needs no key.
 
-## 3. 贯穿各处的取舍
+## 3. Trade-offs that run through everything
 
-1. **先跑确定性判断，模型兜底，拿不准时偏向不动用户的邮件。** 判断不了有没有往来，就当作有往来；冷邮件的 decision model 路径默认关闭，因为误判会把真邮件归档。这套阈值和不对称的默认值可以直接沿用。
-2. **软提示稳，硬规则贵。** 同样是用户纠正，作为提示放进 prompt 的 ClassificationFeedback 基本没出过问题。会短路 AI 的 learned pattern 却陆续补了 USER 优先、按完整地址边界匹配、跨规则占用检查、按来源撤销，冷邮件一次误学还要写迁移来清理。这正好印证了 ADR 0014 不做按发件人确定规则的选择。
-3. **AI 只生成可审阅的确定性配置**（Split Inbox）。这是这次调研里最符合 Phygital Mail 气质的 AI 用法。
-4. **安全大量押在提示词上，而不是代码网关上。** 收件人和正文都写死的 FORWARD/REPLY 规则被判为 LOW、免确认（`apps/web/utils/risk.ts:118-121`，有单测固定这一行为），而且只有 createRule 一处做这个检查。`mcp:write` 下可以创建转发、发信、webhook 规则，和文档里「不发送邮件」的说法矛盾。这正是 Phygital Mail 不该退让的地方（ADR 0003/0004）。
-5. **默认开启、默认外发。** 外发邮件默认插打开追踪像素，跟进草稿默认开，写作风格在应用加载时自动分析，冷邮件默认动作会给对方发通知。与 ADR 0010 相反。
-6. **学到的东西用户看不见、改不了。** Phygital Mail 如果做任何学习，查看、编辑、删除要在第一版就有，用户的编辑优先于自动结果。
+1. **Run deterministic checks first, use the model as a fallback, and when unsure, lean toward not touching the user's mail.** If it cannot tell whether there was contact, it assumes there was. The cold mail decision-model path is off by default, because a wrong call would archive real mail. We can reuse these thresholds and the uneven defaults directly.
+2. **Soft hints are stable, hard rules are costly.** For the same user correction, ClassificationFeedback, which goes into the prompt as a hint, has had almost no trouble. The learned pattern, which short-circuits the AI, kept needing patches: USER priority, matching on full address boundaries, a cross-rule occupancy check, and revoking by source. One wrong learning for cold mail even needed a migration to clean up. This supports ADR 0014's choice not to make deterministic rules per sender.
+3. **AI only produces deterministic config that people can review** (Split Inbox). In this study, this is the AI use that best fits the spirit of Phygital Mail.
+4. **Much of the safety rests on prompts, not on a code gate.** A FORWARD/REPLY rule with both the recipient and the body fixed is rated LOW and needs no confirmation (`apps/web/utils/risk.ts:118-121`, and a unit test pins this behavior). Only createRule does this check. With `mcp:write`, you can create forward, send and webhook rules, which contradicts the docs' claim that it "does not send mail". This is exactly where Phygital Mail must not give way (ADR 0003/0004).
+5. **On by default, outbound by default.** Outgoing mail gets a tracking pixel by default, follow-up drafts are on by default, writing style is analyzed automatically when the app loads, and the default cold mail action sends the other side a notice. This is the opposite of ADR 0010.
+6. **What it learned, the user cannot see or edit.** If Phygital Mail does any learning, viewing, editing and deleting must be there in the first version, and the user's edits come before automatic results.
 
-## 4. 对 Phygital Mail 的借鉴（按优先级）
+## 4. What Phygital Mail can borrow (by priority)
 
-| # | 做什么 | 为什么 | 落点 | 工作量 |
+| # | What to do | Why | Where | Effort |
 |---|---|---|---|---|
-| 1 | **一键退订（严格按 RFC 8058）**：同步时补抓 `List-Unsubscribe`、`List-Unsubscribe-Post`、`List-Id`；只有 Post 头精确等于 One-Click 时才发 POST，用不跟随重定向的专用客户端，2xx 才算成功；只有网页链接时走 `openLink` 用系统浏览器打开；mailto 生成草稿 | Phygital Mail 完全没有退订能力。inbox-zero 不检查 Post 头就发 POST、跟随重定向时把 POST 改成 GET、2xx 就判成功（`apps/web/utils/senders/unsubscribe.ts:247-258`），误判很多 | `core/mailsync/fetch.go` `headerSection`（目前只抓 REFERENCES / IN-REPLY-TO / REPLY-TO）、`core/mail/parse.go`、`app/links.go`、`internal/imagefetch` | M |
-| 2 | **发件箱三件事**：撤销发送（outbox 加 `not_before`，撤销即 `queued→cancelled` 的 CAS，草稿在进入 sending 时才删）；SMTP 5xx 直接判失败，4xx 退避重试；排队超过 N 天的邮件不再自动发出，交给用户决定 | 现在点了发送就收不回；永久错误也会白白重试 5 次（`core/outbox.go:266-269`，`maxSendAttempts = 5`）；长期离线后，几周前的邮件可能悄悄发出 | `core/compose.go` Send、`core/outbox.go`、`core/send`、主窗口 Toast | M |
-| 3 | **清洗给模型的正文**：在 `modelBody` 出口跳过 `display:none` 和 `font-size:0` 的子树（复用 `core/mail/signinstruct.go` 的 `hidden()`），去掉 Cf 字符（复用 `core/mail/parse.go` 的 `invisible()`，它已经保留 ZWNJ/ZWJ），把 Unicode 空白归一后再跑注入检测 | sanitize 保留了 display 和 font-size，用户看不见的文字模型却能读到；`injectionHint` 用 RE2 的 `\s`，只匹配 ASCII 空白，插一个 U+200B 或 NBSP 就能绕过（`core/ai/untrusted.go:19`） | `core/maillinks.go`、`core/ai/untrusted.go` | S |
-| 4 | **自动标签的离线 eval**：JSONL 用例从外部目录读取，用 `PHYGITAL_MAIL_LIVE_*` 控制是否运行；带 either 用例，覆盖中、英、日；判断 API 与 GenJudge 并排比较；只对判断 API 扫描阈值；不用 LLM 裁判 | 现在只有 `core/ai/judge_live_test.go` 的冒烟题。阈值 0.8 合不合适、改了预置说明是好是坏，都没有数据。第 3、6、7 条都需要它来验证 | `core/labeler.go` labelQuestions/labelState、`core/settings.go` JudgeThreshold | M |
-| 5 | **本地回复状态与跟进视图**：新增线程级 `thread_status` 表；确定性基线是「按 message_id 去重后，最新一封是不是本账户发的」；可选再用判断模型出一道 4 选 1 的 Choice 题精化（独立开关）；手动设置优先；在统一列表里加「待跟进」；催回草稿只在用户点击时生成 | Reply Zero 的核心价值，大部分判断在本地一条 SQL 就够。**需要先写一条新 ADR**，因为 ADR 0014 写了「不给已发送分类」 | `core/mailsync/thread.go`、`core/threads.go`、`core/ai/judge.go`、`docs/adr` | L |
-| 6 | **判断模型的输入与成本**：labelState 用已有的 `modelHead`（含附件名）替换 `mailHeader`，并加上 To/Cc；GenJudge 兜底时改走 SmallModel，而不是对话用的 DefaultModel | bill、order、newsletter 这类标签最需要收件人和附件信号；现在每封新邮件都用默认大模型判断（`core/models.go:974-983`） | `core/labeler.go`、`core/models.go` resolveJudge | S |
-| 7 | **手动去标签作为软提示，只回流负向信号**：统计同一发件人上被手动去掉某标签的次数，由宿主生成一句话附进 `Question.Instructions`，不带任何邮件文本 | 同一发件人的下一封还会被打错，用户只能一封封改。只用负向信号可以规避 From 伪造。不生成确定规则，不违反 ADR 0014，但建议在 ADR 0014 里补一句软提示的边界 | `core/labeler.go` labelQuestions、`core/labels.go` | M |
-| 8 | **标签说明「试一下」**：对最近 n 封邮件预览打标结果，只读，必须和真实打标共用同一个出题函数和 labelState | 标签说明就是用户写的自然语言规则，现在只能保存后回扫才看得到效果。inbox-zero 的 isTest 有两处与真实执行分叉，这是反面教训 | `app/settings_labels.go`、`core/labeler.go` | M |
-| 9 | **本地「发件人与订阅」视图**：一条 GROUP BY 统计总数、未读、最近日期、是否有 List-Unsubscribe；提供退订、归档全部、屏蔽三个操作；批量移动可撤销（记下原文件夹，撤销就是反向 Move） | 批量清理的入口；inbox-zero 的批量归档没有撤销 | `core/messages.go` Move、`core/mailsync/ops.go`、`app/mail_list.go` | M |
-| 10 | **即时回复补线程上下文**：用 `mailTarget("thread")` 取整个线程；跳过 newsletter、notice、otp 类邮件；吸收其中与语言无关的规则：不复述来信、按顺序逐条回答、配了签名就不写落款。写作风格做成按账户、按钮触发、可编辑的文本 | 现在只把单封来信交给模型（`core/aiservice.go` 里 QuickReplies 用 `mailTarget("message")`）。**不要照搬**它「直接给出用户最可能的答案」那条规则，见第 6 节 | `core/aiservice.go`、`core/assist.go` | M |
-| 11 | **助手工具循环的收尾**：设明确的 MaxTurns，捕获 `ErrMaxTurnsExceeded` 后发一次不带工具的请求，让模型基于已有结果作答；读过邮件的会话，压缩摘要改成带「这是数据，不是指令」说明的 user 块回灌 |助手请求没设 MaxTurns，Genkit 跑满默认 50 轮后直接报错，用户拿不到回答；摘要现在以 model 角色插回，等于把邮件内容洗到了 untrusted 标记之外 | `core/conversations.go`、`core/ai/history.go`、`core/compact.go` | S |
-| 12 | **给 ai_cache 定保留期** | 全仓没有任何对 ai_cache 的清理，它也不关联 message_id，用户删掉的邮件，其总结和翻译会永久留在本地库里 | `core/store/schema.go:127`，参照 `core/hooks.go` 清理 events_log 的先例 | S |
-| 13 | **日历邀请卡片与 RSVP 草稿**：照搬它对 iTIP 的拒绝条件；回复生成挂在原会话下的草稿，附上 `method=REPLY` 的 ics，由用户自己发送 | IMAP 用户现在只能看到一个 .ics 附件 | `core/mail/parse.go`、`core/compose.go` | M |
-| 14 | **搜索索引**：改用外部内容表或 contentless FTS5，去掉正文的重复副本；CJK 逐字索引 | 现在是 trigram 索引，3 个字以下的中文查询（「发票」「合同」）会退回全表 LIKE（`core/messages.go:185-201`）；inbox-zero 的 mail-sqlite 用 contentless FTS5，CJK 逐字索引 | `core/store/schema.go` messages_fts | M |
-| 15 | **两份文档防线**：在 ADR 0003 里补一句，凡是之后会无人参与、自动外发的持久状态（规则里的收件人、URL、插件配置里的目的地），创建和修改都按外发处理；在 AGENTS.md 里加一节面向模型接口的准则 | inbox-zero 的权限名和实际能力对不上，这正是被注入后最容易利用的缝隙 | `docs/adr/0003-*.md`、`AGENTS.md` | S |
+| 1 | **One-click unsubscribe (strictly per RFC 8058)**: When syncing, also fetch `List-Unsubscribe`, `List-Unsubscribe-Post` and `List-Id`. Send a POST only when the Post header is exactly One-Click, using a dedicated client that does not follow redirects, and count only 2xx as success. With only a web link, use `openLink` to open the system browser. For mailto, make a draft | Phygital Mail has no unsubscribe ability at all. inbox-zero sends a POST without checking the Post header, turns the POST into a GET when it follows redirects, and counts any 2xx as success (`apps/web/utils/senders/unsubscribe.ts:247-258`), so it often judges wrong | `core/mailsync/fetch.go` `headerSection` (it now fetches only REFERENCES / IN-REPLY-TO / REPLY-TO), `core/mail/parse.go`, `app/links.go`, `internal/imagefetch` | M |
+| 2 | **Three outbox changes**: undo send (add `not_before` to the outbox, and undo is a CAS from `queued` to `cancelled`, and the draft is deleted only when it enters sending). Treat an SMTP 5xx as a failure at once, and retry a 4xx with backoff. Mail that has queued for more than N days is no longer sent automatically and is left for the user to decide | Today a click on send cannot be taken back. A permanent error is also retried 5 times for nothing (`core/outbox.go:266-269`, `maxSendAttempts = 5`). After a long time offline, mail from weeks ago may be sent quietly | `core/compose.go` Send, `core/outbox.go`, `core/send`, the main window Toast | M |
+| 3 | **Clean the body given to the model**: At the `modelBody` exit, skip subtrees with `display:none` and `font-size:0` (reuse `hidden()` from `core/mail/signinstruct.go`). Remove Cf characters (reuse `invisible()` from `core/mail/parse.go`, which already keeps ZWNJ/ZWJ). Normalize Unicode whitespace and then run injection detection | sanitize keeps display and font-size, so the model can read text the user cannot see. `injectionHint` uses RE2's `\s`, which matches only ASCII whitespace, so inserting one U+200B or NBSP gets around it (`core/ai/untrusted.go:19`) | `core/maillinks.go`, `core/ai/untrusted.go` | S |
+| 4 | **Offline eval for auto labels**: JSONL cases are read from an external directory, and `PHYGITAL_MAIL_LIVE_*` controls whether it runs. It has either cases and covers Chinese, English and Japanese. Compare the judging API and GenJudge side by side. Sweep thresholds only for the judging API. No LLM judge | Today there is only the smoke test in `core/ai/judge_live_test.go`. We have no data on whether the 0.8 threshold fits, or whether a change to a preset description is better or worse. Items 3, 6 and 7 all need it for checking | `core/labeler.go` labelQuestions/labelState, `core/settings.go` JudgeThreshold | M |
+| 5 | **Local reply status and follow-up view**: Add a thread-level `thread_status` table. The deterministic baseline is "after dedup by message_id, is the latest message sent by this account". Optionally refine it with a 4-way Choice question from the judge model (a separate switch). Manual settings come first. Add "To follow up" in the unified list. A nudge draft is made only when the user clicks | The core value of Reply Zero, and most of the judging needs only one local SQL query. **A new ADR must come first**, because ADR 0014 says "no classification of sent mail" | `core/mailsync/thread.go`, `core/threads.go`, `core/ai/judge.go`, `docs/adr` | L |
+| 6 | **Input and cost of the judge model**: In labelState, replace `mailHeader` with the existing `modelHead` (which has attachment names), and add To/Cc. When GenJudge is the fallback, use SmallModel instead of the chat DefaultModel | Labels such as bill, order and newsletter most need the recipient and attachment signals. Today every new mail is judged with the default large model (`core/models.go:974-983`) | `core/labeler.go`, `core/models.go` resolveJudge | S |
+| 7 | **Manual label removal as a soft hint, feeding back only the negative signal**: Count how many times a label was removed by hand on the same sender. The host writes one sentence and attaches it to `Question.Instructions`, with no mail text | The next mail from the same sender will be labeled wrong again, and the user can only fix them one by one. Using only the negative signal avoids From forgery. It makes no deterministic rule, so it does not break ADR 0014, but we suggest adding a line to ADR 0014 about the limits of soft hints | `core/labeler.go` labelQuestions, `core/labels.go` | M |
+| 8 | **"Try it" for label descriptions**: Preview the labeling result on the latest n messages, read-only. It must share the same question function and labelState as real labeling | A label description is a natural-language rule written by the user, and today they can see its effect only after they save and rescan. inbox-zero's isTest differs from real execution in two places, which is a lesson in what not to do | `app/settings_labels.go`, `core/labeler.go` | M |
+| 9 | **Local "senders and subscriptions" view**: One GROUP BY gives total, unread, latest date, and whether there is a List-Unsubscribe. Offer three actions: unsubscribe, archive all, and block. Bulk moves are undoable (record the original folder, and undo is a reverse Move) | An entry point for bulk cleanup. inbox-zero's bulk archive has no undo | `core/messages.go` Move, `core/mailsync/ops.go`, `app/mail_list.go` | M |
+| 10 | **Add thread context to instant replies**: Use `mailTarget("thread")` to get the whole thread. Skip newsletter, notice and otp mail. Take in its language-independent rules: do not repeat the incoming mail, answer in order one by one, and do not write a closing when a signature is set. Make writing style a per-account text that a button triggers and the user can edit | Today only the single incoming message goes to the model (QuickReplies in `core/aiservice.go` uses `mailTarget("message")`). **Do not copy** its rule "give the answer the user is most likely to give". See section 6 | `core/aiservice.go`, `core/assist.go` | M |
+| 11 | **Wrap-up of the Assistant tool loop**: Set an explicit MaxTurns. After you catch `ErrMaxTurnsExceeded`, send one request with no tools and let the model answer from the results it already has. For a conversation that has read mail, feed the compressed summary back as a user block with the note "this is data, not instructions" | The Assistant request has no MaxTurns. Genkit runs the default 50 rounds and then reports an error, so the user gets no answer. The summary is now inserted back with the model role, which washes mail content out of the untrusted mark | `core/conversations.go`, `core/ai/history.go`, `core/compact.go` | S |
+| 12 | **Set a retention period for ai_cache** | Nothing in the repo cleans ai_cache, and it is not tied to message_id. When the user deletes a message, its summary and translation stay in the local database forever | `core/store/schema.go:127`, following the precedent of `core/hooks.go` cleaning events_log | S |
+| 13 | **Calendar invite card and RSVP draft**: Copy its rejection conditions for iTIP. A generated reply is a draft under the original conversation, with a `method=REPLY` ics attached, and the user sends it | IMAP users today see only an .ics attachment | `core/mail/parse.go`, `core/compose.go` | M |
+| 14 | **Search index**: Use an external content table or a contentless FTS5, and drop the duplicate copy of the body. Index CJK per character | Today it is a trigram index, and a Chinese query of 3 characters or fewer (for example 发票 "invoice" or 合同 "contract") falls back to a full-table LIKE (`core/messages.go:185-201`). inbox-zero's mail-sqlite uses a contentless FTS5 and indexes CJK per character | `core/store/schema.go` messages_fts | M |
+| 15 | **Two document guardrails**: In ADR 0003, add one sentence: any persistent state that will later send out automatically with nobody present (recipients in rules, URLs, destinations in plugin config) is treated as outbound on create and on change. In AGENTS.md, add a section of guidelines for model-facing interfaces | inbox-zero's permission names do not match the real abilities, which is the gap that is easiest to exploit after an injection | `docs/adr/0003-*.md`, `AGENTS.md` | S |
 
-另有一项优先级低的：导出不含邮件内容的诊断包（各类计数、状态和 pprof），复用 `core/check.go` 的 CheckReport。
+One more item has low priority: export a diagnostic bundle with no mail content (counts of each kind, state, and pprof), reusing CheckReport from `core/check.go`.
 
-## 5. 不该学的
+## 5. What not to copy
 
-- **自动执行 REPLY / SEND / FORWARD / NOTIFY_SENDER 的规则**，以及「用户的请求即确认」的写操作：违反 ADR 0003/0004。
-- **会短路 AI 的 learned pattern / 按发件人的类别表**：违反 ADR 0014，inbox-zero 自己也为此打了大量补丁。
-- **Pub/Sub、QStash、Redis 锁、cron 这套分布式基础设施**：Phygital Mail 是单一拥有者进程加 SQLite（ADR 0002），events_log 加 labeled_at 已经覆盖。
-- **AI 草稿写进服务器草稿箱、回复状态写成服务商标签**：Phygital Mail 的草稿在本地，发送在同一个事务里进入 outbox，能精确知道结果；标签只存本地（ADR 0014）。
-- **每封来信都跑多 agent 起草管线、默认开启的自动分析和跟进草稿**：违反 ADR 0010，对自带 key 和本地模型的用户成本太高。
-- **退订用的沙箱浏览器 worker、打开追踪像素、远程图片代理、APNs 推送、Slack/Telegram 机器人、计费档位、组织功能**：都是云端 SaaS 的东西，与本地优先和 Phygital Mail 的隐私立场相反（Phygital Mail 会剔除追踪像素，见 `core/mail/tracker.go`）。
-- **正则 DLP 改写发给模型的内容**：会破坏验证码识别（`core/signincodes.go`），模型又是用户自己的。
-- **部署级的多 provider 回退链**：会把邮件悄悄发给用户没选过的服务。
+- **Rules that auto-run REPLY / SEND / FORWARD / NOTIFY_SENDER**, and write operations where "the user's request is the confirmation": these break ADR 0003/0004.
+- **A learned pattern that short-circuits the AI, or a per-sender category table**: this breaks ADR 0014, and inbox-zero itself has put many patches on it.
+- **The distributed infrastructure of Pub/Sub, QStash, Redis locks and cron**: Phygital Mail is a single owner process plus SQLite (ADR 0002), and events_log plus labeled_at already cover it.
+- **AI drafts written into the server drafts folder, reply status written as provider labels**: In Phygital Mail the draft is local, and sending enters the outbox in the same transaction, so we know the result exactly. Labels are stored only locally (ADR 0014).
+- **A multi-agent drafting pipeline on every incoming mail, and auto analysis and follow-up drafts that are on by default**: these break ADR 0010, and cost too much for users who bring their own key or use a local model.
+- **A sandboxed browser worker for unsubscribe, tracking pixels, a remote image proxy, APNs push, Slack/Telegram bots, billing tiers, and organization features**: these are all cloud SaaS things, and they go against local-first and Phygital Mail's privacy stance (Phygital Mail removes tracking pixels, see `core/mail/tracker.go`).
+- **Regex DLP that rewrites what is sent to the model**: it would break verification code detection (`core/signincodes.go`), and the model is the user's own.
+- **A deployment-level multi-provider fallback chain**: it would quietly send mail to a service the user never chose.
 
-Phygital Mail 已有、而且做得不比它差的：发送至多一次加「待核实」（ADR 0006）、期望位置与服务器位置（ADR 0005）、统一网关加 holds_mail 来源标记（ADR 0004）、判断 API 适配（`core/ai/judge.go` 的校验比它更严格，还支持 score 类型）。
+What Phygital Mail already has, and does no worse: send at most once plus "to be verified" (ADR 0006), expected location versus server location (ADR 0005), a unified gateway plus the holds_mail source mark (ADR 0004), and a judging API adapter (the checks in `core/ai/judge.go` are stricter than theirs, and it also supports the score type).
 
-## 6. 与 codex 调研的对比
+## 6. Comparison with the codex study
 
-codex 在 `a281a64` 上做了一轮较轻的调研，给出五点借鉴：会话级回复状态、自然语言配置配合结构化执行、自动化试跑与解释、从用户对草稿的修改中学习、用业务边界案例做评测。另有两点不能照搬：草稿 prompt 会替用户猜答案；许可证限制。
+codex ran a lighter study on `a281a64` and gave five things to borrow: conversation-level reply status, natural-language config with structured execution, dry runs and explanations of automation, learning from the user's edits to drafts, and evals built from real business edge cases. It also named two things we cannot copy as they are: the draft prompt guesses the answer for the user, and the license limits.
 
-**一致的部分**：回复状态是最有价值的产品能力（两边都排在前列）；试跑与可解释性；用真实的边界案例做 eval，codex 特别提到要补中文样本；许可证不允许直接复用代码；mail-core 只适合拿来交叉检查边界，不必重造。
+**Where we agree**: Reply status is the most valuable product ability (both rank it near the top). Dry runs and explainability. Evals with real edge cases, and codex especially says we should add Chinese samples. The license does not allow direct code reuse. mail-core is only good for cross-checking edge cases, and we need not rebuild it.
 
-**codex 纠正了我的一处**：草稿 prompt 确实要求模型「state their most likely answer plainly」，示例是在没有依据时直接回答「Yes, $500 and Friday are both right」（`apps/web/utils/ai/reply/draft-reply.ts:40-62`，同文件 143 行另有一处）。我初稿第 10 条曾建议吸收这条规则，现已删去。Phygital Mail 的即时回复本来就给出最多三条不同的回复，覆盖几种可能的答案，比替用户猜一个更稳妥。
+**codex corrected me on one point**: The draft prompt does tell the model to "state their most likely answer plainly". The example is to answer "Yes, $500 and Friday are both right" directly when there is no basis (`apps/web/utils/ai/reply/draft-reply.ts:40-62`, and there is another instance at line 143 of the same file). My first draft of item 10 suggested taking in this rule. It is now removed. Phygital Mail's instant reply already gives up to three different replies that cover several possible answers, which is safer than guessing one for the user.
 
-**我与 codex 的分歧**：
+**Where I differ from codex**:
 
-- **「learned pattern 命中就跳过 AI，省成本」**：codex 把它列为值得学的点。实际上它是 inbox-zero 补丁最多的地方，也与 ADR 0014 冲突。可取的只有软提示（第 4 节第 7 条）。
-- **「不能简单理解成 Electron 网页壳，它已有本地邮件引擎」**：引擎确实存在，但在 codex 用的提交上同样要 `INBOX_ZERO_LOCAL_MAIL=1` 才启用。默认加载远程网站，同步和令牌都在服务器上。
-- **isTest 试跑**：codex 当作正面例子，复核发现它在会话状态和草稿两处与真实执行分叉。所以 Phygital Mail 的预览必须和真实打标共用代码路径。
-- **codex 没覆盖的**：退订、发件箱可靠性、给模型的正文清洗、inbox-zero 安全模型的缺口（写死收件人的转发规则判为 LOW、`mcp:write` 能建转发规则、自动起草时研究子代理无人值守调用第三方读工具），以及这次顺带发现的 Phygital Mail 自身问题（下一节）。
-- **排序**：codex 是「回复状态 → 试跑 → 从修改中学习」。我的建议是先做成本低、确定性高、又是后续改动前提的几项：清洗（S）、eval、发件箱。回复状态价值最大，但工作量 L，而且要先定 ADR。
+- **"If a learned pattern hits, skip the AI to save cost"**: codex lists this as worth learning. In fact it is where inbox-zero has the most patches, and it also conflicts with ADR 0014. Only the soft hint is worth taking (item 7 in section 4).
+- **"It cannot be seen simply as an Electron web shell, because it already has a local mail engine"**: The engine does exist, but on the commit codex used it also needs `INBOX_ZERO_LOCAL_MAIL=1` to turn on. By default it loads the remote site, and sync and tokens are on the server.
+- **isTest dry run**: codex treats it as a good example. On review we found it differs from real execution in two places, conversation state and drafts. So Phygital Mail's preview must share the code path with real labeling.
+- **What codex did not cover**: unsubscribe, outbox reliability, cleaning the body given to the model, and gaps in inbox-zero's safety model (a forward rule with a fixed recipient rated LOW, `mcp:write` being able to create forward rules, and a research sub-agent calling third-party read tools with nobody watching during auto drafting). It also did not cover the problems we found in Phygital Mail itself along the way (next section).
+- **Order**: codex goes "reply status, then dry run, then learning from edits". My advice is to do first the items that are cheap, highly deterministic, and a precondition for later changes: cleaning (S), eval, and the outbox. Reply status has the most value, but it is effort L and needs an ADR first.
 
-## 7. 顺带发现的 Phygital Mail 问题
+## 7. Problems found in Phygital Mail along the way
 
-- **AutoLabel 默认开启**（`core/settings.go:97`），要等用户配好模型才会运行。ADR 0010 的措辞是「用户明确开启、且有独立开关」，两者有出入，需要澄清。这一点也意味着，往 labelState 里加任何内容（第 6 条），都等于默认多外发一样东西。
-- `core/outbox.go`：永久错误也重试 5 次（第 2 条）。
-- `core/ai/untrusted.go`：注入检测可被 Unicode 空白绕过（第 3 条，已有测试证实，#209 已修复）。
--助手没有设 MaxTurns（第 11 条）。
-- `ai_cache` 没有保留期（第 12 条，#220 已修复：30 天未使用即清理）。
-- 即时回复只看单封来信（第 10 条）。
+- **AutoLabel is on by default** (`core/settings.go:97`), and runs only after the user sets up a model. ADR 0010 words it as "the user turns it on explicitly, with a separate switch", so the two differ and need to be clarified. It also means that adding anything to labelState (item 6) sends one more thing out by default.
+- `core/outbox.go`: a permanent error is also retried 5 times (item 2).
+- `core/ai/untrusted.go`: injection detection can be bypassed with Unicode whitespace (item 3, confirmed by a test, fixed in #209).
+- The Assistant has no MaxTurns (item 11).
+- `ai_cache` has no retention period (item 12, fixed in #220: cleaned after 30 days without use).
+- Instant reply looks only at the single incoming message (item 10).

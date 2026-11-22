@@ -142,7 +142,7 @@ func TestSidebarContextMenuMarkAllRead(t *testing.T) {
 	h.syncNow(accs[0])
 	h.waitMail("two unread mails", func() bool { return len(h.items()) == 2 && h.app.mail.inboxUnread() == 2 })
 
-	// First navigate to Starred so that "全部收件箱" is not in the title bar
+	// First navigate to Starred so that "All Inboxes" is not in the title bar
 	starredName := i18n.T("mail.unified.starred")
 	h.click(starredName)
 	h.until("in starred view", func() bool { return h.app.route.View.Unified == "starred" })

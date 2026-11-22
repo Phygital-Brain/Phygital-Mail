@@ -49,8 +49,8 @@ func TestViewShots(t *testing.T) {
 	_, err := h.env.Svc.SaveView(context.Background(), core.SavedView{Name: "客户 Acme", Icon: "team", Doc: core.SavedViewDoc{Match: core.MatchAny,
 		Conditions: []core.RuleCondition{{Field: core.FieldFrom, Op: core.OpContains, Value: "acme.example"}, {Field: core.FieldTo, Op: core.OpContains, Value: "acme.example"}},
 		Groups: []core.ViewGroup{
-			{ID: "r", Name: "待回复", Match: core.MatchAll, Conditions: []core.RuleCondition{{Field: core.FieldReply, Op: core.OpIs, Value: core.ViewReplyUnreplied}}},
-			{ID: "w", Name: "待跟进", Match: core.MatchAll, Conditions: []core.RuleCondition{{Field: core.FieldReply, Op: core.OpOlderThan, Value: "3"}}},
+			{ID: "r", Name: "To reply", Match: core.MatchAll, Conditions: []core.RuleCondition{{Field: core.FieldReply, Op: core.OpIs, Value: core.ViewReplyUnreplied}}},
+			{ID: "w", Name: "To follow up", Match: core.MatchAll, Conditions: []core.RuleCondition{{Field: core.FieldReply, Op: core.OpOlderThan, Value: "3"}}},
 		}}})
 	if err != nil {
 		t.Fatal(err)
@@ -68,7 +68,7 @@ func TestViewShots(t *testing.T) {
 	h.app.mail.editView(b)
 	h.until("the preview", func() bool { h.advance(debounce); return h.app.mail.viewEdit.prev != nil })
 	shot("SmartMailEdit")
-	h.app.mail.editView(h.app.mail.views[0]) // 待处理
+	h.app.mail.editView(h.app.mail.views[0]) // To handle
 	h.until("its preview", func() bool { h.advance(debounce); return h.app.mail.viewEdit.prev != nil })
 	shot("SmartMailTodayEdit")
 	h.app.mail.closeViewEditor()

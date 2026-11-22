@@ -219,7 +219,7 @@ var hidden = map[string]bool{
 	"Proxy":   true, // a custom proxy's URL carries its password
 	// Owner-side UI presence queries; RoleUI reports state via SetUIForeground and SetComposeOpen.
 	"UIConnected": true, "UIForeground": true, "UIReady": true, "IsComposeOpen": true,
-	// The owner tray's 退出并停止收信 (a stop func).
+	// The owner tray's Quit and Stop Receiving (a stop func).
 	"StopWhenUIQuits": true,
 	// A channel and a stop func; RPC clients have SubscribeConversation.
 	"FollowConversation": true,
@@ -256,19 +256,19 @@ var uiOnly = map[string]bool{
 	// Window foreground, open compose drafts, and background-round narrowing; external clients use SyncNow.
 	"SetUIForeground": true, "SetUIReady": true, "SetComposeOpen": true, "SetInboxOnly": true, "InboxOnly": true,
 	// Quitting Phygital Mail stops the backend its interface started; a user-started one refuses.
-	// Replace stops it for an interface of another version, even under 一直继续.
+	// Replace stops it for an interface of another version, even under Always keep receiving.
 	"StopUIBackend": true, "ReplaceUIBackend": true,
 	// Send later (ADR 0042): a send that leaves unattended, scheduled only by the user in the
 	// interface. Programs of the full role can Send at the time they choose; mcp sends through
 	// RequestMCPSend.
 	"SendLater": true,
-	// The interface's user cancelled a quit the tray's 退出并停止收信 began.
+	// The interface's user cancelled a quit the tray's Quit and Stop Receiving began.
 	"CancelTrayQuit": true,
 	// A development build's preview of the backend tray's sign-in code card.
 	"DevPreviewSignInCode": true,
 	// Whether the backend's tray shows its icon: the interface's window hides only where it can come back.
 	"TrayShown": true,
-	// 批准并发送 on a program's draft (ADR 0043): the approval stands for the user's click,
+	// Approve and send on a program's draft (ADR 0043): the approval stands for the user's click,
 	// so no program may give it. It sends nothing SendRevision could not.
 	"ApproveDraft": true,
 }

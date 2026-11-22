@@ -27,7 +27,7 @@ export type AssistantMeta = {
   canAskAgain?: boolean;
   /** An answer's runs' time at work, in milliseconds (core's; none while it streams). */
   elapsed?: number;
-  /** How many values 脱敏 masked in what an answer's runs sent, and sent as they are (仅警告). */
+  /** How many values Redact masked in what an answer's runs sent, and sent as they are (warn only). */
   masked?: number;
   warned?: number;
   /** When a question was asked, or an answer last answered, in Unix milliseconds. */

@@ -6,7 +6,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-// Every row of the egress rule (plan 4 规格解释): which hosts a call may fetch
+// Every row of the egress rule (plan 4 spec notes): which hosts a call may fetch
 // from and whether it needs an egress approval first.
 func TestEgressFor(t *testing.T) {
 	hosts := []string{"api.example.com", "cdn.example.com:8443"}

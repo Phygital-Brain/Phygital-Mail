@@ -24,10 +24,22 @@ func (h *harness) labels() []core.Label {
 	return ls
 }
 
+// labelName is the name of the built-in label slug, in the language the Service seeded it in.
+func (h *harness) labelName(slug string) string {
+	h.t.Helper()
+	for _, l := range h.labels() {
+		if l.Slug == slug {
+			return l.Name
+		}
+	}
+	h.t.Fatalf("no label %s", slug)
+	return ""
+}
+
 func (h *harness) labelsPage() {
 	h.t.Helper()
 	h.openSettings("labels")
-	h.until("the labels page", func() bool { h.tt.Frame(); return h.tt.HasText("编辑「验证码」") })
+	h.until("the labels page", func() bool { h.tt.Frame(); return h.tt.HasText("Edit “" + h.labelName("otp") + "”") })
 }
 
 // typeUnder types at the end of the field under the label text: the label is not the box.
@@ -54,34 +66,35 @@ func (h *harness) withModel() {
 func TestSettingsLabelsList(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	if n := h.countTexts("预置"); n != 7 {
+	if n := h.countTexts("Built-in"); n != 7 {
 		t.Errorf("%d built-in marks, want 7", n)
 	}
-	side, _ := h.tt.Find("标签")
-	models, _ := h.tt.Find("模型服务")
-	if side.Y <= models.Y {
-		t.Errorf("标签 at %v, want after 模型服务 at %v", side.Y, models.Y)
+	side, _ := h.tt.Find("Labels")
+	sigs, _ := h.tt.Find("Signatures")
+	rules, _ := h.tt.Find("Rules")
+	if side.Y <= sigs.Y || side.Y >= rules.Y {
+		t.Errorf("Labels at %v, want between Signatures at %v and Rules at %v", side.Y, sigs.Y, rules.Y)
 	}
 }
 
 func TestSettingsLabelsCreate(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	h.click("新建标签")
-	h.typeUnder("名称", "家人")
+	h.click("New label")
+	h.typeUnder("Name", "家人")
 	h.pickColor("pink")
 	h.click("heart-3")
-	h.click("创建")
+	h.click("Create")
 	h.until("the new label", func() bool {
 		ls := h.labels()
 		l := ls[len(ls)-1]
 		return l.Name == "家人" && l.Color == "pink" && l.Icon == "heart-3"
 	})
-	h.click("新建标签")
-	h.typeUnder("名称", "账单")
-	h.see("已经有同名的标签")
+	h.click("New label")
+	h.typeUnder("Name", h.labelName("bill"))
+	h.see("A label with this name exists")
 	n := len(h.labels())
-	h.click("创建")
+	h.click("Create")
 	h.drain()
 	if len(h.labels()) != n {
 		t.Error("a duplicate name was created")
@@ -91,31 +104,31 @@ func TestSettingsLabelsCreate(t *testing.T) {
 func TestSettingsLabelsEdit(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	h.click("编辑「验证码」")
-	h.typeUnder("说明（可选）", "。也包括邮箱验证链接")
-	h.click("保存")
+	h.click("Edit “" + h.labelName("otp") + "”")
+	h.typeUnder("Description (optional)", ". Also email verification links")
+	h.click("Save")
 	h.until("the description saved", func() bool {
 		l := h.labels()[0]
-		return l.Slug == "otp" && strings.HasSuffix(l.Description, "也包括邮箱验证链接")
+		return l.Slug == "otp" && strings.HasSuffix(l.Description, "Also email verification links")
 	})
 }
 
 func TestSettingsLabelsDelete(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	h.click("编辑「验证码」")
-	h.click("删除标签")
-	h.see("删除「验证码」？")
-	h.see("已打上的 0 封邮件会去掉这个标签。")
-	h.click("删除")
+	h.click("Edit “" + h.labelName("otp") + "”")
+	h.click("Delete label")
+	h.see("Delete “" + h.labelName("otp") + "”?")
+	h.see("It will be removed from 0 messages.")
+	h.click("Delete")
 	h.until("the label gone", func() bool { return h.labels()[0].Slug == "bill" })
 }
 
 func TestSettingsLabelsReorder(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	first, _ := h.tt.Find("编辑「验证码」")
-	second, _ := h.tt.Find("编辑「账单」")
+	first, _ := h.tt.Find("Edit “" + h.labelName("otp") + "”")
+	second, _ := h.tt.Find("Edit “" + h.labelName("bill") + "”")
 	row := second.Y - first.Y
 	x, y := first.X-row*4, first.Y+first.H/2 // on the row, left of its button
 	h.tt.Move(x, y)
@@ -136,8 +149,8 @@ func TestSettingsLabelsReorderScrolls(t *testing.T) {
 	h, _ := withAccount(t)
 	h.resize(1280, 600)
 	h.labelsPage()
-	first, _ := h.tt.Find("编辑「验证码」")
-	second, _ := h.tt.Find("编辑「账单」")
+	first, _ := h.tt.Find("Edit “" + h.labelName("otp") + "”")
+	second, _ := h.tt.Find("Edit “" + h.labelName("bill") + "”")
 	row := second.Y - first.Y
 	top := first.Y + first.H/2 - row/2
 	x, y := first.X-row*4, first.Y+first.H/2
@@ -161,7 +174,7 @@ func TestSettingsLabelsReorderScrolls(t *testing.T) {
 func TestSettingsLabelsAutoSwitch(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	h.click("自动给新邮件打标签")
+	h.click("Label new mail automatically")
 	h.until("auto-labeling off", func() bool { return !h.app.settings.AutoLabel })
 }
 
@@ -173,10 +186,10 @@ func TestSettingsLabelsRescan(t *testing.T) {
 	h.syncNow(acc)
 	h.withModel()
 	h.labelsPage()
-	h.click("全部重新判断")
-	h.click("开始回扫")
-	h.until("the progress", func() bool { h.tt.Frame(); return h.tt.HasText("正在回扫 · 0 / 4 封") })
-	h.see("回扫进度")
+	h.click("Judge all again")
+	h.click("Rescan")
+	h.until("the progress", func() bool { h.tt.Frame(); return h.tt.HasText("Rescanning · 0 of 4") })
+	h.see("Rescan progress")
 	db, err := store.Open(context.Background(), filepath.Join(h.env.DataDir, "mail.db"))
 	if err != nil {
 		t.Fatal(err)
@@ -189,12 +202,13 @@ func TestSettingsLabelsRescan(t *testing.T) {
 	h.until("one done", func() bool {
 		h.advance(2 * time.Second)
 		h.tt.Frame()
-		return h.tt.HasText("正在回扫 · 1 / 4 封")
+		return h.tt.HasText("Rescanning · 1 of 4")
 	})
-	h.click("停止")
+	h.click("Stop")
 	h.until("idle again", func() bool {
 		n, err := h.env.Svc.PendingLabels(context.Background())
-		return err == nil && n == 0 && h.tt.HasText("开始回扫")
+		_, idle := h.tt.Find(i18n.T("settings.labels.rescan.start"))
+		return err == nil && n == 0 && idle
 	})
 }
 
@@ -204,16 +218,16 @@ func TestSettingsLabelsRescanWithAutoOff(t *testing.T) {
 	h.syncNow(acc)
 	h.withModel()
 	h.labelsPage()
-	h.click("自动给新邮件打标签")
+	h.click("Label new mail automatically")
 	h.until("auto-labeling off", func() bool { return !h.app.settings.AutoLabel })
-	h.click("开始回扫")
-	h.until("a rescan starts anyway", func() bool { h.tt.Frame(); return h.tt.HasText("正在回扫 · 0 / 1 封") })
+	h.click("Rescan")
+	h.until("a rescan starts anyway", func() bool { h.tt.Frame(); return h.tt.HasText("Rescanning · 0 of 1") })
 }
 
 func TestSettingsSearchFindsLabels(t *testing.T) {
 	h, _ := withAccount(t)
 	p := h.openSettings("general")
-	for _, q := range []string{"回扫", "自动标记"} {
+	for _, q := range []string{"Rescan", "Auto-labeling"} {
 		if m := p.matching(q); len(m.apps) != 1 || m.apps[0] != "labels" || m.accounts {
 			t.Errorf("%s: %+v", q, m)
 		}
@@ -225,11 +239,11 @@ func TestSettingsLabelsRescanNeedsModel(t *testing.T) {
 	h.put(acc, "INBOX", coretest.Msg("bob@example.com", acc.Email, "a", "a"))
 	h.syncNow(acc)
 	h.labelsPage()
-	h.see("还没有能用来分类的模型，先在「模型服务」里添加一个")
-	h.click("开始回扫")
+	h.see("No model can sort mail yet; add one in Model services first")
+	h.click("Rescan")
 	h.drain()
 	h.tt.Frame()
-	if h.tt.HasText("正在回扫") {
+	if h.tt.HasText("Rescanning") {
 		t.Error("a rescan started with no model")
 	}
 }
@@ -237,14 +251,14 @@ func TestSettingsLabelsRescanNeedsModel(t *testing.T) {
 func TestSettingsLabelsNameTooLong(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	h.click("新建标签")
-	h.typeUnder("名称", strings.Repeat("长", 33))
-	h.see("名称最多 32 个字")
+	h.click("New label")
+	h.typeUnder("Name", strings.Repeat("长", 33))
+	h.see("At most 32 characters")
 	n := len(h.labels())
-	h.click("创建")
+	h.click("Create")
 	h.drain()
 	h.tt.Frame()
-	if len(h.labels()) != n || !h.tt.HasText("名称最多 32 个字") {
+	if len(h.labels()) != n || !h.tt.HasText("At most 32 characters") {
 		t.Error("an over-long name was saved or the dialog closed")
 	}
 }
@@ -252,12 +266,12 @@ func TestSettingsLabelsNameTooLong(t *testing.T) {
 func TestSettingsLabelsDescriptionTooLong(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	h.click("新建标签")
-	h.typeUnder("名称", "家人")
-	h.typeUnder("说明（可选）", strings.Repeat("字", core.MaxLabelDescription+1))
-	h.see("说明最多 500 个字")
+	h.click("New label")
+	h.typeUnder("Name", "家人")
+	h.typeUnder("Description (optional)", strings.Repeat("字", core.MaxLabelDescription+1))
+	h.see("At most 500 characters")
 	n := len(h.labels())
-	h.click("创建")
+	h.click("Create")
 	h.drain()
 	if len(h.labels()) != n {
 		t.Error("an over-long description was saved")
@@ -265,12 +279,12 @@ func TestSettingsLabelsDescriptionTooLong(t *testing.T) {
 }
 
 // colorCell is the middle of the label dialog's color strip cell for color: the
-// strip runs from the field's left edge (名称's) to its right (the right-aligned
-// 创建 button's), between the color field's title and the icon field's.
+// strip runs from the field's left edge (Name's) to its right (the right-aligned
+// Create button's), between the color field's title and the icon field's.
 func (h *harness) colorCell(color string) (x, y float32) {
 	h.t.Helper()
-	name, _ := h.tt.Find("名称")
-	create, _ := h.tt.Find("创建")
+	name, _ := h.tt.Find("Name")
+	create, _ := h.tt.Find("Create")
 	title, _ := h.tt.Find(i18n.T("settings.labels.color"))
 	icons, _ := h.tt.Find(i18n.T("settings.labels.icon"))
 	i := slices.Index(core.LabelColors, color)
@@ -305,28 +319,28 @@ func TestSettingsLabelsColorStrip(t *testing.T) {
 			}
 			h.waitMail(density+" density", func() bool { return h.app.settings.Density == density })
 			h.labelsPage()
-			h.click("新建标签")
-			h.see("创建")
-			h.see("· 灰")
+			h.click("New label")
+			h.see("Create")
+			h.see("· Gray")
 			for _, c := range slices.Backward(core.LabelColors) {
 				h.pickColor(c)
 			}
 
 			x, y := h.colorCell("red")
 			h.tt.Press(x, y)
-			h.see("· 红")
+			h.see("· Red")
 			for _, c := range []string{"amber", "emerald", "fuchsia"} {
 				x, _ := h.colorCell(c)
 				h.tt.Move(x, y+20) // off the strip, as a hand drifts: the drag goes on
 				h.see("· " + i18n.T("label.color."+c))
 			}
 			h.tt.Release(x, y)
-			h.see("· 红")
+			h.see("· Red")
 
 			h.tt.Key(0, ui.KeyRight)
-			h.see("· 橙")
+			h.see("· Orange")
 			h.tt.Key(0, ui.KeyEnd)
-			h.see("· 粉")
+			h.see("· Pink")
 		})
 	}
 }
@@ -334,10 +348,10 @@ func TestSettingsLabelsColorStrip(t *testing.T) {
 func TestSettingsLabelsDisplay(t *testing.T) {
 	h, _ := withAccount(t)
 	h.labelsPage()
-	h.see("标签样式")
-	h.see("图标与文本")
-	h.click("图标与文本")
-	h.click("仅图标")
+	h.see("Display style")
+	h.see("Icon and text")
+	h.click("Icon and text")
+	h.click("Icon only")
 	h.until("label display changed to icon", func() bool {
 		return h.app.settings.LabelDisplay == "icon"
 	})

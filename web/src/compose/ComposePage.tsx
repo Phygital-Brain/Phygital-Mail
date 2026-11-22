@@ -266,7 +266,7 @@ const editOf = (s: ComposeState): ComposeEdit => ({
   revision: s.revision,
 });
 
-/** The review card's adjustment input (调整): what should change in the proposal, sent with Enter. */
+/** The review card's adjustment input (Adjust): what should change in the proposal, sent with Enter. */
 function AdjustInput({
   busy,
   onSend,
@@ -612,7 +612,7 @@ function Compose({
     setBlocked(null);
   };
   const failure = (e: unknown) => toast.error(errorText(e, t));
-  // Plugins warned and none blocked: Send reads 仍然发送 and goes ahead despite the warnings.
+  // Plugins warned and none blocked: Send reads Send anyway and goes ahead despite the warnings.
   const warned = warnings.list.length > 0 && !blocked;
 
   /** Sends now, or at at (unix ms) for Send later; digest goes ahead despite its warnings. */
@@ -697,7 +697,7 @@ function Compose({
     void reload();
     return !!r;
   };
-  // 调整: the proposal is set aside unapplied (the body stays as it was), and what should change in it
+  // Adjust: the proposal is set aside unapplied (the body stays as it was), and what should change in it
   // goes to Assistant as the next question, which revises it.
   const adjust = async (text: string) => {
     setAdjusting(false);

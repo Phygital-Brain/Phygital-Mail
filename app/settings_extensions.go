@@ -22,7 +22,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// extView is the Skill, 插件 and MCP pages. Writes chain per kind ("skills",
+// extView is the Skill, Plugins and MCP pages. Writes chain per kind ("skills",
 // "plugins", "mcp"); a result for a form replaced since leaves the new form
 // alone.
 type extView struct {
@@ -37,7 +37,7 @@ type extView struct {
 	cfgBusy         map[string]bool        // a form read is in flight
 	mcp             int64                  // the server shown
 	mform           *mcpForm               // the add or edit form; nil when closed
-	later           map[string]bool        // pending plugins collapsed with 暂不启用, this session only
+	later           map[string]bool        // pending plugins collapsed with Not now, this session only
 	confirm         string                 // the open confirmation: "plugin", "mcp", "login"; "" none
 	reg             core.RegistryView      // the plugin directory
 	onDirectory     bool                   // the plugin directory's subpage shows
@@ -63,7 +63,7 @@ func extChange(ev events.Event) bool {
 func (e *extView) loadSkills() {
 	if len(e.a.writes.chains["skills"]) > 0 {
 		e.skillsRead.Stop()
-		return // 等待队列中所有开关写回完成，再读取最终状态。
+		return // Wait for every switch write in the queue to finish, then read the final state.
 	}
 	var skills []core.SkillInfo
 	e.skillsRead.Run(e.a, func(ctx context.Context) (err error) {
@@ -255,7 +255,7 @@ func (e *extView) write(key string, fn func(ctx context.Context) error, done fun
 		}
 		if key == "skills" {
 			if len(a.writes.chains[key]) == 1 {
-				a.onUI(e.loadSkills) // Chain 在当前回调之后才移除已完成的写入。
+				a.onUI(e.loadSkills) // Chain removes the finished write only after the current callback.
 			}
 		} else {
 			e.load()
@@ -271,7 +271,7 @@ func (e *extView) skillsPage(c *ui.Context) {
 	e.loginPageView(c)
 }
 
-// pluginsPage is the 插件 page, or its subpage, the plugin directory.
+// pluginsPage is the Plugins page, or its subpage, the plugin directory.
 func (e *extView) pluginsPage(c *ui.Context) {
 	if e.onDirectory && e.reg.On {
 		e.directoryView(c)
@@ -419,7 +419,7 @@ func permissionList(c *ui.Context, pm plugins.Permissions, capabilities []string
 	})
 }
 
-// pluginExcluded is the 不包含 line: what the plugin did not ask for. Sending
+// pluginExcluded is the Excludes line: what the plugin did not ask for. Sending
 // is always named: no plugin can send.
 func pluginExcluded(pm plugins.Permissions) string {
 	var no []string
@@ -439,10 +439,10 @@ func pluginExcluded(pm plugins.Permissions) string {
 	return strings.Join(no, i18n.T("mail.list_sep"))
 }
 
-// pluginsView: 已安装, a settings row per plugin (name, description, switch); a
-// plugin awaiting consent opens to its permissions, config and 允许并启用,
+// pluginsView: Installed, a settings row per plugin (name, description, switch); a
+// plugin awaiting consent opens to its permissions, config and Allow and enable,
 // an installed one to its permissions, config and uninstall on a click. Then
-// 添加插件: the plugin directory's subpage and a folder.
+// Add plugins: the plugin directory's subpage and a folder.
 func (e *extView) pluginsView(c *ui.Context) {
 	t := theme.Of(c)
 	rows := make([]func(), len(e.plugins))

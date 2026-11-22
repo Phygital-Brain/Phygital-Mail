@@ -35,7 +35,7 @@ func TestFolderMenuAccountsAndFolders(t *testing.T) {
 	h.put(accs[1], "INBOX", coretest.Msg("bob@example.com", accs[1].Email, "to carol", "x"))
 	h.syncNow(accs[1])
 	h.waitMail("both accounts and their mail", func() bool { return h.app.mail.inboxUnread() == 2 && len(h.items()) == 2 })
-	for _, s := range []string{"写邮件", "全部收件箱", "2 封未读"} {
+	for _, s := range []string{"Compose", "All Inboxes", "2 unread"} {
 		h.see(s)
 	}
 	h.openMenu()
@@ -53,7 +53,7 @@ func TestFolderMenuAccountsAndFolders(t *testing.T) {
 	// In her inbox the folders are hers, in the roles' order.
 	h.openMenu()
 	var ys []float32
-	for _, name := range []string{"草稿", "已发送", "归档", "已删除"} {
+	for _, name := range []string{"Drafts", "Sent", "Archive", "Trash"} {
 		h.until("folder "+name, func() bool { _, ok := h.inMenu(name); return ok })
 		r, _ := h.inMenu(name)
 		ys = append(ys, r.Y)
@@ -70,13 +70,13 @@ func TestFolderMenuAccountsAndFolders(t *testing.T) {
 		}
 		return n
 	}
-	if n := count("已发送"); n != 1 {
-		t.Fatalf("%d 已发送 folders, want only the account in view's", n)
+	if n := count("Sent"); n != 1 {
+		t.Fatalf("%d Sent folders, want only the account in view's", n)
 	}
-	if n := count("已标星"); n != 2 {
-		t.Fatalf("%d 已标星, want the unified one and the account's", n)
+	if n := count("Starred"); n != 2 {
+		t.Fatalf("%d Starred, want the unified one and the account's", n)
 	}
-	h.clickMenu("已标星") // the first of the two: all accounts'
+	h.clickMenu("Starred") // the first of the two: all accounts'
 	if v := h.app.route.View; v.Unified != "starred" {
 		t.Fatalf("view %+v", v)
 	}
@@ -88,7 +88,7 @@ func TestFolderMenuAccountsAndFolders(t *testing.T) {
 		t.Fatalf("view %+v, want Work's inbox %d", v, h.folderOf(accs[0], "inbox").ID)
 	}
 	h.openMenu()
-	h.clickMenu("归档")
+	h.clickMenu("Archive")
 	if v := h.app.route.View; v.FolderID != h.folderOf(accs[0], "archive").ID {
 		t.Fatalf("view %+v", v)
 	}
@@ -137,7 +137,7 @@ func TestFolderMenuFolderTree(t *testing.T) {
 		t.Fatalf("view %+v", v)
 	}
 	h.openMenu()
-	h.click("收起Clients") // a folder itself: its chevron folds it, the row opens it
+	h.click("Collapse Clients") // a folder itself: its chevron folds it, the row opens it
 	h.until("Clients folded", func() bool { return !h.tt.HasText("Acme") })
 	h.click("Clients")
 	if v := h.app.route.View; v.FolderID != h.folderNamed(accs[0], "Clients").ID {

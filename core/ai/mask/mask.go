@@ -1,4 +1,4 @@
-// Package mask is 脱敏 (docs/adr/0025-mask-at-cloud-egress.md): the keys,
+// Package mask is masking (docs/adr/0025-mask-at-cloud-egress.md): the keys,
 // ID and card numbers in what goes to a model service off this device are
 // replaced by placeholders, {{KIND_<12 base32>}}, and the placeholders in
 // what comes back are restored to their values. A placeholder is an HMAC of
@@ -40,7 +40,7 @@ type Masker struct {
 	names         []string // the values of NAME placeholders learned from headers, longest first
 	externalNames []string // externally supplied known names (SetKnownNames), longest first
 	secrets       []entry  // the values of placeholders found by their label (secretSpans): secrets, passports
-	// found are the values 识别模型 found but accounts, longest first:
+	// found are the values the recognition model found but accounts, longest first:
 	// known while it is on (foundSpans).
 	// shortcut: only grows, and every text is searched for each value; evict, or match them all at once (Aho-Corasick), when a long session is seen to slow.
 	found []entry
@@ -55,7 +55,7 @@ func New(key []byte) *Masker {
 	return m
 }
 
-// On says whether what is sent is to be masked (the switch, 总开关): the
+// On says whether what is sent is to be masked (the switch, master switch): the
 // callers that send ask it. Restoring goes on either way.
 func (m *Masker) On() bool { return !m.off.Load() }
 
@@ -78,7 +78,7 @@ func (m *Masker) hash(kind, v string) string {
 }
 
 // placeholder is v's placeholder, remembered for Restore; a name or a
-// labelled value is known from then on, and one 识别模型 found, but an
+// labelled value is known from then on, and one the recognition model found, but an
 // account or a short one (shortName), while it is on.
 // shortcut: the table only grows, by each value masked; evict when it is seen to matter.
 func (m *Masker) placeholder(kind, v string, recognized, learnName bool) (string, error) {
@@ -92,7 +92,7 @@ func (m *Masker) placeholder(kind, v string, recognized, learnName bool) (string
 	switch {
 	case recognized && kind != "ACCOUNT" && !shortName(v):
 		m.addFound(entry{kind, v})
-	case recognized: // masked only where 识别模型 finds it: a brand's or a project's name is often taken for an account
+	case recognized: // masked only where the recognition model finds it: a brand's or a project's name is often taken for an account
 	case kind == nameKind && learnName:
 		m.addName(v)
 	case lab && len(v) >= n && !slices.Contains(m.secrets, entry{kind, v}):
@@ -135,8 +135,8 @@ func (m *Masker) Learn(text string) {
 }
 
 // text masks s; defuse says it is not the model's own, read that
-// 识别模型 reads it too, as it does all but what a request
-// defines (its tools). A rule or 识别模型 that fails fails
+// the recognition model reads it too, as it does all but what a request
+// defines (its tools). A rule or the recognition model that fails fails
 // it: what it would have found must not go out. Each value found is
 // added to f; one of a category set to Block fails it (*BlockedError), even
 // where another value overlapped it, but only once all of s is masked.

@@ -17,7 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// brokenModel is a fake 识别模型 that fails while broken is set.
+// brokenModel is a fake Recognition model that fails while broken is set.
 type brokenModel struct {
 	*fakeModel
 	broken atomic.Bool
@@ -32,7 +32,7 @@ func (b *brokenModel) Recognize(text string) ([]mask.Recognized, error) {
 	return b.fakeModel.Recognize(text)
 }
 
-// A 识别模型 that fails leaves Assistant to the rules: the question goes out,
+// A Recognition model that fails leaves Assistant to the rules: the question goes out,
 // what a rule finds masked, and the settings say why; once it reads
 // again, it masks again and the reason is gone.
 func TestAFailingRecognitionModelLeavesTheRules(t *testing.T) {
@@ -83,7 +83,7 @@ func TestASummaryGoesOutWhenTheRecognitionModelFails(t *testing.T) {
 	assert.ErrorIs(t, e.s.RecognitionModelError(), errBrokenModel)
 }
 
-// A rule that fails still fails the request, 识别模型 on or not.
+// A rule that fails still fails the request, Recognition model on or not.
 func TestAFailingRuleStillFailsTheRequest(t *testing.T) {
 	e := newApprovalEnv(t)
 	md := &brokenModel{fakeModel: newFakeModel(nil)}
@@ -100,7 +100,7 @@ func TestAFailingRuleStillFailsTheRequest(t *testing.T) {
 	assert.Empty(t, e.srv.Requests())
 }
 
-// onFiles reads with md while s's 识别模型 files are here and fails
+// onFiles reads with md while s's Recognition model files are here and fails
 // without them, as AstrLink Guard does.
 type onFiles struct {
 	s  *Service
@@ -114,7 +114,7 @@ func (o onFiles) Recognize(text string) ([]mask.Recognized, error) {
 	return o.md.Recognize(text)
 }
 
-// With 识别模型's files gone while it is on, the next request goes out on
+// With Recognition model's files gone while it is on, the next request goes out on
 // the rules and downloads them again in the background, once however many
 // texts it reads; then the model masks again.
 func TestLostRecognitionModelFilesAreDownloadedAgain(t *testing.T) {
@@ -170,7 +170,7 @@ func asker(t *testing.T, e *approvalEnv) func(q string) string {
 	}
 }
 
-// A loaded 识别模型 reads on from memory when its files go, but they are
+// A loaded Recognition model reads on from memory when its files go, but they are
 // missed all the same: the rules alone mask, and they come down again.
 func TestLostFilesOfALoadedRecognitionModelAreDownloadedAgain(t *testing.T) {
 	e := newApprovalEnv(t)

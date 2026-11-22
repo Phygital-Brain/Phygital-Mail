@@ -2,18 +2,18 @@
 status: superseded by [0024](0024-pi-moejs-agent-runtime.md)
 ---
 
-# Agent 框架用 Genkit Go，并隔离在 `ai` 模块后面
+# Agent framework is Genkit Go, isolated behind the `ai` module
 
-助手的 agent 循环、流式输出、工具调用和审批中断都基于 Genkit Go（锁定 v1.13.1）：在三个候选里它的二进制最小（22 MB），而且自带经过验证的工具中断 / 恢复。`ai` 模块对外只暴露自己的类型（流式事件、工具定义、审批），不把 Genkit 的类型泄漏到 Service API，以后要换框架只动这一层。
+The agent loop, streaming output, tool calls and approval interrupts of the Assistant are all based on Genkit Go (pinned to v1.13.1). Among the three candidates it has the smallest binary (22 MB), and it has a proven tool interrupt / resume. The `ai` module exposes only its own types (stream events, tool definitions, approvals) to the outside. It does not leak Genkit types into the Service API, so changing the framework later touches only this layer.
 
 ## Consequences
 
-- 审批用工具中断实现：未获批准时调用 `ToolContext.Interrupt`，不产生副作用；用户批准后由宿主执行实际操作，再用 `Respond` + `助手hToolResponses` 把结果交还。**不用 `Restart`**，否则工具会再执行一次。
-- Genkit 要求恢复时一次处理完所有被中断的调用，所以用户批准一张卡片时宿主立即执行并记下结果，等所有卡片处理完再一次性恢复 agent。
-- Genkit 的 Anthropic 插件只保留工具参数格式根级的 `type`、`properties`、`required`，所以插件和 MCP 的工具注册时先把 `$defs` 展开成内联定义，并一律 `助手hStrictSchema(false)`。
+- Approval is built with tool interrupts. When a call is not approved, we call `ToolContext.Interrupt`, which has no side effects. After the user approves, the host runs the real action, then returns the result with `Respond` + `ai.WithToolResponses`. **Do not use `Restart`**, or the tool runs one more time.
+- Genkit requires all interrupted calls to be handled at once on resume. So when the user approves one card, the host runs it at once and records the result. When all cards are handled, the agent resumes once.
+- The Genkit Anthropic plugin keeps only the root-level `type`, `properties` and `required` of the tool parameter schema. So when plugin and MCP tools are registered, we first expand `$defs` into inline definitions, and always use `ai.WithStrictSchema(false)`.
 
 ## Considered Options
 
-- **Fantasy**：自带的 agent 循环会重建工具参数格式，Anthropic 模块无条件引入 Bedrock / Vertex，二进制 50 MB。
-- **Eino ADK**（2026-10-10 复评）：checkpoint 是无文档、无版本的 gob 结构，会冻结系统提示；恢复时会再次调用工具函数；Anthropic key 为空时会把环境变量 `ANTHROPIC_API_KEY` 发往配置的地址；依赖的 sonic 不支持 Go 1.27。只有 Genkit 的 `Respond` 路径出问题、且 Eino 提供有版本的 checkpoint 时才重新评估。
-- **自己基于官方 SDK 写循环**：估算 2–4 人周，协议差异需要长期维护。
+- **Fantasy**: Its own agent loop rebuilds the tool parameter schema. Its Anthropic module always pulls in Bedrock / Vertex. The binary is 50 MB.
+- **Eino ADK** (re-evaluated 2026-10-10): The checkpoint is an undocumented, unversioned gob structure that freezes the system prompt. On resume it calls the tool function again. When the Anthropic key is empty, it sends the environment variable `ANTHROPIC_API_KEY` to the configured address. The sonic it depends on does not support Go 1.27. We re-evaluate only if the Genkit `Respond` path breaks and Eino offers a versioned checkpoint.
+- **Write our own loop on the official SDK**: We estimate 2-4 person-weeks, and protocol differences need long-term upkeep.

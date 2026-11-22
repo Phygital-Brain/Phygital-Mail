@@ -2,100 +2,100 @@
 status: accepted
 ---
 
-# 视图：视图和分组都是条件组，内置「待处理」
+# Views: views and groups are both condition sets, with a built-in "Needs action"
 
-**视图把用户关心的邮件自动聚在一个地方看，里面还可以分组。** 它要覆盖的不只是「今天该干什么」（#472，Dove 的今日），还有盯一个客户、攒票据、跟一个项目、处理订阅这些场景。「待处理」只是预置的一个。Phygital Mail 不为此新增「任务」，邮件本身就是要处理的事。标签和规则不变，建视图也不需要先懂它们。
+**A view gathers the mail the user cares about in one place, and can group it too.** It must cover more than "what to do today" (#472, the Today view of Dove). It also covers watching one client, collecting receipts, following a project, and handling subscriptions. "Needs action" is just one preset. Phygital Mail adds no "task" for this: the mail itself is the thing to handle. Labels and rules do not change, and building a view does not require knowing them first.
 
-这个能力成败取决于三件事：
+Three things decide whether this feature works:
 
-- **能表达什么。** 除了发件人、主题、标签，还要能按邮件当前的状态筛选：我要不要回、读没读、归没归档。否则它只是一个存下来的搜索。
-- **建起来容不容易。** 大多数人不会主动写条件，所以入口要低门槛：从一封邮件或一次搜索存下来，常用场景给模板，开了 AI 就说一句话。
-- **边界在哪里。** 它只负责把邮件聚起来看，不改动邮件，也不是任务应用。处理邮件还是回复和归档这些原有操作；自动执行动作归规则。
+- **What it can express.** Besides sender, subject and label, it must filter by the current state of the mail: do I need to reply, is it read, is it archived. Otherwise it is only a saved search.
+- **How easy it is to build.** Most people will not write conditions on their own. So the entry points must be low-barrier: save from one mail or one search, give templates for common cases, and if AI is on, say it in one sentence.
+- **Where the boundary is.** It only gathers mail for viewing. It does not change the mail, and it is not a task app. Handling mail is still the existing actions such as reply and archive. Running actions automatically belongs to rules.
 
-**模型。** 视图是一组条件，里面可以有几个分组，每个分组也是一组条件。全程只有条件组这一个概念，用同一个编辑器。它在主窗口里新建和编辑，占满列表和读信区：左边是名称、图标、条件和分组，右边是实时预览。图标从和标签相同的一组里选。没有单独的设置页。
+**Model.** A view is a set of conditions that can hold several groups, and each group is also a set of conditions. There is only one concept, the condition set, with one editor. It is created and edited in the main window and fills the list and reading area. On the left are the name, icon, conditions and groups, and on the right is a live preview. The icon is chosen from the same set as labels. There is no separate settings page.
 
-**条件。** 写法和规则的「如果」相同，全部满足或任一满足，也可以分成几个条件组（[0030](0030-mail-rules.md)），只嵌一层；和规则一样，没有条件就是不限。这里的条件组只是括号，不是下面由用户命名的「分组」，界面上写「一组条件」。可用的字段有发件人、收件人、主题、正文、任意内容、附件、标签、文件夹、日期、星标、往来。文件夹按实际生效的角色算，和界面、归档操作一致。日期是今天、昨天、本周、上周、本月、上月或最近 N 天，按本地日历算，一周从周一开始，最近 N 天含今天。往来是「我写过信」：发件人是我写过信的人，或邮件是我自己的。这三个字段只给视图用，规则在事件发生时执行一次，「今天」对它没有意义。视图和分组都还可以用会话当前的状态：
+**Conditions.** They are written the same way as the "if" of a rule. All must match or any may match, and they can be split into several condition groups ([0030](0030-mail-rules.md)) with only one level of nesting. As with rules, no conditions means no limit. The condition groups here are only brackets. They are not the user-named "groups" below, and the UI says "a group of conditions". The available fields are sender, recipient, subject, body, any content, attachment, label, folder, date, star and correspondence. A folder is counted by the role it actually has, consistent with the UI and the archive action. A date is today, yesterday, this week, last week, this month, last month or the last N days, counted on the local calendar. A week starts on Monday, and the last N days include today. Correspondence means "I have written to them": the sender is someone I have written to, or the mail is my own. These three fields are for views only. A rule runs once when the event happens, so "today" means nothing to it. Views and groups can also use the current state of the conversation:
 
-- **回复状态**：未回复；等待回复超过 N 天。「真人直接发给我」（抄送、群发、订阅和通知不算）这类判断收在选项的定义里，用户只选一条。回复或归档之后状态自动变化。两种都只计算最近 30 天的邮件，否则给往来两年的客户建视图时，陈年旧信都会算成要回。
-- **阅读状态**：未读；已读。归没归档用已有的文件夹条件。
+- **Reply state**: not replied; waiting for a reply for more than N days. A judgment such as "a real person sent it directly to me" (Cc, mass mailing, subscriptions and notifications do not count) is folded into the option definition, and the user picks just one item. The state changes by itself after a reply or archive. Both kinds count only mail from the last 30 days. Otherwise, in a view built for a client with two years of correspondence, old mail would all count as needing a reply.
+- **Read state**: unread; read. Whether it is archived uses the existing folder condition.
 
-规则在事件发生时执行一次，回复状态要看会话此刻的状态，所以第一版规则不用。
+A rule runs once when the event happens, but reply state depends on the state of the conversation right now, so the first version of rules does not use it.
 
-一个会话有几封邮件时，「全部满足」要由同一封邮件满足，否则条件分散在几封信上也会命中，条件组也一样，`(A 或 B) 且 C` 要同一封信整体符合；「不包含」要求会话里没有任何一封命中，否则你自己的回复就会让它成立。Gmail 同一封信的多个副本算一封。
+When a conversation has several mails, "all must match" has to be met by the same mail. Otherwise the conditions would match even when spread across several mails. Condition groups work the same way: `(A or B) and C` must be met by one mail as a whole. "Does not contain" requires that no mail in the conversation matches. Otherwise your own reply would make it true. Several copies of the same mail in Gmail count as one mail.
 
-**回复算数。** 点发送就算回复了，不等已发送文件夹同步回来，也不管用哪个账户发：这份事实记在被回复的邮件所在的会话上，撤销发送或发送失败退回草稿时撤回。服务器上已标记回复（`\Answered`）的邮件也算。没有已发送文件夹的账户、别的设备回复的邮件，因此都能正确离开。
+**A reply counts.** Clicking send counts as a reply. It does not wait for the Sent folder to sync back, and it does not matter which account sends it. This fact is recorded on the conversation of the mail being replied to. It is taken back when a send is undone, or when a failed send returns to a draft. Mail already marked as replied on the server (`\Answered`) also counts. So an account with no Sent folder, and mail replied to from another device, both leave correctly.
 
-**成员。** 任一封邮件符合视图条件，它所在的会话就在这个视图里，历史邮件也算；没写条件就是所有邮件；改了条件，内容马上跟着变。默认跨账户，可以限定账户。回复、归档都不会额外把会话移出，只有条件不再符合时才离开。删除的邮件不算。这样不需要配置「离开」。
+**Members.** If any one mail matches the view conditions, its conversation is in this view, and old mail counts too. With no conditions, it is all mail. When the conditions are changed, the content follows at once. By default it spans accounts, and can be limited to one account. Replying or archiving does not move the conversation out on its own. It leaves only when the conditions no longer match. Deleted mail does not count. This way no "leave" setting is needed.
 
-**分组。** 默认没有分组，得到的就是一个平铺的列表，需要时再加。分组的名字由用户起，可以调整顺序。一个会话只占一行，从上到下进第一个符合的分组。没进分组的会话放进「其他」。没有条件的分组接住剩下的全部。没有会话的分组不显示，「其他」也一样。所有视图都按这一条规则走，没有特例。
+**Groups.** By default there are no groups, and you get one flat list. You add groups when needed. The user names the groups and can reorder them. A conversation takes up only one row, and goes into the first group from the top that matches. A conversation in no group goes into "Other". A group with no conditions catches all the rest. A group with no conversations is not shown, and "Other" is the same. Every view follows this one rule, with no special cases.
 
-**列表。** 「待处理」和所有视图是同一种列表、同一种行。侧栏的数字是有未读邮件的会话数。第三行写一句现状，比如「未回复 · 已等 2 天」，否则是预览。「对方未回复」只在邮箱或分组的条件用到它时才写，否则刚发出的信都会带这一句。这里不出现产品术语，写的是事实。也不说「都办完了」，因为系统并不知道。
+**List.** "Needs action" and all views are the same kind of list and the same kind of row. The number in the sidebar is the number of conversations that have unread mail. The third line gives one sentence of current state, such as "Not replied · waiting 2 days", and otherwise a preview. "The other side has not replied" is written only when a mailbox or group condition uses it. Otherwise every mail just sent would carry this line. No product terms appear here, only facts. It also does not say "all done", because the system does not know that.
 
-**创建。** 从一封邮件或一次搜索「存为视图」，从模板开始（客户、票据、订阅、待处理），或者直接新建。搜索转成条件必须结果不变；「今年」和未读筛选的搜索不提供这个入口。都是选条件，右边实时预览符合的会话，没有触发和动作，也不用先建规则或标签。 编辑时有没保存的改动，切到别处或退出前会先问一声；点「取消」本身就是放弃，不再多问。
+**Create.** Use "Save as view" from one mail or one search, start from a template (client, receipts, subscriptions, needs action), or create one directly. Turning a search into conditions must keep the result unchanged. Searches with "this year" and the unread filter do not offer this entry. In all cases you pick conditions, and the right side previews the matching conversations live. There is no trigger or action, and no need to build a rule or a label first. When there are unsaved changes during editing, the app asks before you switch elsewhere or leave. Clicking "Cancel" is itself giving up, and it does not ask again.
 
-**判错。** 读信时写明它在哪个分组、因为哪个条件。「移出」和「添加到视图」只针对视图条件，也只对这一个会话生效，显示为例外，可以撤销，不改标签也不改条件。手动永远优先。手动添加的会话进它符合的分组，都不符合就在「其他」。分组判错不需要例外：不用回的信直接归档。
+**Fixing wrong results.** When reading a mail, the app says which group it is in and by which condition. "Remove" and "Add to view" apply only to the view conditions and only to this one conversation. They show as exceptions, can be undone, and change neither labels nor conditions. Manual always wins. A conversation added by hand goes into the group it matches, and if none match, it goes into "Other". A wrong group needs no exception: a mail that needs no reply is simply archived.
 
-**不用回和回来。** 系统认为要回或要催的会话，如果不用再管，直接归档：归档后不再算未回复，也不再算等待回复。这样不需要新的按钮和状态。归档后重新匹配分组：仍然符合某个分组（比如未读）就留在那里，都不符合且仍符合视图条件才落到「其他」。归档可以撤销。只有已发送邮件的会话归档时不移动邮件，只记下归档到哪一封。代价是归档会真的把邮件移出收件箱，服务器上也一样。对方再发来更新的邮件，又算未回复，这一行写明「有新回复」。别的设备归档也算，但只认最新一封在归档文件夹、且收件箱没有副本的情况；服务器过滤到自定义文件夹的新信不算归档，仍然要回。已读不算处理：读过不等于办完。
+**No reply needed, and replies coming back.** When the system thinks a conversation needs a reply or a nudge but the user no longer needs to care, they simply archive it. After archiving it no longer counts as not replied, and no longer counts as waiting for a reply. So no new button or state is needed. After archiving, the groups are matched again. If it still matches some group (for example unread), it stays there. If it matches none and still matches the view conditions, it falls into "Other". Archiving can be undone. For a conversation that has only sent mail, archiving does not move the mail and only records which mail it was archived up to. The cost is that archiving really moves the mail out of the inbox, on the server too. If the other side sends a newer mail, it counts as not replied again, and the row says "New reply". Archiving on another device counts too, but only when the latest mail is in the archive folder and the inbox has no copy. A new mail that a server filter puts into a custom folder does not count as archived, and still needs a reply. Reading does not count as handled: having read it is not the same as being done.
 
-**「待处理」。** 每个用户默认有一个视图「待处理」。它只是一条普通的数据，第一次运行时写入一次，之后和用户自己建的没有区别，代码里没有它的特例。它的条件写明范围：（未回复，或等待回复超过 3 天），且标签不是验证码、通知、订阅，这些标签不会等人回复。创建时只写当时存在的标签；后来删掉的标签，编辑时会提示修改。有两个分组：「待回复」（未回复）、「待跟进」（等待回复超过 3 天）。这些都可以改，也可以删除；删了可以从模板再建一份。以后改进模板，不会动已有的「待处理」。
+**"Needs action".** Every user has a default view, "Needs action". It is just ordinary data, written once on first run, and after that it is no different from a view the user built. There is no special case for it in code. Its conditions state its scope: (not replied, or waiting for a reply for more than 3 days), and the label is not verification code, notification or subscription, because mail with these labels does not wait for a person to reply. At creation only labels that exist then are written. A label deleted later prompts the user to fix it when editing. It has two groups: "To reply" (not replied) and "To follow up" (waiting for a reply for more than 3 days). All of this can be changed or deleted. If deleted, it can be created again from the template. Improving the template later does not touch an existing "Needs action".
 
-**规则不变。** 规则仍然只做 [0030](0030-mail-rules.md) 里的动作，不新增「放入视图」。视图只和规则共用条件的写法，不依赖任何规则，所以「待处理」也不用破例自动创建规则。规则可以打标签，视图可以把标签作为条件，这是两者唯一的衔接。
+**Rules do not change.** Rules still do only the actions in [0030](0030-mail-rules.md), and no "put into view" is added. A view shares only the way of writing conditions with rules and depends on no rule. So "Needs action" needs no exception that creates a rule automatically. A rule can apply a label, and a view can use a label as a condition. That is the only link between the two.
 
-**AI 不是前提。** 按 [0010](0010-ai-off-by-default.md)，AI 关闭时上面全部照常工作。账单这类不需要回复的事，用「发票 + 还在收件箱」这样的条件，处理完归档就离开。系统不知道这是欠款，就不假装知道。代价是带时间的事（周五前付款）第一版记不了，一封信也不能拆成几件事。
+**AI is not a prerequisite.** By [0010](0010-ai-off-by-default.md), everything above works as usual when AI is off. For things like a bill that needs no reply, use a condition such as "invoice + still in the inbox", and it leaves when archived after handling. The system does not know it is a debt, and does not pretend to. The cost is that time-bound matters (pay by Friday) cannot be recorded in the first version, and one mail cannot be split into several matters.
 
-**AI 判断条件（第一版不做）。** 条件新增一种「AI 判断：一句话」，一句话建视图就是生成这条条件，用户看得到也改得了，还可以再配发件人等条件。这样按意思筛选不必先建一个自动标签当中转。
+**AI judgment condition (not in the first version).** Conditions gain a kind, "AI judgment: one sentence". Building a view in one sentence just generates this condition. The user can see it and change it, and can add conditions such as sender on top. This way filtering by meaning does not need an auto label as a go-between.
 
-- 判断结果按邮件存下来，每封只判断一次，内容不会来回变动；只有改了那句话才重新判断。
-- 新邮件自动判断。旧邮件在建视图时只判断最近一段，并写明「已查到哪天」，要查更早的由用户点继续，和**回扫**一样由用户触发。
-- 手动例外优先，AI 不改回来。
-- 关闭 AI 后，已判断的结果保留，新邮件不再判断，视图上写明这一点。确定性条件这条路始终保留。
-- 规则也可以用这种条件，但含转发的规则不能用：邮件内容会影响模型的判断，等于让发件人有机会诱导自动转发。用它的规则在「对现有邮件执行一次」时也要跳过，和 0030 不把旧邮件发给模型的做法一致。
+- The result of a judgment is stored per mail. Each mail is judged only once, so the content does not flip back and forth. It is judged again only when the sentence is changed.
+- New mail is judged automatically. For old mail, when the view is created, only the most recent stretch is judged, and the view says "checked up to this date". To check earlier mail, the user clicks continue. As with **rescan**, the user triggers it.
+- Manual exceptions win, and AI does not change them back.
+- After AI is turned off, results already judged are kept, new mail is no longer judged, and the view says so. The path of deterministic conditions always stays.
+- Rules can also use this kind of condition, but a rule that contains a forward cannot. Mail content affects the model's judgment, which would give a sender a chance to induce automatic forwarding. A rule that uses it must also skip "run once on existing mail", consistent with 0030 not sending old mail to a model.
 
-**AI 提取要办的事（第一版不做）。** #472 里从邮件提取任务的部分之后再做。到时要有独立开关，因为打开 AI 不等于同意后台逐封读信；提取结果怎么记、怎么展示，那时再定。AI 不判定事情办完，也不代替用户回信。
+**AI extracts things to do (not in the first version).** The part of #472 that extracts tasks from mail comes later. It will need a separate switch then, because turning on AI does not mean agreeing to a background read of every mail. How extraction results are recorded and shown will be decided then. AI does not decide that something is done, and does not reply for the user.
 
-**外发。** 这个决定本身不造成外发：成员、分组、例外都只写本机状态，不产生之后会自动发信或请求某个主机的持久状态（[0003](0003-no-extension-can-send.md)）。AI 判断发给用户配置的模型服务，默认关闭，照常脱敏（[0025](0025-mask-at-cloud-egress.md)）。
+**Outbound.** This decision itself causes no outbound traffic. Members, groups and exceptions write only local state. They create no persistent state that later sends mail automatically or makes a request to some host ([0003](0003-no-extension-can-send.md)). AI judgment goes to the model service the user configured, is off by default, and is masked as usual ([0025](0025-mask-at-cloud-egress.md)).
 
 ## Considered Options
 
-- **规则新增「放入视图」动作**（本 ADR 的第一版）：能复用规则的全部能力。但规则在事件发生时执行一次，改了规则，已放入的会话不会跟着变；一个视图由多条规则放入，用户要同时看几条规则才知道它为什么在这里；还要另配离开方式，并为「待处理」破例自动创建规则。
-- **「处理后自动离开」开关，或逐个配置离开条件**：能同时支持「待处理」和「发票汇总」，但让用户先想清楚离开行为。回复状态做成条件后，不再符合就离开，不需要它。
-- **固定分组「轮到我 / 等对方 / 另外要办」，不能自建**：省下一层配置，但这些词就成了用户要学的产品概念，也分不了用户自己想要的组。分组默认没有、和邮箱用同一个编辑器，所以不用先学拆组也能建视图。
-- **顶部切换「全部 / 待办」**：两页都很纯粹，但「待处理」没有全部可切，它和其他视图就成了两种样子，用户还要多学一个切换。
-- **第一版做手动事项**（挂在会话上的几行要办的事，可以作为分组条件）：能记「周五前付款」，一封信也能拆成几件事。但全靠手加时多数人不会加；分组是长期不变的结构，事项随手加减，邮件会在分组之间跳；这样的分组其实就是手动标记。等 AI 提取时再看怎么做。
-- **编辑时保留三栏，用中间的列表当预览**：不用多画预览，但表单挤在读信区里，看起来像在读一封信。
-- **放进设置**：和规则、标签放在一起，但从一封邮件存为视图时要跳出主窗口。
-- **一个会话可以同时出现在多个分组**：不用管顺序，但同一封信占好几行。选了进第一个符合的分组，靠读信时写明原因和调整顺序来说清楚。
-- **标签并入视图**：少一个概念。但「未读发票」读过就该离开，「发票」这个标记要留下；每张贴纸也不该都进侧栏。
-- **只做一个「今日」**（Dove 的做法）：零设置，自动提取也值得学，但它只回答「今天要处理什么」，答不了「这个客户怎么样了」这类长期的问题。
-- **保存搜索作为主入口**：不用学规则，但搜索不该是主流程，也不能分组。它只作为创建的入口之一。
-- **只用现有的「打标签」动作，标签视图就是入口**：改动最小。但标签回答「这是什么」，不表达「接下来做什么」；标签还按单封邮件工作，而用户关心的是会话。
-- **新增独立的「任务」**：能表达不需要回复的事，但用户要在邮件之外多维护一份清单。
-- **纯手动跟进，或自动判断只作建议、确认后才进入**：准确，但逐条确认还是手动，没有解决「太依赖手动」。选了直接进入，靠严格的默认判断、写明原因和一键处理来保持可信。
-- **「不必处理」按钮**：只说「这封不用回」，不动邮件，习惯把邮件留在收件箱的人更舒服。但又多一个概念，而且和归档很像。
-- **手动标记「等待回复」，只提醒标记过的邮件**：回一句「谢谢」的信不会进来，提醒很准，但要多一个按钮，忘了点就没有提醒。选了全自动：它只是模板里的一个分组条件，不想要可以删掉，不用跟进的信归档即可。
-- **新邮件只提示「查看新回复」，不重新算未回复**：新邮件不一定要回复，这样更诚实，但多了一种状态。选了重新算，并写明原因。
-- **视图条件留空表示「只看分组」**（本 ADR 的上一版）：待处理可以少写一遍条件，改天数只改一处。但空条件在这里和规则里的意思正好相反，界面上看不出来，还要带上一串例外：「其他」不存在、不能移出、不能手动添加、不能保存空分组。用「其他」开关也一样，只是把例外变成了一个选项。
-- **「待处理」只做模板**：用户要先知道它、再点一下才有，默认体验等于没有。
-- **「待处理」只读，或只能调参数**：默认逻辑容易升级，但用户看到的是一个不能改的特例。
-- **默认视图叫「今日」**（本 ADR 的上一版）：好记，但它没有日期条件，放的是没回和等回复的会话，几天前的也在，名字说的和里面的不一样。
-- **把回复判断拆成几个条件**（会话状态、发给我的方式、发件人类型）：更灵活，但一条「未回复」要配三个条件，等于把内部判断交给用户。所以它是一个选项。
+- **Add a "put into view" action to rules** (the first version of this ADR): it reuses all the power of rules. But a rule runs once when the event happens. After a rule is changed, conversations already put in do not follow. One view filled by several rules means the user must look at several rules to know why a conversation is here. A separate way to leave is also needed, and an exception that creates a rule automatically for "Needs action".
+- **A "leave automatically after handling" switch, or setting leave conditions one by one**: it can support both "Needs action" and an "invoice summary", but it makes the user think through the leave behavior first. With reply state as a condition, a conversation leaves when it no longer matches, and this is not needed.
+- **Fixed groups "My turn / Waiting for them / Other to do" that cannot be created**: it saves a layer of setup, but these words become product concepts the user must learn, and it cannot split into the groups the user wants. Groups are absent by default and use the same editor as mailboxes, so you can build a view without first learning to split into groups.
+- **A top switch "All / To do"**: both pages are very pure, but "Needs action" has no "All" to switch to. It would then look different from other views, and the user has one more switch to learn.
+- **Build manual items in the first version** (a few lines of things to do hung on a conversation, usable as group conditions): they can record "pay by Friday", and one mail can be split into several matters. But if everything is added by hand, most people will not add them. Groups are a structure that stays fixed for a long time, and items are added and removed on the spot, so mail would jump between groups. Such a group is really a manual mark. We will see how to do this when AI extraction comes.
+- **Keep three columns while editing, using the middle list as the preview**: no need to draw a separate preview, but the form is squeezed into the reading area and looks like reading a mail.
+- **Put it in settings**: next to rules and labels. But saving a view from one mail would jump out of the main window.
+- **A conversation can appear in several groups at once**: no need to care about order, but one mail takes several rows. We chose to go into the first matching group, and make it clear by saying the reason when reading and by allowing reordering.
+- **Merge labels into views**: one concept fewer. But "unread invoices" should leave once read, while the "invoice" mark should stay. Not every sticker should go into the sidebar either.
+- **Build only a "Today"** (the Dove way): zero setup, and automatic extraction is worth learning from. But it answers only "what to handle today", and cannot answer long-term questions such as "how is this client doing".
+- **Saved search as the main entry**: no need to learn rules, but search should not be the main flow, and it cannot group. It is only one of the creation entries.
+- **Use only the existing "apply label" action, with the label view as the entry**: the smallest change. But a label answers "what is this", and does not express "what to do next". Labels also work per single mail, while the user cares about conversations.
+- **Add a separate "task"**: it can express things that need no reply, but the user would maintain one more list outside the mail.
+- **Pure manual follow-up, or automatic judgment as a suggestion only that enters after confirmation**: accurate, but confirming one by one is still manual, and does not solve "too dependent on manual work". We chose direct entry, and keep trust through strict default judgment, stating the reason, and one-click handling.
+- **A "no need to handle" button**: it says only "this one needs no reply" and does not touch the mail. People who like to keep mail in the inbox would be more comfortable. But it adds a concept and looks a lot like archiving.
+- **Mark "waiting for a reply" by hand, and remind only about marked mail**: a mail that says just "thanks" does not come in, and reminders are very accurate. But it needs one more button, and if you forget to click there is no reminder. We chose fully automatic: it is just a group condition in the template, you can delete it if you do not want it, and mail that needs no follow-up is simply archived.
+- **A new mail only prompts "View new reply" and does not recompute not replied**: a new mail does not always need a reply, so this is more honest, but it adds a kind of state. We chose to recompute, and state the reason.
+- **Empty view conditions mean "look at groups only"** (the previous version of this ADR): "Needs action" could write the conditions once less, and changing the number of days would change one place. But an empty condition here means exactly the opposite of what it means in rules, which the UI cannot show, and it brings a string of exceptions: "Other" does not exist, nothing can be removed, nothing can be added by hand, and an empty group cannot be saved. Using an "Other" switch is the same, and only turns the exceptions into an option.
+- **"Needs action" as a template only**: the user must first know about it and then click before it exists, so the default experience is as good as none.
+- **"Needs action" read-only, or only its parameters adjustable**: the default logic is easy to upgrade, but the user sees a special case that cannot be changed.
+- **Name the default view "Today"** (the previous version of this ADR): easy to remember, but it has no date condition. It holds conversations not replied and waiting for a reply, and those from several days ago are in it too. What the name says differs from what is inside.
+- **Split reply judgment into several conditions** (conversation state, how it was sent to me, sender type): more flexible, but one "not replied" would need three conditions, which hands the internal judgment to the user. So it is one option.
 
 ## Consequences
 
-- 回复状态的准确率决定这个功能的成败。上线前要先用真实邮箱测一遍：现在每个用户升级后都会直接看到「待处理」，误报太多它就没人看了。重点看群发、别名和对方回一句「谢谢」时的反复误报。自己回一句「谢谢」、已经结束的信，N 天后也会算等待回复，这是全自动的代价；误报太多时再收紧默认天数或用 AI 判断。
-- 第一次用真实邮箱测试（约 1000 个会话，497 个算成未回复，几乎都是通知和营销）后收紧了「真人直接发给我」：收件人必须是我的地址或发过信的别名；通知类发件人不算；陌生人的信里有退订字样不算；角色地址和群发子域名只有我和对方有过往来才算。收紧后这批邮件只剩 10 个未回复。
-- 「我发的」要能认出别名和多身份；已发送邮件同步不完整时不能误判成「未回复」。回复状态不是标签，不写入 `message_labels`，也不向模型发送邮件。
-- AI 关闭时过滤通知和订阅不能靠自动标签，要有基于邮件头的判断。
-- 「等待回复超过 N 天」不能只等新邮件事件：等待时间到了也要生效。
-- 分组多了之后，一个会话进了哪一组取决于分组顺序。读信时要写明原因，也要能调整顺序。
-- 条件的写法要抽出来让规则和视图共用，并守住 0030 的白名单，别让它长成一门语言。回复状态和阅读状态只给视图的分组用，白名单要能区分。
-- 成员和分组由条件实时算出，例外、归档记录和回复记录按会话单独保存，不用隐藏标签。同步合并两个会话时要一起迁移，否则旧会话一删就丢；例外冲突时以「移出」为准。
-- 所有分组都要分页，先判定分组再分页；回复状态只查最近 30 天活跃的会话。这些都要在大邮箱上验证。
-- 判断自动邮件要的 `Auto-Submitted`、`Precedence` 现在没有同步，要新增；旧邮件不回填。
-- AI 判断条件编译不成 SQLite 查询，它的预览要显示判断进度，不是实时结果。用它的视图会查不全旧邮件，界面要写明，否则用户会以为坏了。它会自动把邮件发给模型，按 0010 要有独立开关。
-- 现有的自动标签触发和标签条件也能接到转发上，加 AI 判断条件时要一起核对这条路径的风险。
-- `core.Service` 的新方法按 AGENTS.md 进 `full`（`rpcbind/testdata/full_methods.txt`）。
-- 第一版只做确定性条件、回复和阅读状态、分组、「待处理」。AI 判断和 AI 提取紧接其后，所以第一版不算完整交付 #472。
-- 第一版不做：`phygital-mail mcp` 的新方法、与外部待办应用同步。之后 `phygital-mail mcp` 加了只读的 `list_views` 和 `list_view_threads`（#472）：列出视图和其中的会话，每个会话带分组和读信时顶部那条状态；不标记已读，不改任何东西，不外发。
-- 叫「视图」而不是「视图」：它只负责把邮件聚起来看，邮件还在原来的地方；中文的「邮箱」常指账户，容易混淆；它全是确定的条件，也谈不上智能。代价是这个词比较通用，第一次看到的人要靠模板和预览明白它能做什么。
-- 加 AI 判断条件时，要在 0030 里加上指向这里的修订说明。
+- The accuracy of reply state decides whether this feature works. Before launch it must be tested on a real mailbox. Every user will see "Needs action" directly after upgrading, and if there are too many false positives nobody will look at it. Pay special attention to mass mailing, aliases, and repeated false positives when the other side replies with just "thanks". A mail that ended with the user's own "thanks" will also count as waiting for a reply after N days. This is the cost of being fully automatic. When there are too many false positives, tighten the default days or use AI judgment.
+- On the first test with a real mailbox (about 1000 conversations, of which 497 counted as not replied, almost all notifications and marketing), "a real person sent it directly to me" was tightened. The recipient must be my address or an alias I have sent from. Notification senders do not count. A mail from a stranger that has unsubscribe wording does not count. Role addresses and mass-mailing subdomains count only if I and the other side have had correspondence. After tightening, only 10 not-replied conversations remained in this mailbox.
+- "Sent by me" must recognize aliases and multiple identities. When Sent mail sync is incomplete, it must not be misjudged as "not replied". Reply state is not a label, is not written to `message_labels`, and does not send mail to a model.
+- With AI off, filtering notifications and subscriptions cannot rely on auto labels. A judgment based on mail headers is needed.
+- "Waiting for a reply for more than N days" cannot wait only for new mail events: it must also take effect when the waiting time is up.
+- After groups multiply, which group a conversation goes into depends on the group order. When reading, the reason must be stated, and the order must be adjustable.
+- The way of writing conditions must be extracted for rules and views to share, and must keep the allowlist of 0030, so it does not grow into a language. Reply state and read state are only for view groups, and the allowlist must be able to tell them apart.
+- Members and groups are computed live from conditions. Exceptions, archive records and reply records are stored per conversation, with no hidden labels. When sync merges two conversations they must be migrated together, otherwise they are lost once the old conversation is deleted. When exceptions conflict, "Remove" wins.
+- All groups must be paged, deciding the group first and then paging. Reply state queries only conversations active in the last 30 days. All of this must be verified on a large mailbox.
+- `Auto-Submitted` and `Precedence`, needed to judge automatic mail, are not synced now and must be added. Old mail is not backfilled.
+- An AI judgment condition cannot compile to a SQLite query. Its preview must show judgment progress, not a live result. A view that uses it will not check old mail completely, and the UI must say so, otherwise users will think it is broken. It sends mail to a model automatically, and by 0010 it needs a separate switch.
+- The existing auto-label trigger and label conditions can also connect to a forward. When adding the AI judgment condition, the risk of this path must be checked together.
+- New methods of `core.Service` go into `full` (`rpcbind/testdata/full_methods.txt`) per AGENTS.md.
+- The first version builds only deterministic conditions, reply and read state, groups and "Needs action". AI judgment and AI extraction follow right after, so the first version does not fully deliver #472.
+- Not in the first version: new `phygital-mail mcp` methods, and sync with external to-do apps. Later `phygital-mail mcp` gained the read-only `list_views` and `list_view_threads` (#472). They list views and the conversations in them, each conversation with its group and the status line shown at the top when reading. They do not mark as read, change nothing and send nothing out.
+- It is called "Views" and not "Mailboxes": it only gathers mail for viewing, and the mail stays where it was. The Chinese word for "mailbox" often means an account, which is easy to confuse. It is all deterministic conditions, so it is not "smart" either. The cost is that the word "view" is quite generic, and a first-time user must learn from the templates and the preview what it can do.
+- When the AI judgment condition is added, a revision note that points here must be added in 0030.

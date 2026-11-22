@@ -21,7 +21,7 @@ func asMac(t *testing.T) {
 }
 
 // titleActionLabels are the top bar's actions on the open message, as an inbox
-// shows them; star and junk are in its 更多操作 menu.
+// shows them; star and junk are in its More actions menu.
 func titleActionLabels() []string {
 	return []string{i18n.T("reader.reply"), i18n.T("reader.reply_all"), i18n.T("reader.forward"),
 		i18n.T("mail.action.archive"), i18n.T("mail.action.delete"), i18n.T("reader.more")}
@@ -99,10 +99,10 @@ func TestSyncStatusRowUnderSettings(t *testing.T) {
 		want  string
 		alert bool
 	}{
-		{"ok", func(a *App, acc core.Account) { a.onEvent(events.Event{Type: events.SyncFinished, AccountID: acc.ID}) }, "已同步 · 刚刚", false},
+		{"ok", func(a *App, acc core.Account) { a.onEvent(events.Event{Type: events.SyncFinished, AccountID: acc.ID}) }, "Synced · just now", false},
 		{"syncing", func(a *App, acc core.Account) { a.onEvent(events.Event{Type: events.SyncStarted, AccountID: acc.ID}) }, i18n.T("shell.sync.syncing"), false},
-		{"retrying", failed("connect"), "alice@example.com · 自动重试中", true},
-		{"error", failed("tls"), "alice@example.com · 证书有问题", true},
+		{"retrying", failed("connect"), "alice@example.com · Retrying", true},
+		{"error", failed("tls"), "alice@example.com · Certificate problem", true},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			var acc core.Account

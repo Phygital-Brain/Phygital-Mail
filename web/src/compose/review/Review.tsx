@@ -114,9 +114,9 @@ function blockClass(b: ReviewBlock): string {
 
 /**
  * A pending Assistant edit in place of the body. Inline: the new text with deletions and insertions
- * marked; hovering a change or focusing it offers 接受 / 拒绝, and the last decision calls onFinish
+ * marked; hovering a change or focusing it offers Accept / Reject, and the last decision calls onFinish
  * with every change's (1 or -1). A rewrite: the new version read-only, or both side by side
- * (对比原文). 全部接受 / 全部拒绝 call onDecide. `busy` disables the decisions (one is in flight).
+ * (Compare with original). Accept all / Reject all call onDecide. `busy` disables the decisions (one is in flight).
  * `after` (the signature, the quote toggle) follows the text, not the compare.
  */
 export function Review({

@@ -52,7 +52,7 @@ type sideFolder struct {
 // for a parent only named in paths. Folders under a role folder (Courier's
 // INBOX.Projects) show at the top, but keep the role folder in their key.
 // Only folders that map onto a row are folded into it: Gmail's Starred into
-// 已标星 at the top, its All Mail into 归档 when there is no archive. The rest
+// Starred at the top, its All Mail into Archive when there is no archive. The rest
 // show as they are.
 func sidebarFolders(acc int64, fs []core.Folder) []sideFolder {
 	byRole := map[string]core.Folder{}

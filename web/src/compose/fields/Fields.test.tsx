@@ -128,7 +128,7 @@ test("a chip is labelled with name and address; an invalid one shows the entry a
   expect(bad.firstChild?.textContent).toBe("Bob <bob>");
 });
 
-test("Cc, Bcc and Reply-To hidden until 抄送 · 密送", async () => {
+test("Cc, Bcc and Reply-To hidden until Cc · Bcc", async () => {
   setup();
   expect(screen.queryByRole("combobox", { name: "抄送" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "抄送 · 密送" }));
@@ -223,7 +223,7 @@ test("while an IME composes, neither a comma nor leaving commits", () => {
   expect(chips()).toEqual(["移除 你@x.io"]);
 });
 
-test("rows read 收件人, 抄送 · 密送's, 主题, then 发件人", () => {
+test("rows read To, Cc · Bcc's, Subject, then From", () => {
   const { container } = render(
     <Fields
       accounts={accounts}

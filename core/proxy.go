@@ -111,7 +111,7 @@ func (s *Service) loadProxy(ctx context.Context) error {
 	return nil
 }
 
-// proxyKeyringUser is the keychain entry of 自定义's proxy password.
+// proxyKeyringUser is the keychain entry of Custom's proxy password.
 func (s *Service) proxyKeyringUser() string { return s.installID + "/proxy" }
 
 // saveProxyPassword puts password, when not "", in the keychain, or deletes

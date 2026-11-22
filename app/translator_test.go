@@ -34,9 +34,9 @@ func TestReaderTranslatesWithPlugin(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "the original words"))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("翻译")
-	h.seeTranslation(m.ID, "[zh-CN] the original words")
-	h.see("已翻译为中文 · dlx")
+	h.click("Translate")
+	h.seeTranslation(m.ID, "[zh-Hans] the original words")
+	h.see("Translated into Chinese · dlx")
 }
 
 func TestReaderTranslatorOff(t *testing.T) {
@@ -44,16 +44,16 @@ func TestReaderTranslatorOff(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "the original words"))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("翻译")
-	h.see("翻译插件没有运行")
+	h.click("Translate")
+	h.see("The translation plugin is not running")
 }
 
 func TestTranslatorSetting(t *testing.T) {
 	h := newHarness(t, func(e *coretest.Env) { e.AddAccount(t, "alice@example.com") }, withNativeTranslator(t, true))
 	h.until("initial load", func() bool { return h.app.loaded })
 	h.aiTab(aiFeatures)
-	h.see("翻译方式")
-	h.click("模型（默认）")
+	h.see("Translate with")
+	h.click("Model (default)")
 	h.click("dlx")
 	h.until("saved", func() bool {
 		st, err := h.env.Svc.GetSettings(context.Background())
@@ -64,7 +64,7 @@ func TestTranslatorSetting(t *testing.T) {
 	}
 	h.openSettings("plugins")
 	h.aiTab(aiFeatures)
-	h.see("dlx（已停用）")
+	h.see("dlx (off)")
 }
 
 func TestTranslatorSettingUsesRegistryTitle(t *testing.T) {
@@ -80,8 +80,8 @@ func TestTranslatorSettingUsesRegistryTitle(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.aiTab(aiFeatures)
-	h.click("模型（默认）")
-	h.click("DLX 翻译")
+	h.click("Model (default)")
+	h.click("DLX")
 	h.until("saved with the stable ID", func() bool {
 		st, err := h.env.Svc.GetSettings(ctx)
 		return err == nil && st.Translator == "plugin/dlx"
@@ -91,7 +91,7 @@ func TestTranslatorSettingUsesRegistryTitle(t *testing.T) {
 	}
 	h.openSettings("plugins")
 	h.aiTab(aiFeatures)
-	h.see("DLX 翻译（已停用）")
+	h.see("DLX (off)")
 }
 
 func TestScriptTranslatorPermissionLine(t *testing.T) {
@@ -100,17 +100,17 @@ func TestScriptTranslatorPermissionLine(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.openSettings("plugins")
-	h.see("待授权")
-	h.see("会收到你要翻译的邮件内容")
+	h.see("Pending approval")
+	h.see("Gets the mail you translate")
 }
 
 // A native plugin's crash, timeout or broken answer reads as Phygital Mail's own
 // words, not the plugin's stderr.
 func TestHumanizeNativeFailures(t *testing.T) {
 	for err, want := range map[error]string{
-		fmt.Errorf("translation plugin dlx: %w: panic: secret stack", plugins.ErrNativeExited): "插件意外退出，请重试。",
-		fmt.Errorf("translation plugin dlx: %w (translate after 1m0s)", plugins.ErrTimeout):    "插件没有在时限内响应，请重试。",
-		fmt.Errorf("translation plugin dlx: %w: rc=-1", plugins.ErrNativeABI):                  "插件的应答不合规范，请联系插件作者。",
+		fmt.Errorf("translation plugin dlx: %w: panic: secret stack", plugins.ErrNativeExited): "The plugin quit unexpectedly. Try again.",
+		fmt.Errorf("translation plugin dlx: %w (translate after 1m0s)", plugins.ErrTimeout):    "The plugin did not answer in time. Try again.",
+		fmt.Errorf("translation plugin dlx: %w: rc=-1", plugins.ErrNativeABI):                  "The plugin answered in a way Phygital Mail cannot use. Contact its author.",
 	} {
 		if got := humanize(err); got != want {
 			t.Errorf("humanize(%v) = %q, want %q", err, got, want)

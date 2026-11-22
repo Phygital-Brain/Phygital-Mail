@@ -13,7 +13,7 @@ const (
 // (including SearchContacts over local mail and cached address-book contacts,
 // with no binary avatars or network requests, and the views: their stored
 // definitions, conversations and why each is there, marking nothing read),
-// drafts, and RequestMCPSend, whose outcome core decides by the user's 通过 MCP 发送 setting. Nothing else
+// drafts, and RequestMCPSend, whose outcome core decides by the user's Send through MCP setting. Nothing else
 // sends, and nothing here deletes, changes accounts, address books, settings,
 // extensions or model services, decides approvals or downloads attachments.
 var mcpMethods = map[string]bool{

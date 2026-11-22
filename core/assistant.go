@@ -34,8 +34,8 @@ import (
 // with each recipient confirmed by the user in Phygital Mail, never by Assistant.
 // list_rules only reads the rules (forward recipients and folders included,
 // for the model as any tool result is) and changes none.
-// create_skill 只在每次审批后新增本地提示词及展示名、内置图标、UI 绑定；不覆盖或自动运行。
-// list_skills 包含无 UI 绑定和 message/assistant Skill；use_skill 只加载提示词，工具仍走原审批。
+// create_skill only adds a local prompt, display name, built-in icon and UI binding, after each approval. It does not overwrite or auto-run anything.
+// list_skills includes Skills with no UI binding and message/assistant Skills. use_skill only loads the prompt, and tools still go through the usual approval.
 // search_contacts only reads local mail-derived and cached address-book contacts
 // (no binary avatars, no network requests).
 // It stays a written list, not derived from what is registered (batchActions
@@ -103,7 +103,7 @@ func (s *Service) askAt(ctx context.Context, conversationID int64, input string,
 	if err != nil {
 		return nil, err
 	}
-	// 菜单可能缓存了旧配置；在引用内容发往模型之前重新校验已有 Skill。
+	// The menu may have cached an old config. Re-validate the existing Skill before the quoted content goes to the model.
 	if name, command := strings.CutPrefix(strings.Fields(input)[0], "/"); command && skills.ValidName(name) {
 		if _, err := s.skill(ctx, name); err != nil {
 			end()
@@ -754,7 +754,7 @@ func (s *Service) classifyMail(ctx context.Context, args json.RawMessage) (any, 
 	return map[string]any{"results": res}, nil
 }
 
-// listSkills 按稳定标识列出已启用的无 UI 绑定或 Assistant 输出的 Skill。
+// listSkills lists the enabled Skills that have no UI binding or an Assistant output, by stable ID.
 func (s *Service) listSkills(ctx context.Context, _ json.RawMessage) (any, error) {
 	ok, _, err := s.loadSkills()
 	if err != nil {
@@ -962,7 +962,7 @@ type batchItem struct {
 
 // batchAction is a triage tool that proposes one change to many messages:
 // its name, what the model reads, the approval summary (%d is the count), the
-// 协议能力 it needs and the change. The web's BatchApprovalCard renders these
+// protocol capabilities it needs and the change. The web's BatchApprovalCard renders these
 // tools (isBatchAction).
 type batchAction struct {
 	name, desc, summary string

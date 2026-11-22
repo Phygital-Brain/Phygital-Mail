@@ -21,7 +21,7 @@ import (
 // Google Cloud offers, dropped or chosen, or its ID and secret typed in.
 type clientForm struct {
 	id, secret string
-	savedID    string // the account's, which 换一个 puts back; "" adding one
+	savedID    string // the account's, which Change puts back; "" adding one
 	imported   bool   // id and secret came from a file
 	err        error  // the last file's failure
 	manual     bool   // the typed-in fields show

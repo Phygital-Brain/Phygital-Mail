@@ -2,73 +2,73 @@
 status: proposed
 ---
 
-# 脱敏可以用识别模型找人名和地址：AstrLink Guard，纯 Go 推理，Mac 上走 CoreML
+# Masking can use a recognition model to find names and addresses: AstrLink Guard, pure Go inference, CoreML on Mac
 
-[0025](0025-mask-at-cloud-egress.md) 的规则只能按格式找值，邮件正文里的人名、签名档里的地址、没有 `+` 的外国电话、前面没写「密码」的密码都找不到。参照 [magpie](https://github.com/yetone/magpie)（`internal/pii`），**脱敏**加一个可选的**识别模型**（见 GLOSSARY）：[AstrLink Guard](https://huggingface.co/QuantumNous/astrlink-guard)（Apache-2.0），一个 12 层 MiniLM 的 int8 token 分类器，支持中英文，大小 39 MB。推理代码从 magpie 移植（MIT），在 Go 里运行，不用 cgo；Mac 上通过 Swift 桥调用 CoreML。0025 当初不做 NER 的理由是「ONNX 需要 cgo」，现在不成立了。
+The rules in [0025](0025-mask-at-cloud-egress.md) can only find values by format. They cannot find names in the mail body, addresses in signatures, foreign phone numbers without `+`, or passwords with no word like "password" in front. Following [magpie](https://github.com/yetone/magpie) (`internal/pii`), **masking** gets an optional **recognition model** (see GLOSSARY): [AstrLink Guard](https://huggingface.co/QuantumNous/astrlink-guard) (Apache-2.0), a 12-layer MiniLM int8 token classifier. It supports Chinese and English and is 39 MB. The inference code is ported from magpie (MIT) and runs in Go without cgo. On Mac it calls CoreML through a Swift bridge. The reason 0025 skipped NER was "ONNX needs cgo". That no longer holds.
 
-- **开关**：默认关闭，在设置里打开。打开时才下载，下载完成并校验通过后开关才算打开；下载失败或被取消时，开关弹回关闭并显示原因，已下载的部分保留，下次续传。打开识别模型时，同时打开**人名**类别；关掉识别模型时，人名保持当前状态，不跟着关。
-- **下载**：从 Hugging Face 下载固定 revision 的三个文件，按 sha256 校验，失败时自动改用 hf-mirror，走系统代理。文件放在数据目录的 `cache/` 下：丢了可以重新下载，不跟数据目录迁移。识别模型开着但文件不见了（缓存被清）时，即使模型已经加载在内存里，也只用规则，并在后台自动重新下载；这次下载失败的话，设置里显示失败原因，5 分钟内或设置改动之前不再重试，免得离线时每个请求都下载一次。
-- **标签和类别**：照 magpie 的映射，只是丢掉日期和链接（链接归规则的 LINK）。
-  - 人名 → **人名**
-  - 地址 → 新类别**地址**
-  - 账号（用户名、银行账号）、IP 地址 → 新类别**账号**
-  - 电话 → **电话**
-  - 邮箱 → **邮箱**
-  - 密钥 → **密钥**
+- **Switch**: off by default, turned on in settings. The model is downloaded only when the switch is turned on, and the switch counts as on only after the download finishes and passes verification. If the download fails or is cancelled, the switch jumps back to off and shows the reason. The part already downloaded is kept and resumed next time. Turning on the recognition model also turns on the **Person name** category. Turning off the recognition model leaves Person name as it is, and it does not turn off with it.
+- **Download**: three files at a pinned revision are downloaded from Hugging Face and checked by sha256. On failure it switches to hf-mirror automatically. It uses the system proxy. The files go under `cache/` in the data directory. They can be downloaded again if lost, and they do not move with the data directory. If the recognition model is on but the files are gone (the cache was cleared), only the rules are used, even if the model is still loaded in memory, and the files are downloaded again in the background. If this download fails, settings shows the reason. It is not retried for 5 minutes or until settings change, so that offline use does not trigger a download on every request.
+- **Labels and categories**: follow the magpie mapping, but drop dates and links (links belong to the LINK rule).
+  - Person name → **Person name**
+  - Address → new category **Address**
+  - Account (user name, bank account) and IP address → new category **Account**
+  - Phone → **Phone**
+  - Email → **Email**
+  - Secret → **Secret**
 
-  地址和账号只有识别模型会找到，默认开启：识别模型关着时它们什么也不做。
-- **阈值**：固定 0.8，即发布者的默认值，不给设置项。和发布者 fp32 模型在 0.8 时的结果对照，两个后端也都是在 0.8 时多出的和漏掉的最接近，不需要分开定。
-- **读哪些文本**：和规则一样，包括系统提示、用户输入、邮件、工具结果和历史，只排除工具定义。后台功能（自动标签、自动总结）同样要过识别模型，因为脱敏在出口处进行，不分前台后台。
-- **合并**：用户的规则和词最先处理。识别模型的结果和内置规则的结果重叠时，以规则为准，因为规则的类别和边界更准（例如邮箱只遮用户名、保留域名）。
-- **已知值表**：识别模型找到的值记进全局已知值表，之后在任何文本里按原文匹配，和现在用显示名找人名一样；沿用 `shortName` 的长度下限，白名单可以排除。账号（包括 IP 地址）除外：它只在识别模型找到它的那段文本里遮，因为品牌名和项目名（`Phygital Mail`、`magpie`）常被当成账号，进了表就会处处被遮。关掉识别模型后，它记下的值立即不再遮，已发出的占位符照样回填。
-- **误报过滤**：识别模型的结果先过一层过滤，再交给类别开关：
-  - 密钥至少 8 个字符，且不是单一符号（和规则对密钥的长度要求一致）；
-  - 3、6、8 位的纯十六进制不当密钥（多半是颜色值或短哈希，验证码仍归规则的 CODE）。
+  Address and Account are found only by the recognition model and are on by default. When the recognition model is off, they do nothing.
+- **Threshold**: fixed at 0.8, the publisher's default, with no setting. Compared with the publisher's fp32 model at 0.8, the extra and missed hits of both backends are also the closest at 0.8. There is no need to set them apart.
+- **Which text is read**: the same as the rules, including the system prompt, user input, mail, tool results and history. Only tool definitions are excluded. Background features (auto-labeling, auto-summary) also go through the recognition model, because masking happens at the egress, and does not distinguish foreground from background.
+- **Merging**: the user's rules and words are handled first. When a recognition model result overlaps a built-in rule result, the rule wins, because the rule's category and boundary are more precise (for example, an email hides only the user name and keeps the domain).
+- **Known value table**: values found by the recognition model are recorded in the global known value table. After that they are matched against the original in any text, as display names are used to find person names now. The length floor of `shortName` is reused, and the allowlist can exclude values. Accounts (including IP addresses) are the exception: they are masked only in the text where the recognition model found them. Brand and project names (`Phygital Mail`, `magpie`) are often taken as accounts, and if they entered the table they would be masked everywhere. After the recognition model is turned off, the values it recorded are no longer masked at once, and placeholders already sent are still restored.
+- **False positive filter**: recognition model results first pass a filter, and then go to the category switches:
+  - A secret must be at least 8 characters and not a single symbol (the same as the length requirement the rules have for secrets);
+  - Pure hexadecimal of 3, 6 or 8 digits is not treated as a secret (mostly color values or short hashes, and verification codes still belong to the CODE rule).
 
-  以后每加一条过滤，`core/ai/mask/guard/testdata/eval.json` 里都要有对应的样例，再拿真实邮件抽样核对。
-- **推理**：
-  - **所有平台**：纯 Go（`core/ai/mask/guard`），最多用一半 CPU 核、不超过 4 个。
-  - **Mac**：用 CoreML（`native/guardcoreml`）。它和 `native/systemtranslate` 一样，是一个 Swift dylib，Go 用 purego 加载，所以 [0001](0001-pure-go-no-cgo.md) 不变。CoreML 程序由下载的模型权重在本机生成，第一次使用时编译一次。dylib 缺失或 CoreML 打不开、推理失败时，退回纯 Go，这不算出错。
-- **缓存**：按「文本哈希 + 模型 revision + 后端」缓存在内存里，不写进数据库，和占位符表一样（0025）。
-- **出错时只用规则**：识别模型开着，但文件缺失、加载失败或推理出错时，这次请求只用规则脱敏，照常发出；出错原因只在设置里识别模型的开关旁显示，不打断前台功能。这是 0025「出错就不发」的一个例外：识别模型是规则之外的加强，失败时退回到 0025 本来的保护水平。
-- **可见性**：脱敏记录里每条命中标出来源，是规则还是识别模型，用户能看出误报从哪来，再决定要不要加白名单。
+  Every filter added later needs a matching sample in `core/ai/mask/guard/testdata/eval.json`, and then a check on a sample of real mail.
+- **Inference**:
+  - **All platforms**: pure Go (`core/ai/mask/guard`), using at most half of the CPU cores and no more than 4.
+  - **Mac**: uses CoreML (`native/guardcoreml`). Like `native/systemtranslate`, it is a Swift dylib that Go loads with purego, so [0001](0001-pure-go-no-cgo.md) does not change. The CoreML program is generated locally from the downloaded model weights and compiled once on first use. If the dylib is missing, or CoreML cannot open, or inference fails, it falls back to pure Go. This does not count as an error.
+- **Cache**: cached in memory by "text hash + model revision + backend". It is not written to the database, the same as the placeholder table (0025).
+- **On error, use only the rules**: when the recognition model is on but the files are missing, loading fails or inference fails, this request is masked with the rules only and sent as usual. The reason for the error is shown only next to the recognition model switch in settings, and it does not interrupt foreground features. This is an exception to "on error, do not send" in 0025: the recognition model is an extra on top of the rules, and when it fails we fall back to the protection level 0025 had originally.
+- **Visibility**: each hit in the masking log shows its source, a rule or the recognition model. The user can see where a false positive comes from and then decide whether to add an allowlist entry.
 
 ## Considered Options
 
-- **OpenAI Privacy Filter**（magpie 的另一个模型）：1.6 GB，要下载原生程序 `pf-serve`（ggml），作为单独的进程运行。它多遮的主要是代码里的值，邮件用不上。
-- **用 cgo 调 CoreML**（magpie 的做法）：违反 0001。Swift 桥只需要导出 6 个 C 函数，Phygital Mail 已经有现成的做法。
-- **用 purego/objc 直接发 ObjC 消息**（像 `notify_darwin.go`）：不用多一个 dylib，但 `MLMultiArray`、`NSError`、feature provider 这些对象要一个个手动处理，容易出错。
-- **ONNX Runtime**：每个平台要带一个约 20 MB 的动态库。这个模型只有一个网络，手写一个 Go 实现就够了；magpie 说它和 ONNX Runtime 跑 int8 模型的结果一致（我们没有核对过）。
-- **Apple NaturalLanguage（`NLTagger` 的人名类型）**：不用下载，但只有 Mac 能用，只能找人名、地名、机构名，找不了地址和电话。没有评测过。
-- **随 App 打包**：可以离线使用，但不用 AI 的用户也要多装 39 MB。
-- **默认开启**（magpie）：每个用户都要下载 39 MB；在 Windows 和 Linux 上，每封邮件要花几百毫秒 CPU。用户没有要求的东西不该默认就做（[0010](0010-ai-off-by-default.md) 的精神）。
-- **识别模型出错时整个请求失败**（0025 的做法）：更安全，但识别模型的文件被清掉或推理出错时，助手、总结、翻译会全部停摆，而规则本身还在正常工作。
-- **识别模型的人名单独一个类别**：可以只用识别模型、不用显示名匹配，但对用户来说人名就是人名，不该因为来源不同就分成两个开关。
-- **账号归「证件与金融号码」**：真实邮件里识别模型标出的账号大多是用户名，不是金融号码。
-- **阈值给用户调**（magpie）：评测已经给出合适的值，误报用白名单处理。
-- **把模型结果存进数据库**：重启后不用重跑，但删掉的邮件里找到的值会一直留着，还要另做清理，和 0025 不把占位符表存进数据库的理由相同。
+- **OpenAI Privacy Filter** (the other magpie model): 1.6 GB, needs a downloaded native program `pf-serve` (ggml) that runs as a separate process. What it additionally masks is mostly values in code, which mail does not need.
+- **Call CoreML through cgo** (the magpie way): breaks 0001. The Swift bridge only needs to export 6 C functions, and Phygital Mail already has a ready pattern for it.
+- **Send ObjC messages directly with purego/objc** (like `notify_darwin.go`): no extra dylib, but objects such as `MLMultiArray`, `NSError` and the feature provider must be handled by hand one by one, which is error-prone.
+- **ONNX Runtime**: every platform would need to ship a dynamic library of about 20 MB. This model is a single network, so a hand-written Go implementation is enough. Magpie says its results match ONNX Runtime running the int8 model (we have not checked).
+- **Apple NaturalLanguage (the person name type of `NLTagger`)**: no download, but it works only on Mac and can find only person, place and organization names. It cannot find addresses or phone numbers. It was not evaluated.
+- **Bundle it with the app**: works offline, but users who do not use AI would also install 39 MB more.
+- **On by default** (magpie): every user must download 39 MB. On Windows and Linux each mail costs several hundred milliseconds of CPU. Things the user did not ask for should not be done by default (the spirit of [0010](0010-ai-off-by-default.md)).
+- **Fail the whole request when the recognition model fails** (the 0025 way): safer, but when the model files are cleared or inference fails, the Assistant, summaries and translation would all stop, while the rules themselves still work.
+- **A separate category for model-found person names**: this would allow using only the recognition model without display name matching. But for the user a person name is a person name, and it should not become two switches because of a different source.
+- **Put accounts under "ID and financial numbers"**: in real mail, most accounts the recognition model marks are user names, not financial numbers.
+- **Let the user tune the threshold** (magpie): the evaluation already gives a good value, and false positives are handled with the allowlist.
+- **Store model results in the database**: no rerun after a restart, but values found in deleted mail would stay forever and a separate cleanup would be needed. The reason is the same as why 0025 does not store the placeholder table in the database.
 
 ## Consequences
 
-- **速度**（M5 Max，最近 300 封真实邮件，中位数 579 token）：
-  - **纯 Go（4 核）**：每封 p50 249 ms、p99 2.3 s，300 封共 95 s。
-  - **CoreML**：每封 p50 4 ms、p99 54 ms，300 封共 2.1 s，计算计划把模型大部分放在 GPU 上。
-  - 在 Windows 和 Linux 上，后台功能（自动标签）大批处理邮件时会占满给模型的那几个核。
-- **同一封邮件，Mac 和其他平台遮的会不完全一样**：两个后端都是 int8 权重的近似，分数在阈值附近会浮动。用发布者的 fp32 模型（ONNX Runtime）在 336 段文本上对照，fp32 在 0.8 时找到 448 个片段：
-  - **CoreML（fp16）**：相同 426 个，多出 22 个，漏掉 22 个。
-  - **纯 Go（int8 计算）**：相同 408 个，多出 44 个，漏掉 40 个。
-  - CoreML 更接近原版，偏差约是纯 Go 的一半。
-- **效果**：在 36 封标注邮件上（53 个该遮，129 个不该遮）：
-  - **只用模型**：fp32 遮住 48 个，纯 Go 50 个，CoreML 47 个，误遮都是 2 个。纯 Go 多遮的 `(415) 555-0132` 和 "Joe"，fp32 自己也没找到，算是近似误差碰巧对了。
-  - **规则加模型**：纯 Go 遮住 53 个，CoreML 51 个。
-  - **只用规则**：遮住 9 个。
-  - 真实邮件里，账号和密钥两类可疑的命中最多：账号里有品牌名、项目名和促销码，密钥里有单个符号、极短的串和颜色值。上面的过滤和「账号不进已知值表」就是针对它们定的。
-- **评测怎么跑**：标注邮件评测和 fp32 对照都是 `core/ai/mask/guard` 里带环境变量开关的测试，没设变量时跳过。fp32 对照分两步：第一次运行把每个窗口的 token 写出来，用 ONNX Runtime 算出 logits 之后再运行一次，才做比较。
-- **要维护的东西**：
-  - 移植来的 amd64/arm64 汇编内核。
-  - CoreML 程序 `coreml.mlmodel`，换模型 revision 时要用 `coreml_gen.py` 重新生成。
-  - 新依赖 `clipperhouse/uax29`，分词时切分字符用。
-- **设置里的说明**：0025 里「首版不做 NER，设置里如实说明」那段文案要改；识别模型的局限要照实写：误报、只支持中英文、截图里的文字不处理。
-- **出错时少遮**：识别模型出错期间，人名、地址、账号会原样发出，而用户只有打开设置才看得到原因。
-- **后台开销**：在 Windows 和 Linux 上，自动标签每封新邮件要多花几百毫秒 CPU。
-- **prompt cache**：打开或关闭识别模型、换后端或换模型 revision 后，会失效一次。
+- **Speed** (M5 Max, the latest 300 real mails, median 579 tokens):
+  - **Pure Go (4 cores)**: per mail p50 249 ms, p99 2.3 s, 95 s in total for 300 mails.
+  - **CoreML**: per mail p50 4 ms, p99 54 ms, 2.1 s in total for 300 mails. The compute plan puts most of the model on the GPU.
+  - On Windows and Linux, when a background feature (auto-labeling) processes mail in large batches, it fills the cores given to the model.
+- **For the same mail, Mac and other platforms will not mask exactly the same**: both backends approximate the int8 weights, and scores fluctuate near the threshold. Compared with the publisher's fp32 model (ONNX Runtime) on 336 text segments, fp32 finds 448 spans at 0.8:
+  - **CoreML (fp16)**: 426 the same, 22 extra, 22 missed.
+  - **Pure Go (int8 compute)**: 408 the same, 44 extra, 40 missed.
+  - CoreML is closer to the original, and its deviation is about half that of pure Go.
+- **Effect**: on 36 labeled mails (53 should be masked, 129 should not):
+  - **Model only**: fp32 masks 48, pure Go 50, CoreML 47, and each over-masks 2. The extra `(415) 555-0132` and "Joe" that pure Go masks were not found by fp32 itself, so that is approximation error that happened to be right.
+  - **Rules plus model**: pure Go masks 53, CoreML 51.
+  - **Rules only**: masks 9.
+  - In real mail, the Account and Secret categories give the most doubtful hits. Accounts include brand names, project names and promo codes. Secrets include single symbols, very short strings and color values. The filter above and "accounts do not enter the known value table" were made for them.
+- **How to run the evaluation**: the labeled mail evaluation and the fp32 comparison are both tests in `core/ai/mask/guard` with an environment variable switch, and they are skipped when the variable is not set. The fp32 comparison has two steps. The first run writes out the tokens of each window. After ONNX Runtime computes the logits, a second run does the comparison.
+- **What must be maintained**:
+  - The ported amd64/arm64 assembly kernels.
+  - The CoreML program `coreml.mlmodel`, which must be regenerated with `coreml_gen.py` when the model revision changes.
+  - The new dependency `clipperhouse/uax29`, used to split characters during tokenization.
+- **Text in settings**: the wording in 0025 that says "NER is not in the first version, and settings says so plainly" must be changed. The limits of the recognition model must be written as they are: false positives, Chinese and English only, and text inside screenshots is not processed.
+- **Less is masked on error**: while the recognition model has an error, names, addresses and accounts are sent unchanged, and the user can see the reason only by opening settings.
+- **Background cost**: on Windows and Linux, auto-labeling costs several hundred milliseconds more CPU for each new mail.
+- **Prompt cache**: it breaks once after the recognition model is turned on or off, or after the backend or the model revision changes.

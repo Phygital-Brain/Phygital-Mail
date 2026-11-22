@@ -467,7 +467,7 @@ func TestTranslateDraftHTMLKeepsImagesAndCode(t *testing.T) {
 	}
 }
 
-// 脱敏 at a translation plugin (docs/adr/0025-mask-at-cloud-egress.md, M3):
+// masking at a translation plugin (docs/adr/0025-mask-at-cloud-egress.md, M3):
 // at each of the four calls the plugin gets the card as a placeholder, and
 // the reader, the cache and the draft get the card.
 func TestPluginTranslateMasks(t *testing.T) {
@@ -541,7 +541,7 @@ func TestPluginTranslateMasksAcrossACut(t *testing.T) {
 }
 
 // A translation plugin is sent nothing of a request a blocked category
-// (拦截) holds: the translation fails naming it.
+// (Block) holds: the translation fails naming it.
 func TestPluginTranslateBlocks(t *testing.T) {
 	e := newAssistEnv(t)
 	record := useNativeTranslator(t, e.s, nil)

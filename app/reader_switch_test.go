@@ -228,7 +228,7 @@ func TestReaderSwitchKeptPagesCallBack(t *testing.T) {
 	if kept.bodies[a.ID].height != 321 || !h.app.linkOpen || h.app.link != "https://example.com/kept" {
 		t.Fatalf("kept page unheard: height %d, link %v %q", kept.bodies[a.ID].height, h.app.linkOpen, h.app.link)
 	}
-	h.click("取消")
+	h.click("Cancel")
 
 	h.post(func() { h.app.BodyHeight(vb, b.ID, 120) })
 	h.until("the kept thread gone", func() bool { return r.prev == nil })
@@ -249,7 +249,7 @@ func TestReaderSwitchKeptThreadTakesNoInput(t *testing.T) {
 	h.seeBody(a.ID)
 	switchTo(h, b.ThreadID)
 	unseenBody(h, b.ID)
-	at, ok := h.tt.Find("回复")
+	at, ok := h.tt.Find("Reply")
 	if !ok {
 		t.Fatal("the kept thread's actions are not shown")
 	}

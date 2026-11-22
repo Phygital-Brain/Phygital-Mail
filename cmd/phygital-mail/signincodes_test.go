@@ -311,7 +311,7 @@ func TestBackendTrayMenuAndHeadlessBannerDismiss(t *testing.T) {
 		t.Fatalf("clicks synced=%v hidden=%v quit=%v", synced, hidden, quit)
 	}
 
-	// Under 一直继续, 退出并停止收信 follows Quit.
+	// Under Always keep receiving, Quit and Stop Receiving follows Quit.
 	var quitStop bool
 	p.trayQuitStop = true
 	items = p.trayMenuItems(trayActions{syncAll: func() {}, hide: func() {}, quit: func() {}, quitStop: func() { quitStop = true }}, now)

@@ -37,8 +37,8 @@ func (h *harness) groupOf(subject string) string {
 	return ""
 }
 
-// TestViewCreateFromSidebar: the views header's 新建视图 opens the editor, the preview
-// follows the conditions, and 创建 shows the view with its mail grouped.
+// TestViewCreateFromSidebar: the views header's New view opens the editor, the preview
+// follows the conditions, and Create shows the view with its mail grouped.
 func TestViewCreateFromSidebar(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.put(accs[0], "INBOX", coretest.Msg("anna@acme.example", "alice@example.com", "needs a reply", "x"))
@@ -81,7 +81,7 @@ func TestViewCreateFromSidebar(t *testing.T) {
 }
 
 // TestViewArchiveAndUndo: archiving takes a conversation out of a group by
-// reply status, into 其他, and the toast's undo brings it back.
+// reply status, into Other, and the toast's undo brings it back.
 func TestViewArchiveAndUndo(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.put(accs[0], "INBOX", coretest.Msg("anna@acme.example", "alice@example.com", "needs a reply", "x"))
@@ -101,7 +101,7 @@ func TestViewArchiveAndUndo(t *testing.T) {
 	}
 
 	h.app.mail.batch("archive", h.items())
-	h.waitMail("it in 其他", func() bool { return h.groupOf("needs a reply") == core.ViewGroupOther })
+	h.waitMail("it in Other", func() bool { return h.groupOf("needs a reply") == core.ViewGroupOther })
 	f := h.folderOf(accs[0], "archive")
 	if n := h.folderOf(accs[0], "archive").Total; n != 1 {
 		t.Fatalf("archive %s holds %d", f.Name, n)
@@ -139,13 +139,13 @@ func TestViewArchiveAdvances(t *testing.T) {
 	h.see("second")
 }
 
-// TestViewToHandleFirstRun: 待处理 is there from the first run, and a reply takes
+// TestViewToHandleFirstRun: To handle is there from the first run, and a reply takes
 // a mail out of it as soon as it is queued.
 func TestViewToHandleFirstRun(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.put(accs[0], "INBOX", coretest.Msg("anna@acme.example", "alice@example.com", "needs a reply", "x"))
 	h.syncNow(accs[0])
-	h.waitMail("待处理", func() bool { return len(h.app.mail.views) == 1 })
+	h.waitMail("To handle", func() bool { return len(h.app.mail.views) == 1 })
 	toHandle := h.app.mail.views[0]
 	h.folder(toHandle.Name)
 	h.waitMail("the mail in it", func() bool { return h.groupOf("needs a reply") == "reply" })
@@ -175,7 +175,7 @@ func TestViewRefreshNotLostToCached(t *testing.T) {
 	h.put(accs[0], "INBOX", coretest.Msg("anna@acme.example", "alice@example.com", "needs a reply", "x"))
 	h.syncNow(accs[0])
 	p := h.app.mail
-	h.waitMail("待处理", func() bool { return len(p.views) == 1 })
+	h.waitMail("To handle", func() bool { return len(p.views) == 1 })
 	h.folder(p.views[0].Name)
 	h.waitMail("the mail in it", func() bool { return len(h.items()) == 1 })
 
@@ -186,7 +186,7 @@ func TestViewRefreshNotLostToCached(t *testing.T) {
 }
 
 // TestViewWhyAndRemove: in a view the reader says the status and why
-// the conversation is there, and 移出 takes it out with a toast to undo.
+// the conversation is there, and Remove takes it out with a toast to undo.
 func TestViewWhyAndRemove(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.put(accs[0], "INBOX", coretest.Msg("anna@acme.example", "alice@example.com", "needs a reply", "x"))
@@ -200,7 +200,7 @@ func TestViewWhyAndRemove(t *testing.T) {
 	h.waitMail("the row", func() bool { return !h.app.mail.list.loading && len(h.items()) == 1 })
 	h.app.mail.open(h.items(), 0)
 	h.see(i18n.T("view.band.unreplied"))
-	h.see("Acme" + "：")
+	h.see("Acme" + ": ")
 
 	h.click(i18n.T("view.remove"))
 	h.waitMail("it gone", func() bool { return len(h.items()) == 0 })
@@ -249,7 +249,7 @@ func TestViewSaveSearch(t *testing.T) {
 		t.Fatalf("conditions %+v", got)
 	}
 	// The preview only shows: its rows have no star to toggle.
-	if h.tt.HasText(i18n.T("mail.action.star")) {
+	if slices.Contains(h.tt.Texts(), i18n.T("mail.action.star")) { // the rail's Starred only holds it
 		t.Errorf("the preview's row offers a star: %q", h.tt.Texts())
 	}
 	h.click(i18n.T("view.editor.create"))
@@ -276,7 +276,7 @@ func TestViewDeletedViewGoesToInbox(t *testing.T) {
 }
 
 // TestViewReopenLeavesHourly: an open view rereads with no event, so
-// 等待回复 shows on time.
+// the waiting status shows on time.
 func TestViewRefreshesWithTime(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.put(accs[0], "INBOX", coretest.Msg("anna@acme.example", "alice@example.com", "kept", "x"))
@@ -299,7 +299,7 @@ func TestViewRefreshesWithTime(t *testing.T) {
 	}
 }
 
-// TestViewFromMailAndAdd: 存为视图 fills in the sender, 添加到视图 adds a
+// TestViewFromMailAndAdd: Save as view fills in the sender, Add to view adds a
 // conversation the conditions miss, and it is listed in the editor to take back.
 func TestViewFromMailAndAdd(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
@@ -422,7 +422,7 @@ func TestViewEditorAsksBeforeLosingEdits(t *testing.T) {
 	}
 	h.click(i18n.T("view.leave.keep"))
 	if p.viewEdit == nil || p.viewEdit.box.Name != "Renamed" || p.viewLeave != nil {
-		t.Fatal("继续编辑 lost the form")
+		t.Fatal("Keep editing lost the form")
 	}
 
 	h.app.back() // not only the sidebar
@@ -432,7 +432,7 @@ func TestViewEditorAsksBeforeLosingEdits(t *testing.T) {
 	clickRow()
 	h.click(i18n.T("view.leave.discard"))
 	if p.viewEdit != nil || h.app.route.View != there {
-		t.Fatalf("放弃修改 stayed: edit=%v route=%+v", p.viewEdit != nil, h.app.route.View)
+		t.Fatalf("Discard changes stayed: edit=%v route=%+v", p.viewEdit != nil, h.app.route.View)
 	}
 
 	p.viewDelete = &b
@@ -457,7 +457,7 @@ func TestViewEditorAsksBeforeLosingEdits(t *testing.T) {
 	}
 }
 
-// TestViewRefreshesAtMidnight: 今天 turns over on time, not up to an hour late.
+// TestViewRefreshesAtMidnight: Today turns over on time, not up to an hour late.
 func TestViewRefreshesAtMidnight(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.put(accs[0], "INBOX", coretest.Msg("anna@acme.example", "alice@example.com", "kept", "x"))
@@ -489,17 +489,24 @@ func TestViewGroupDragReorder(t *testing.T) {
 	h, _ := mailHarness(t, nil, "alice@example.com")
 	p := h.app.mail
 	e := newViewEditor(p)
-	e.box.Name = "待处理"
+	e.box.Name = "To handle"
 	e.box.Doc.Conditions = []core.RuleCondition{{Field: core.FieldReply, Op: core.OpIs, Value: core.ViewReplyUnreplied}}
 	e.box.Doc.Groups = []core.ViewGroup{
-		{ID: "g1", Name: "等我回复", Match: core.MatchAll, Conditions: []core.RuleCondition{{Field: core.FieldStarred, Op: core.OpIs, Value: core.RuleYes}}},
-		{ID: "g2", Name: "等对方回复", Match: core.MatchAll, Conditions: []core.RuleCondition{{Field: core.FieldWrote, Op: core.OpIs, Value: core.RuleYes}}},
+		{ID: "g1", Name: "Waiting on me", Match: core.MatchAll, Conditions: []core.RuleCondition{{Field: core.FieldStarred, Op: core.OpIs, Value: core.RuleYes}}},
+		{ID: "g2", Name: "Waiting on them", Match: core.MatchAll, Conditions: []core.RuleCondition{{Field: core.FieldWrote, Op: core.OpIs, Value: core.RuleYes}}},
 	}
 	p.openViewEditor(e)
 	h.see(i18n.T("view.starred.yes"))
 	h.see(i18n.T("view.wrote.yes"))
 	in1, ok0 := h.tt.Find(i18n.T("view.editor.group.name"))
-	c1, ok1 := h.tt.Find(i18n.T("view.starred.yes"))
+	// The first group's condition, under its name: the rail's Starred has the same name.
+	var c1 ui.Rect
+	ok1 := false
+	for _, a := range h.tt.AccessAll() {
+		if (a.Name == i18n.T("view.starred.yes") || a.Value == i18n.T("view.starred.yes")) && a.Bounds.W > 0 && a.Bounds.Y > in1.Y && (!ok1 || a.Bounds.Y < c1.Y) {
+			c1, ok1 = a.Bounds, true
+		}
+	}
 	c2, ok2 := h.tt.Find(i18n.T("view.wrote.yes"))
 	if !ok0 || !ok1 || !ok2 {
 		t.Fatalf("group elements not found: ok0=%v ok1=%v ok2=%v", ok0, ok1, ok2)

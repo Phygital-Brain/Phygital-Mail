@@ -378,7 +378,7 @@ func (p *settingsPage) signaturePreview(sig core.Signature) (richtext.Doc, bool)
 	return richtext.Doc{}, false
 }
 
-// accountSignatureView is the account page's 签名: its default signature
+// accountSignatureView is the account page's Signature: its default signature
 // (or none), a read-only preview, and where signatures are edited.
 func (p *settingsPage) accountSignatureView(c *ui.Context, acc core.Account) {
 	a := p.a
@@ -480,7 +480,7 @@ func (p *settingsPage) openCode() {
 }
 
 // codeView is the HTML mode's card body: a toolbar with what Go refused
-// and the pressed 「</> HTML」 toggle, over the code editor.
+// and the pressed "</> HTML" toggle, over the code editor.
 func (p *settingsPage) codeView(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	sc := p.sigCode
@@ -632,8 +632,8 @@ func linkHref(s string) (string, bool) {
 	return u.String(), true
 }
 
-// linkDialog is the link dialog: the address, 移除链接 for a link already
-// there, 取消 and 添加链接. Closing it any other way cancels.
+// linkDialog is the link dialog: the address, Remove link for a link already
+// there, Cancel and Add link. Closing it any other way cancels.
 func (p *settingsPage) linkDialog(c *ui.Context) {
 	l := p.sigLink
 	if l == nil {

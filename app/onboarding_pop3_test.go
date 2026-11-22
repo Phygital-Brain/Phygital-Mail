@@ -27,10 +27,10 @@ func experimentalPOP3(e *coretest.Env) {
 // openServers opens the server form for a new address.
 func (h *harness) openServers(email string) *onboarding {
 	o := h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", email)
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	h.click("Other Mail")
+	h.fill("Email address", email)
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
 	return o
 }
@@ -42,24 +42,24 @@ func TestOnboardingPOP3(t *testing.T) {
 	h := newHarness(t, experimentalPOP3)
 	o := h.openServers("new@example.com")
 	in := h.env.StartPOP3Servers(h.t, "new@example.com")
-	h.see("IMAP 服务器") // IMAP stays the default
-	h.click("POP3（实验性）")
-	h.see("POP3 服务器")
+	h.see("IMAP server") // IMAP stays the default
+	h.click("POP3 (experimental)")
+	h.see("POP3 server")
 	if o.imapPort != "995" || o.imapSec != core.SecurityTLS {
 		t.Fatalf("pop3 defaults %s %s", o.imapPort, o.imapSec)
 	}
-	h.fill("POP3 服务器", in.Receiving.Host)
-	h.fill("POP3 端口", strconv.Itoa(in.Receiving.Port))
-	h.fill("SMTP 服务器", in.Sending.Host)
-	h.fill("SMTP 端口", strconv.Itoa(in.Sending.Port))
-	h.fill("用户名", "alice")
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("连接成功")
-	if text, _, _ := o.checkRow(o.report.Steps[1]); text != "POP3 登录成功" {
+	h.fill("POP3 server", in.Receiving.Host)
+	h.fill("POP3 port", strconv.Itoa(in.Receiving.Port))
+	h.fill("SMTP server", in.Sending.Host)
+	h.fill("SMTP port", strconv.Itoa(in.Sending.Port))
+	h.fill("Username", "alice")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Connected")
+	if text, _, _ := o.checkRow(o.report.Steps[1]); text != "Signed in to POP3" {
 		t.Fatalf("pop3 row %q", text)
 	}
-	h.click("开始使用")
+	h.click("Get started")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail })
 	accs, err := h.env.Svc.ListAccounts(context.Background())
 	if err != nil || len(accs) != 1 || accs[0].Receiving.Protocol != "pop3" {
@@ -71,7 +71,7 @@ func TestOnboardingPOP3(t *testing.T) {
 func TestOnboardingPOP3PortFollowsSecurity(t *testing.T) {
 	h := newHarness(t, experimentalPOP3)
 	o := h.openServers("new@example.com")
-	h.click("POP3（实验性）")
+	h.click("POP3 (experimental)")
 	h.click("SSL/TLS") // POP3's, above SMTP's
 	h.click("STARTTLS")
 	h.until("port 110", func() bool { return o.imapPort == "110" })
@@ -81,8 +81,8 @@ func TestOnboardingPOP3PortFollowsSecurity(t *testing.T) {
 func TestOnboardingNoPOP3ByDefault(t *testing.T) {
 	h := newHarness(t)
 	h.openServers("new@example.com")
-	h.see("IMAP 服务器")
-	if h.tt.HasText("POP3（实验性）") {
+	h.see("IMAP server")
+	if h.tt.HasText("POP3 (experimental)") {
 		t.Fatal("POP3 offered with the experiment off")
 	}
 }
@@ -92,7 +92,7 @@ func TestOnboardingPOP3NoUIDL(t *testing.T) {
 	o := &onboarding{}
 	text, _, status := o.checkRow(core.CheckStep{Name: "pop3", Kind: "protocol", Detail: pop3.ReasonNoUIDL})
 	assert.Equal(t, 2, status)
-	assert.Equal(t, "POP3 登录失败："+i18n.T("feature.reason.pop3.no_uidl"), text)
+	assert.Equal(t, "POP3 sign-in failed: "+i18n.T("feature.reason.pop3.no_uidl"), text)
 	assert.NotEqual(t, "feature.reason.pop3.no_uidl", i18n.T("feature.reason.pop3.no_uidl"))
 }
 
@@ -108,7 +108,7 @@ func TestLabsPOP3Switch(t *testing.T) {
 	h := newHarness(t)
 	h.until("initial load", func() bool { return h.app.loaded })
 	h.openSettings("labs")
-	h.click("POP3 账户")
+	h.click("POP3 accounts")
 	h.until("the experiment on", func() bool {
 		st, err := h.env.Svc.GetSettings(context.Background())
 		return err == nil && st.ExperimentalPOP3

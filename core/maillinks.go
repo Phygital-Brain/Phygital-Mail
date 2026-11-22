@@ -529,6 +529,6 @@ func (s *Service) expandDraft(ctx context.Context, d *Draft) error {
 // mail the recipient a link that only works here.
 var ErrLinkRef = errors.New("the draft has a link reference that could not be restored (" + linkRefPrefix + "…): replace the link before sending")
 
-// ErrPlaceholder is a draft that still holds a 脱敏 placeholder: sending it
+// ErrPlaceholder is a draft that still holds a masking placeholder: sending it
 // would mail the recipient the placeholder, not its value.
 var ErrPlaceholder = errors.New("the draft has a placeholder that could not be restored ({{…}}): replace it with what it stands for before sending")

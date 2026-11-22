@@ -11,7 +11,7 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/ai/mask"
 )
 
-// 仅警告 sends a category's values as they are; 拦截 sends nothing and says
+// Warn only sends a category's values as they are; Block sends nothing and says
 // which categories held it back; the rest are masked.
 func TestWarnSendsAsItIsAndBlockSendsNothing(t *testing.T) {
 	m := configured(t, mask.Config{Actions: map[string]string{mask.IDs: mask.Warn}})
@@ -73,7 +73,7 @@ func plain(hits []mask.Hit) []mask.Hit {
 }
 
 // A value another one overlaps still blocks: a custom word inside an address
-// set to 拦截 does not let the address go out.
+// set to Block does not let the address go out.
 func TestAnOverlappedValueStillBlocks(t *testing.T) {
 	m := configured(t, mask.Config{Words: []string{"alice"}, Actions: map[string]string{mask.Emails: mask.Block}})
 	_, err := m.Text("mail alice@example.com")
@@ -83,7 +83,7 @@ func TestAnOverlappedValueStillBlocks(t *testing.T) {
 }
 
 // Learning a stored text rebuilds its placeholders whatever its category's
-// action is now: one masked before, then set to 拦截, still restores.
+// action is now: one masked before, then set to Block, still restores.
 func TestLearnRestoresACategoryNowBlocked(t *testing.T) {
 	p, err := configured(t, mask.Config{}).Text("card " + card)
 	require.NoError(t, err)

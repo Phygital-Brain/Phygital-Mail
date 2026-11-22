@@ -7,7 +7,7 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core"
 )
 
-// The masking preview's block (a category set to 拦截) reads the same over
+// The masking preview's block (a category set to Block) reads the same over
 // the ui socket as in process: the interface words it by its categories.
 func TestMaskPreviewBlockedOverSocket(t *testing.T) {
 	h, _ := withAccount(t)

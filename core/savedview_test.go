@@ -441,12 +441,12 @@ func TestSavedViewToHandle(t *testing.T) {
 	toHandle := boxes[0]
 	assert.Equal(t, "chat-3", toHandle.Icon)
 
-	// A view like any other: its conditions say what is in it, so nothing falls to 其他.
+	// A view like any other: its conditions say what is in it, so nothing falls to Other.
 	got, err := e.s.ViewContents(bg, toHandle.ID, 50)
 	require.NoError(t, err)
 	assert.Equal(t, map[string][]string{"reply": {"needs a reply"}, "wait": {"asked"}}, subjectsOf(got))
 
-	// Added by hand, it shows in 其他, as anywhere.
+	// Added by hand, it shows in Other, as anywhere.
 	require.NoError(t, e.s.SetViewException(bg, toHandle.ID, e.threadOf(t, "n@x"), ViewExceptionAdded))
 	got, err = e.s.ViewContents(bg, toHandle.ID, 50)
 	require.NoError(t, err)
@@ -479,7 +479,7 @@ func TestSavedViewToHandle(t *testing.T) {
 }
 
 // Every view follows one rule: no conditions is met by all, its groups take
-// what they meet, and the rest is in 其他.
+// what they meet, and the rest is in Other.
 func TestSavedViewNoConditionsMeansAll(t *testing.T) {
 	e := newSendEnv(t, false)
 	e.put(t, "INBOX", eml("a@x", "anna@acme.example", "alice@example.com", "one", e.viewAt(1), "x"))
@@ -772,7 +772,7 @@ func TestSavedViewLargeViewTimes(t *testing.T) {
 	}
 }
 
-// (A or B) and C holds on one message, and 待处理 leaves out the labels nobody replies to.
+// (A or B) and C holds on one message, and Pending leaves out the labels nobody replies to.
 func TestViewConditionGroups(t *testing.T) {
 	e := newSendEnv(t, false)
 	e.put(t, "INBOX", eml("a@x", "anna@acme.example", "alice@example.com", "invoice", e.viewAt(2), "x"))

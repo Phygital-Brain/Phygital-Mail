@@ -1,11 +1,11 @@
-# ChatGPT 默认走 Codex 登录，Grok 借用 CLI 的 client_id
+# ChatGPT uses the Codex login by default, and Grok borrows the client_id of the CLI
 
-用户可以用 ChatGPT 订阅和 Grok 订阅（SuperGrok / X Premium）作为模型服务：浏览器登录一次，Phygital Mail 把 refresh token 存进钥匙串原来放 API key 的槽位，access token 只在内存里，地址固定不可改。
+Users can use a ChatGPT subscription and a Grok subscription (SuperGrok / X Premium) as model services. They sign in once in the browser. Phygital Mail stores the refresh token in the keychain slot where the API key used to go. The access token stays only in memory, and the address is fixed and cannot be changed.
 
-ChatGPT 本来走 OpenAI 官方的 Sign in with ChatGPT（动态注册客户端，直接打 `api.openai.com/v1`），但真机验证发现它对部分账号（含 Plus）在 `POST /v1/responses` 返回 403 `subscription_sharing_user_not_eligible`。所以**现在默认走 Codex CLI 的登录**（借用它的 client_id，地址 `chatgpt.com/backend-api/codex`），官方流程保留在代码和测试里，两者按服务的 `base_url` 区分。Grok 借用 Grok CLI 的公开 client_id，用设备码登录（不占端口）。
+ChatGPT first used the official OpenAI Sign in with ChatGPT (dynamic client registration, calling `api.openai.com/v1` directly). But real-device testing found that for some accounts (including Plus), `POST /v1/responses` returns 403 `subscription_sharing_user_not_eligible`. So **now the default is the Codex CLI login** (borrowing its client_id, address `chatgpt.com/backend-api/codex`). The official flow stays in the code and tests, and the two are told apart by the `base_url` of the service. Grok borrows the public client_id of the Grok CLI and signs in with a device code (no port is used).
 
 ## Consequences
 
-- 借用 Codex CLI 和 Grok CLI 的 client_id 都没有官方的第三方计划，OpenAI 和 xAI 随时可以限制，这是有意接受的服务条款风险。官方的资格问题解决后，ChatGPT 磁贴下改为提供两个入口。
-- 刷新轮换后写钥匙串失败时，新 refresh token 已被服务端接受而本地没存，下次会 `invalid_grant`，要求重新登录。和邮箱账户的现状一致。
-- ChatGPT 的 access token 每小时换一次。引擎发现 cfg 只有 `APIKey` 不同时直接替换实例，不取消正在跑的请求。
+- Borrowing the client_id of the Codex CLI and of the Grok CLI has no official third-party program. OpenAI and xAI can restrict it at any time. This is a terms-of-service risk that we accept on purpose. Once the official eligibility problem is solved, the ChatGPT tile will offer two entries.
+- If writing the keychain fails after a refresh rotation, the server has already accepted the new refresh token but it was not saved locally. The next call gets `invalid_grant` and asks to sign in again. This is the same as the current state of mail accounts.
+- The ChatGPT access token is renewed every hour. When the engine finds that cfg differs only in `APIKey`, it replaces the instance directly and does not cancel running requests.

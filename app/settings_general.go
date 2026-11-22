@@ -113,7 +113,7 @@ func (a *App) settingsEffects(old, st core.Settings) {
 }
 
 // opensAtLogin reports whether st wants Phygital Mail's one login item: for the
-// interface (开机时自动启动) or for the backend (一直继续), which Linux
+// interface (Open at login) or for the backend (Always keep receiving), which Linux
 // leaves to the user's own service (README: Receive mail from login on Linux).
 func opensAtLogin(st core.Settings) bool {
 	return st.LaunchAtLogin || st.BackgroundReceive == core.BackgroundReceiveAlways && goos != "linux"
@@ -357,7 +357,7 @@ func (p *settingsPage) generalView(c *ui.Context) {
 	p.proxySection(c)
 }
 
-// labsView is 实验室: the features still on trial, each a switch.
+// labsView is Labs: the features still on trial, each a switch.
 func (p *settingsPage) labsView(c *ui.Context) {
 	p.syncSettings()
 	defer p.syncSettings() // what handlers changed while building
@@ -372,11 +372,11 @@ func (p *settingsPage) labsView(c *ui.Context) {
 	})
 }
 
-// proxyDraft is 网络代理 as shown: the custom address saves once it is
-// usable, so 自定义 waits for one, and it outlasts other modes.
+// proxyDraft is Network proxy as shown: the custom address saves once it is
+// usable, so Your own waits for one, and it outlasts other modes.
 type proxyDraft struct {
 	mode, addr         string // addr is scheme://host:port
-	bypass             string // 不使用代理的主机, comma-separated
+	bypass             string // Bypass proxy for, comma-separated
 	addrErr, bypassErr string // why the fields can't be saved yet
 	from               string // the settings the draft last matched (proxyKey)
 	pass, sent         string // the password typed, never the stored one; and what of it went to the settings
@@ -388,7 +388,7 @@ func (p *settingsPage) proxySection(c *ui.Context) {
 		d.from, d.mode, d.addr = key, cmp.Or(st.ProxyMode, core.ProxySystem), st.ProxyURL
 		d.bypass = strings.Join(st.ProxyBypass, ", ")
 	}
-	source := "" // where 跟随系统 finds the proxy
+	source := "" // where Follow system finds the proxy
 	if d.mode == core.ProxySystem {
 		source = i18n.T("settings.proxy.system.settings")
 		if sysproxy.FromEnvironment() {
@@ -470,7 +470,7 @@ func proxyKey(st *core.Settings) string {
 	return st.ProxyMode + " " + st.ProxyURL + " " + strings.Join(st.ProxyBypass, ",")
 }
 
-// aiFeaturesView is the AI 功能 page: the reader's AI features, and
+// aiFeaturesView is the AI features page: the reader's AI features, and
 // the languages and translation they use.
 func (p *settingsPage) aiFeaturesView(c *ui.Context) {
 	p.syncSettings()
@@ -596,7 +596,7 @@ func (p *settingsPage) noTranslate(c *ui.Context) ui.Element {
 	return anchor
 }
 
-// translatorOptions are the 翻译方式 choices: the model, then each plugin
+// translatorOptions are the Translate with choices: the model, then each plugin
 // that can translate (marked when off), and the chosen one if it is gone.
 func (p *settingsPage) translatorOptions(cur string) []kit.Option[string] {
 	opts := []kit.Option[string]{{Value: "", Label: i18n.T("settings.translator.model")}}

@@ -50,7 +50,7 @@ func TestSocketUIOpensBackendClick(t *testing.T) {
 	n := h.notesAfter(1)[0]
 	h.env.Svc.Publish(events.Event{Type: events.NotificationClicked, Notification: n.ID})
 	h.until("the message open", func() bool {
-		return h.app.route.ThreadID != 0 && h.tt.HasText("全部回复")
+		return h.app.route.ThreadID != 0 && h.tt.HasText("Reply all")
 	})
 	h.app.NotificationClicked(n.ID)
 	h.env.Svc.Publish(events.Event{Type: events.NotificationClicked, Notification: "account:" + strconv.FormatInt(acc.ID, 10)})
@@ -102,7 +102,7 @@ func TestAppOpen(t *testing.T) {
 	h.connectUI() // the interface the click started
 	h.app.Open(h.notesAfter(1)[0].ID)
 	h.until("the message open", func() bool {
-		return h.app.route.ThreadID != 0 && h.tt.HasText("全部回复")
+		return h.app.route.ThreadID != 0 && h.tt.HasText("Reply all")
 	})
 	h.app.Open(OpenCompose)
 	h.composeOpened(0)

@@ -75,7 +75,7 @@ func (p *ComposePage) ToastBar(ctx context.Context, bar, field ui.Rect) error {
 	return nil
 }
 
-// TitleBar shows title (the subject, or 新邮件) and status (the save state)
+// TitleBar shows title (the subject, or New message) and status (the save state)
 // in the calling compose's top bar, which native draws.
 func (p *ComposePage) TitleBar(ctx context.Context, title, status string) error {
 	win, err := p.caller(ctx)

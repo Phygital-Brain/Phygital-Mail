@@ -370,7 +370,7 @@ func (p *mailPage) reload() {
 }
 
 // keepViewFresh rereads an open view in a while, if nothing does sooner:
-// its 等待回复 changes with time alone.
+// its Awaiting reply changes with time alone.
 func (p *mailPage) keepViewFresh() {
 	if p.viewRefresh != nil {
 		p.viewRefresh()
@@ -379,7 +379,7 @@ func (p *mailPage) keepViewFresh() {
 	if p.savedViewID() != 0 {
 		now := p.a.clock.Now()
 		y, m, d := now.Date()
-		midnight := time.Date(y, m, d+1, 0, 0, 1, 0, now.Location()) // 今天 turns over
+		midnight := time.Date(y, m, d+1, 0, 0, 1, 0, now.Location()) // Today turns over
 		p.viewRefresh = p.a.after(min(viewRefreshEvery, midnight.Sub(now)), func() {
 			p.viewRefresh = nil
 			if p.savedViewID() != 0 {
@@ -711,11 +711,12 @@ func listTime(now, t time.Time) string {
 
 // listHeader is the search's strip above the results: its filters, what was
 // found, the question for Assistant, the other kinds' sections' frame. The
-// field itself is in the top bar. It is nothing while not searching.
+// field itself is in the top bar. It is nothing while no search is active: no
+// text in the field and no filter set, even with the cursor in the field.
 func (p *mailPage) listHeader(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	p.hitFrame(c)
-	if !p.searchOpen && !p.searched {
+	if !p.searched {
 		if c.Shortcut(ui.Cmd, ui.KeyF) {
 			p.a.openSearch()
 		}
@@ -754,7 +755,7 @@ func (p *mailPage) isDraftsView() bool {
 // filter switch (shown inside the list header on macOS, and in the aligned Mica
 // context bar on Windows/Linux).
 func (p *mailPage) showsFilterTabs() bool {
-	return p.viewEdit == nil && !p.searchOpen &&
+	return p.viewEdit == nil && !p.searched &&
 		p.view.Unified != "outbox" && p.view.Unified != "scheduled" &&
 		p.savedViewID() == 0 && !p.isDraftsView()
 }
@@ -973,13 +974,13 @@ func (p *mailPage) listView(c *ui.Context) {
 			}
 			if p.a.dev { // dev builds: the message's original HTML, for debugging the renderer
 				m.Separator()
-				if m.Item("复制 HTML 路径（dev）").Chosen() {
+				if m.Item("Copy HTML path (dev)").Chosen() {
 					p.devHTML(it)
 				}
-				if m.Item("预览验证码浮窗（dev）").Chosen() {
+				if m.Item("Preview code popup (dev)").Chosen() {
 					p.devSignIn(it, false)
 				}
-				if m.Item("预览登录链接浮窗（dev）").Chosen() {
+				if m.Item("Preview sign-in link popup (dev)").Chosen() {
 					p.devSignIn(it, true)
 				}
 			}
@@ -990,7 +991,7 @@ func (p *mailPage) listView(c *ui.Context) {
 		p.a.toast(p.devPath)
 		p.devPath = ""
 	}
-	// An empty folder still fetching older mail is loading, not empty: its placeholders, not 没有邮件 above a spinner.
+	// An empty folder still fetching older mail is loading, not empty: its placeholders, not No mail above a spinner.
 	// The unread filter is not: its list is short or empty because the read mail is hidden, so its empty state stays put while the list reads.
 	loading := p.list.loading || p.older.read.loading
 	// Unless the view still counts unread mail beyond the loaded pages: then it pages on, behind placeholder rows.
@@ -1080,7 +1081,7 @@ func (p *mailPage) olderFolder() int64 {
 }
 
 // loadOlder fetches the next page of older mail from the server when the
-// list reached its end locally, unless one is under way, failed (重试 asks
+// list reached its end locally, unless one is under way, failed (Retry asks
 // again) or the server has nothing older.
 func (p *mailPage) loadOlder() {
 	f, o := p.olderFolder(), &p.older
@@ -1117,7 +1118,7 @@ func (p *mailPage) stopOlder() {
 }
 
 // olderRow is the row under the list while older mail loads, or the error
-// with 重试.
+// with Retry.
 func (p *mailPage) olderRow(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	ui.Row(c).Height(theme.OlderRowHeight).Padding(0, th.Space(4)).Gap(th.Space(2)).Justify(ui.Center).AlignItems(ui.Center).Children(func() {

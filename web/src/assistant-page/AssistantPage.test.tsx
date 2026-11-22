@@ -589,7 +589,7 @@ test("a handed question is dropped when the open fails: not asked in a later con
   expect(api.ask).not.toHaveBeenCalled();
 });
 
-test("a question core kept unanswered shows with why, and 重试 asks it again", async () => {
+test("a question core kept unanswered shows with why, and Retry asks it again", async () => {
   vi.mocked(api.ask).mockResolvedValue({
     run: 9,
     conversation: 3,

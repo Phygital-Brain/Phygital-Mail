@@ -47,7 +47,7 @@ func (f *ComposeFrame) set(fn func()) {
 	f.invalidate()
 }
 
-// SetTitleBar keeps title (the subject, or 新邮件) and shows status (the save
+// SetTitleBar keeps title (the subject, or New message) and shows status (the save
 // state) in the top bar.
 func (f *ComposeFrame) SetTitleBar(title, status string) {
 	f.set(func() { f.title, f.status, f.painted = title, status, true }) // its page runs: it has painted
@@ -123,7 +123,7 @@ func (a *App) leaveCompose(then func()) bool {
 // to where the user was.
 func (a *App) closeCompose() { a.leaveCompose(func() {}) }
 
-// composeTitle is the top bar's title: what the draft answers, else 新邮件.
+// composeTitle is the top bar's title: what the draft answers, else New message.
 func (ic *inlineCompose) title() string {
 	switch ic.mode {
 	case "reply":
@@ -164,7 +164,7 @@ func (a *App) ComposeView(c *ui.Context) {
 		kit.TileButton(c, "arrow-left", i18n.T("shell.back"), back).OnClick(a.closeCompose)
 		kit.Text(c, ic.title(), t.Text.Base).FontWeight(600).SingleLine().Shrink(1)
 		ui.Spacer(c)
-		if status != "" { // 草稿已保存 · 11:42, from the page
+		if status != "" { // DraftsSaved · 11:42, from the page
 			kit.BadgeWith(c, status, kit.BadgeOpts{Muted: true}).Shrink(1)
 		}
 		kit.TileButton(c, "x", i18n.T("common.close"), tile).OnClick(a.closeCompose)

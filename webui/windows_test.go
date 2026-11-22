@@ -106,7 +106,7 @@ func TestWindowsOpenFocusesExisting(t *testing.T) {
 }
 
 // The draft is reported as being edited before its window is made, so the
-// backend's 直接发送 cannot take it while the editor opens.
+// backend's Send directly cannot take it while the editor opens.
 func TestWindowsOpeningReportedBeforeMade(t *testing.T) {
 	f := newWinFixture(t)
 	var seen []int64
@@ -176,7 +176,7 @@ func TestWindowsSlowPageAsksNotCloses(t *testing.T) {
 	f.elapse()
 	assert.EqualValues(t, 1, f.asked.Load())
 	assert.False(t, w.destroyed())
-	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), true)) // too late: the user chose 返回
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), true)) // too late: the user chose Go back
 	assert.False(t, w.destroyed())
 
 	f.answer.Store(true)
@@ -321,7 +321,7 @@ func TestWindowsDoneWhileAsking(t *testing.T) {
 	require.Eventually(t, func() bool { return f.asked.Load() == 1 }, 5*time.Second, time.Millisecond)
 	f.ws.Done(w.id)
 	assert.True(t, w.destroyed())
-	f.asking <- false // 返回, too late
+	f.asking <- false // Go back, too late
 	require.NoError(t, <-answered)
 	assert.Empty(t, results, "not kept: it is going")
 	f.ws.Closed(w.id)
@@ -394,7 +394,7 @@ func TestWindowsCloseWhileAskingJoins(t *testing.T) {
 	assert.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), true))
 	assert.EqualValues(t, 1, w.emitted.Load(), "one flush")
 	assert.False(t, w.destroyed())
-	f.asking <- false // 返回
+	f.asking <- false // Go back
 	require.NoError(t, <-answered)
 	assert.EqualValues(t, 1, f.asked.Load(), "one question")
 	assert.False(t, w.destroyed())
@@ -407,7 +407,7 @@ func TestWindowsStaleTimerIgnored(t *testing.T) {
 	f.ws.Open(f.draft(t, "new", 0).ID)
 	w := f.made[0]
 	f.ws.RequestClose(w.id)
-	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), false)) // 返回
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), false)) // Go back
 	f.ws.RequestClose(w.id)                                            // a second attempt; the page has not answered yet
 	f.mu.Lock()
 	first := f.timers[0]
@@ -457,7 +457,7 @@ func TestWindowsLateReplyOfEarlierAttemptIgnored(t *testing.T) {
 	w := f.made[0]
 	f.ws.RequestClose(w.id)
 	round1 := w.closing()
-	f.elapse() // the page is slow: ask, and the user picks 返回
+	f.elapse() // the page is slow: ask, and the user picks Go back
 	assert.EqualValues(t, 1, f.asked.Load())
 	// The user types on, then closes again.
 	f.ws.RequestClose(w.id)
@@ -607,7 +607,7 @@ func TestWindowsOneOpenSecondSaveFailsUserKeeps(t *testing.T) {
 	f.ws.Open(a.ID)
 	w := f.made[0]
 	f.ws.Open(b.ID)
-	f.answer.Store(false) // 返回
+	f.answer.Store(false) // Go back
 	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), false))
 	assert.EqualValues(t, 1, f.asked.Load())
 	assert.False(t, w.destroyed(), "A stays")
@@ -635,7 +635,7 @@ func TestWindowsOneDroppedDraftWithTextKept(t *testing.T) {
 	f.ws.Open(a.ID)
 	w := f.made[0]
 	f.ws.Open(b.ID)
-	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), false)) // 返回
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), false)) // Go back
 	_, err := f.e.Svc.GetDraft(t.Context(), b.ID)
 	require.NoError(t, err)
 }
@@ -681,7 +681,7 @@ func TestWindowsOneLeaveDeletesEmptyDraft(t *testing.T) {
 	assert.Error(t, err)
 }
 
-// A failed save on leaving asks; 返回 stays and the leave never happens.
+// A failed save on leaving asks; Go back stays and the leave never happens.
 func TestWindowsOneLeaveSaveFailsUserKeeps(t *testing.T) {
 	f := newOneFixture(t)
 	f.ws.Open(f.draft(t, "new", 0).ID)

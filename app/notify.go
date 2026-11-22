@@ -215,7 +215,7 @@ func (a *App) TrayIconShown() bool {
 }
 
 // KeepInBackground reports whether the backend keeps receiving once the
-// window closes: 后台收信 is past 关窗后停止, or an enabled rule runs in the
+// window closes: Background receiving is past Stop when the window closes, or an enabled rule runs in the
 // background.
 func (a *App) KeepInBackground() bool {
 	if a.settings.BackgroundReceive != core.BackgroundReceiveStopOnClose {

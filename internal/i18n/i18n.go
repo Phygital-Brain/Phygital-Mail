@@ -53,7 +53,7 @@ func localizePlatform(lang, s string) string {
 var lang, locale atomic.Value
 var messageKey = strings.NewReplacer(".", "_", "-", "_")
 
-func init() { lang.Store("zh-Hans"); locale.Store("zh-Hans") }
+func init() { lang.Store("en"); locale.Store("en") }
 
 // Match returns the catalog language best matching tag (or "en") and accepts
 // MyGo's pseudo locales for layout checks.

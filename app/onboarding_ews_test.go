@@ -27,36 +27,36 @@ func experimentalEWS(e *coretest.Env) {
 func TestOnboardingEWS(t *testing.T) {
 	h := newHarness(t, experimentalEWS)
 	o := h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "new@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "new@example.com")
 	_, srv := h.env.StartEWSServers(h.t, "new@example.com")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.click("Exchange（EWS）")
-	h.click("高级：手动填写 EWS URL")
+	h.click("Exchange (EWS)")
+	h.click("Advanced: enter the EWS URL")
 	h.see("EWS URL")
-	if h.tt.HasText("SMTP 服务器") {
+	if h.tt.HasText("SMTP server") {
 		t.Fatal("an EWS account asked for an SMTP server")
 	}
 	h.fill("EWS URL", srv.URL())
-	h.fill("登录名", "alice")
-	h.fill("密码", "secret")
+	h.fill("Login name", "alice")
+	h.fill("Password", "secret")
 
 	srv.SetVersion(15, 0)
-	h.click("连接")
-	h.see("服务器版本过低")
+	h.click("Connect")
+	h.see("The server version is too old")
 	srv.SetVersion(15, 2)
-	h.click("手动设置服务器")
-	h.click("连接")
+	h.click("Set up servers manually")
+	h.click("Connect")
 
-	h.see("连接成功")
+	h.see("Connected")
 	host := srv.URL()[len("http://"):]
 	host = host[:len(host)-len("/EWS/Exchange.asmx")]
-	if text, detail, _ := o.checkRow(o.report.Steps[1]); text != "EWS 登录成功" || detail != "EWS 主机："+host+" · 6 个文件夹" {
+	if text, detail, _ := o.checkRow(o.report.Steps[1]); text != "Signed in to EWS" || detail != "EWS host: "+host+" · 6 folders" {
 		t.Fatalf("ews row %q, %q", text, detail)
 	}
-	h.click("开始使用")
+	h.click("Get started")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail })
 	accs, err := h.env.Svc.ListAccounts(context.Background())
 	if err != nil || len(accs) != 1 || accs[0].Receiving.Protocol != "ews" || accs[0].Sending.Protocol != "ews" || accs[0].Username != "alice" {
@@ -70,29 +70,29 @@ func TestOnboardingEWS(t *testing.T) {
 func TestOnboardingEWSAutodiscover(t *testing.T) {
 	h := newHarness(t, experimentalEWS)
 	o := h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "new@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "new@example.com")
 	_, srv, ad := h.env.StartEWSAutodiscover(h.t, "new@example.com")
 	ad.RedirectURL("autodiscover.example.com", "ad.example.net")
 	ad.Serve("ad.example.net")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.click("Exchange（EWS）")
-	h.fill("登录名", "alice")
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("自动发现要把密码发送到 ad.example.net")
+	h.click("Exchange (EWS)")
+	h.fill("Login name", "alice")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Autodiscover wants to send your password to ad.example.net")
 	if ad.Credentialed("ad.example.net") {
 		t.Fatal("the password went to ad.example.net before the user confirmed it")
 	}
-	h.click("发送到 ad.example.net")
+	h.click("Send to ad.example.net")
 
-	h.see("连接成功")
+	h.see("Connected")
 	if o.report.URL != srv.URL() {
 		t.Fatalf("found %q, want %q", o.report.URL, srv.URL())
 	}
-	h.click("开始使用")
+	h.click("Get started")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail })
 	accs, err := h.env.Svc.ListAccounts(context.Background())
 	if err != nil || len(accs) != 1 || accs[0].Receiving.Path != "/EWS/Exchange.asmx" {
@@ -104,34 +104,34 @@ func TestOnboardingEWSAutodiscover(t *testing.T) {
 func TestOnboardingEWSAutodiscoverFails(t *testing.T) {
 	h := newHarness(t, experimentalEWS)
 	h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "new@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "new@example.com")
 	h.env.StartEWSAutodiscover(h.t, "new@example.com")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.click("Exchange（EWS）")
-	if h.tt.HasText("通常以 /EWS/Exchange.asmx 结尾") { // the field's help
+	h.click("Exchange (EWS)")
+	if h.tt.HasText("usually ending in /EWS/Exchange.asmx") { // the field's help
 		t.Fatal("the EWS URL field shows before Autodiscover failed")
 	}
-	h.fill("登录名", "alice")
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("自动发现没有找到 EWS 地址")
-	h.click("手动设置服务器")
-	h.see("通常以 /EWS/Exchange.asmx 结尾")
+	h.fill("Login name", "alice")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Autodiscover found no EWS URL")
+	h.click("Set up servers manually")
+	h.see("usually ending in /EWS/Exchange.asmx")
 }
 
 // With the experiment off, the form offers no Exchange (EWS).
 func TestOnboardingNoEWSByDefault(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.click("其他邮箱")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	h.click("Other Mail")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.see("IMAP 服务器")
-	if h.tt.HasText("Exchange（EWS）") {
+	h.see("IMAP server")
+	if h.tt.HasText("Exchange (EWS)") {
 		t.Fatal("EWS offered with the experiment off")
 	}
 }
@@ -150,12 +150,12 @@ func TestSettingsEWSServers(t *testing.T) {
 	})
 	h.until("initial load", func() bool { return h.app.loaded })
 	p := h.openSettings(accountRoute(acc.ID))
-	h.click("编辑")
+	h.click("Edit")
 	h.see("EWS URL")
-	if h.tt.HasText("IMAP 服务器") || h.tt.HasText("SMTP 服务器") {
+	if h.tt.HasText("IMAP server") || h.tt.HasText("SMTP server") {
 		t.Fatal("an EWS account's servers dialog asks for IMAP or SMTP")
 	}
-	h.click("保存")
+	h.click("Save")
 	h.until("the dialog closes", func() bool { return p.dialog == "" })
 	if got := h.account(acc.ID); got.Receiving.Path != "/EWS/Exchange.asmx" || got.Receiving.Host != acc.Receiving.Host {
 		t.Fatalf("stored %+v", got.Receiving)
@@ -168,29 +168,29 @@ func TestSettingsEWSServers(t *testing.T) {
 func TestOnboardingEWSConfirmedHostPerAddress(t *testing.T) {
 	h := newHarness(t, experimentalEWS)
 	h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "a@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "a@example.com")
 	_, srv, ad := h.env.StartEWSAutodiscover(h.t, "a@example.com")
 	ad.RedirectURL("autodiscover.example.com", "ad.example.net")
 	ad.Serve("ad.example.net")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	h.click("Exchange（EWS）")
-	h.fill("登录名", "alice")
-	h.fill("密码", "secret")
+	h.click("Exchange (EWS)")
+	h.fill("Login name", "alice")
+	h.fill("Password", "secret")
 	srv.SetVersion(15, 0) // the check fails after Autodiscover, back to the form
-	h.click("连接")
-	h.click("发送到 ad.example.net")
-	h.see("服务器版本过低")
-	h.click("手动设置服务器")
+	h.click("Connect")
+	h.click("Send to ad.example.net")
+	h.see("The server version is too old")
+	h.click("Set up servers manually")
 
 	_, _, ad = h.env.StartEWSAutodiscover(h.t, "b@example.org")
 	ad.RedirectURL("autodiscover.example.org", "ad.example.net")
 	ad.Serve("ad.example.net")
-	h.fill("邮箱地址", "b@example.org")
-	h.click("连接")
-	h.see("自动发现要把密码发送到 ad.example.net")
+	h.fill("Email address", "b@example.org")
+	h.click("Connect")
+	h.see("Autodiscover wants to send your password to ad.example.net")
 	if ad.Credentialed("ad.example.net") {
 		t.Fatal("the password for b@example.org went to ad.example.net, confirmed for a@example.com only")
 	}

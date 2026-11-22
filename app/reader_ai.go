@@ -150,7 +150,7 @@ func (r *reader) readingLang() string {
 	return cmp.Or(st.ReadingLanguage, st.UILanguage, r.p.a.sysLang, "en")
 }
 
-// shortLang names a reading language in the UI's language, briefly: 中文, not 简体中文.
+// shortLang names a reading language in the UI's language, briefly: Chinese, not Simplified Chinese.
 func shortLang(tag string) string {
 	base, _, _ := strings.Cut(strings.ToLower(tag), "-")
 	switch base {
@@ -386,7 +386,7 @@ func (r *reader) toggleTranslate(id int64) {
 	}
 }
 
-// 菜单中的 Skill 按声明的输出方式交给 Assistant，或在阅读器内显示。
+// A Skill in the menu goes to Assistant, or shows in the reader, as its declared output says.
 func (r *reader) runMenuSkill(sk core.SkillInfo) {
 	if m, ok := r.last(); ok {
 		if sk.Output == "assistant" {
@@ -727,7 +727,7 @@ func (r *reader) replyName(m core.MessageSummary) string {
 }
 
 // sourceLabel names a message a digest cites: its day and its
-// sender (the user's sidebar name, else "我").
+// sender (the user's sidebar name, else "me").
 func (r *reader) sourceLabel(m core.MessageSummary) string {
 	who, addr := senderOf(m)
 	for _, acc := range r.p.a.accounts {

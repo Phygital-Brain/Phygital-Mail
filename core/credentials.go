@@ -52,7 +52,7 @@ type Keyring interface {
 // ErrSecretNotFound is what a Keyring's Get returns for a missing entry.
 var ErrSecretNotFound = keyring.ErrNotFound
 
-// setKeyring 固定首个自定义钥匙串，避免改变已有 Service 的凭据来源。
+// setKeyring pins the first custom keyring, so the credential source of an existing Service does not change.
 func setKeyring(k Keyring) {
 	customKeyring.CompareAndSwap(nil, &k)
 }

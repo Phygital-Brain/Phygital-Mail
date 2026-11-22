@@ -1,7 +1,7 @@
 // Package mcpserver is phygital-mail mcp: an MCP server that lets an agent read the
 // user's mail, write drafts and ask to send them through the running Phygital Mail's
 // Local API, as the mcp role. Whether a draft is sent is decided by Phygital Mail's
-// core, by the user's 通过 MCP 发送 setting; no tool deletes or changes
+// core, by the user's Send through MCP setting; no tool deletes or changes
 // anything else, and every mail-derived field it returns is wrapped in an
 // <untrusted_email> marker.
 package mcpserver
@@ -34,7 +34,7 @@ const appMIME = "text/html;profile=mcp-app"
 //go:embed views/*.html
 var views embed.FS
 
-// show is a show tool (展示工具): a tool whose result an MCP Apps host also
+// show is a show tool (display tool): a tool whose result an MCP Apps host also
 // renders in views/<view>.html, served as ui://phygital-mail/<view>. The view reads
 // only the result's text, so a host without the extension loses nothing.
 type show struct {

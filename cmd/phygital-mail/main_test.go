@@ -100,7 +100,7 @@ func TestCloseMinimizes(t *testing.T) {
 
 // Closing the main window while Phygital Mail keeps running in the background hides
 // it; once it stayed hidden long enough (expired) the interface exits, but not
-// while a compose window is open; with 后台收信 at 关窗后停止 it quits,
+// while a compose window is open; with Background receiving at Stop when the window closes it quits,
 // stopping the backend.
 func TestMainCloseAction(t *testing.T) {
 	for _, tc := range []struct {
@@ -175,7 +175,7 @@ func newMainCloseHarness(keep bool) *mainCloseHarness {
 
 func (h *mainCloseHarness) last() closeAction { return h.did[len(h.did)-1] }
 
-// Closing the main window under 一直继续 hides it, the interface staying for
+// Closing the main window under Always keep receiving hides it, the interface staying for
 // hiddenExitAfter; then it exits, the backend staying to notify (#738).
 func TestMainCloseHidesThenExits(t *testing.T) {
 	h := newMainCloseHarness(true)
@@ -264,7 +264,7 @@ func TestMainCloseComposeDelaysExit(t *testing.T) {
 	}
 }
 
-// With 后台收信 at 关窗后停止 closing quits at once, starting no timer.
+// With Background receiving at Stop when the window closes closing quits at once, starting no timer.
 func TestMainCloseQuitsWithoutKeep(t *testing.T) {
 	h := newMainCloseHarness(false)
 	h.m.close()

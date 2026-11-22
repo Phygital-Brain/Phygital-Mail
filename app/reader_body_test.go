@@ -238,23 +238,23 @@ func TestReaderBodyViewError(t *testing.T) {
 	h.plat.mu.Lock()
 	h.plat.viewErr = nil
 	h.plat.mu.Unlock()
-	h.click("重试")
+	h.click("Retry")
 	h.seeBody(m.ID)
 }
 
-// Translation and 显示原文 keep the same HTML body page visible.
+// Translation and Show original keep the same HTML body page visible.
 func TestReaderTranslationKeepsView(t *testing.T) {
 	h, acc, llm := aiHarness(t, true, noAuto)
 	llm.Script(coretest.Turn{Text: []string{`{"texts":["Hallo Welt, das ist die Übersetzung des Textes."],"source":"en"}`}})
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "the original words"))
 	h.openThread(m.ThreadID)
 	v := h.seeBody(m.ID)
-	h.click("翻译")
+	h.click("Translate")
 	h.seeTranslation(m.ID, "Welt")
 	if v.closed {
 		t.Fatal("the translation closed the page")
 	}
-	h.click("显示原文")
+	h.click("Show original")
 	if h.seeBody(m.ID) != v {
 		t.Fatal("the original is a new page")
 	}
@@ -268,7 +268,7 @@ func TestReaderTranslationKeepsOriginalUntilSuccess(t *testing.T) {
 			m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "Hello"))
 			h.openThread(m.ThreadID)
 			v := h.seeBody(m.ID)
-			h.click("翻译")
+			h.click("Translate")
 			h.until("translation waiting", func() bool { return llm.Requests() == 1 })
 			if h.seeBody(m.ID) != v || len(v.translations) != 0 {
 				t.Fatal("translation hid or changed the original while waiting")
@@ -336,7 +336,7 @@ func TestReaderScrollResetsPerThread(t *testing.T) {
 	}
 }
 
-// 加载图片 lets the body's page load the remote images (Reader.Allow);
+// Load images lets the body's page load the remote images (Reader.Allow);
 // the notice waits until the page's body has them (BodyBuilt), and offers
 // a retry when reading it failed (BodyFailed). Re-expanding asks again for
 // the new page. Native makes no request itself.
@@ -361,32 +361,32 @@ func TestReaderRemoteImages(t *testing.T) {
 	m := msgs[1]
 	h.openThread(m.ThreadID)
 	v := h.seeBody(m.ID)
-	h.see("1 张图片未加载")
+	h.see("1 image not loaded")
 	if h.hasCall("AllowImages") {
-		t.Fatal("allowed before 加载图片")
+		t.Fatal("allowed before Load images")
 	}
-	h.click("加载")
+	h.click("Load")
 	allow := fmt.Sprint("AllowImages ", m.ID)
 	if h.countCalls(allow) != 1 {
 		t.Fatalf("calls %q", h.plat.Calls())
 	}
 	h.tt.Frame()
-	if _, link := h.tt.Find("加载"); !h.tt.HasText("张图片未加载") || link {
+	if _, link := h.tt.Find("Load"); !h.tt.HasText("not loaded") || link {
 		t.Fatalf("the notice did not wait for the page: %q", h.tt.Texts())
 	}
 	h.app.BodyFailed(v, m.ID, errors.New("images went away"))
 	h.see("images went away")
-	h.click("重试")
+	h.click("Retry")
 	if h.countCalls(allow) != 2 {
 		t.Fatalf("the retry did not allow again: %q", h.plat.Calls())
 	}
 	h.app.BodyBuilt(v, m.ID, false, false) // an older body, without them
 	h.tt.Frame()
-	if !h.tt.HasText("张图片未加载") {
+	if !h.tt.HasText("not loaded") {
 		t.Fatal("the notice went before the page had the images")
 	}
 	h.app.BodyBuilt(v, m.ID, false, true)
-	h.until("the notice gone", func() bool { return !h.tt.HasText("张图片未加载") && !h.tt.HasText("images went away") })
+	h.until("the notice gone", func() bool { return !h.tt.HasText("not loaded") && !h.tt.HasText("images went away") })
 	r := h.app.mail.reader
 	r.toggle(m.ID)
 	r.toggle(m.ID)
@@ -417,13 +417,13 @@ func TestReaderTruncatedNotice(t *testing.T) {
 		coretest.HTML(strings.Repeat("<p>line</p>", 5100))))
 	h.openThread(m.ThreadID)
 	v := h.seeBody(m.ID)
-	if h.tt.HasText("正文过长，只显示了开头") {
+	if h.tt.HasText("This message is too long; only the beginning is shown") {
 		t.Fatal("the notice shows before the body was built")
 	}
 	h.app.BodyBuilt(v, m.ID, true, false)
-	h.see("正文过长，只显示了开头")
-	h.scrollTo("在浏览器中查看")
-	h.click("在浏览器中查看")
+	h.see("This message is too long; only the beginning is shown")
+	h.scrollTo("View in browser")
+	h.click("View in browser")
 	if u := h.callArg("OpenURL"); !strings.HasPrefix(u, "file://") {
 		t.Fatalf("opened %q", u)
 	}
@@ -500,11 +500,11 @@ func TestReaderCloseClosesViews(t *testing.T) {
 	}
 }
 
-// 始终信任此发件人 trusts the From address in core and loads the images;
+// Always trust this sender trusts the From address in core and loads the images;
 // the sender's next message loads them at once, without the notice.
 // The images-failed retry is Allow, which lets remote images load: it is offered
 // only with none of them blocked, so an inline image that failed never lets them
-// load unasked. 加载 is how to try again then.
+// load unasked. Load is how to try again then.
 func TestReaderImagesFailedRetryKeepsRemoteBlocked(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	remoteImages(t, h, "ask")
@@ -522,13 +522,13 @@ func TestReaderImagesFailedRetryKeepsRemoteBlocked(t *testing.T) {
 		h.app.BodyImagesFailed(v, m.ID, 1)
 		h.tt.Frame()
 		if m.Subject == "Remote" {
-			h.see("1 张图片未加载")
-			if _, retry := h.tt.Find("重试"); retry {
+			h.see("1 image not loaded")
+			if _, retry := h.tt.Find("Retry"); retry {
 				t.Fatalf("a retry that would load the blocked remote images: %q", h.tt.Texts())
 			}
 			continue
 		}
-		h.click("重试")
+		h.click("Retry")
 		if h.countCalls(fmt.Sprint("AllowImages ", m.ID)) != 1 {
 			t.Fatalf("calls %q", h.plat.Calls())
 		}
@@ -543,8 +543,8 @@ func TestReaderTrustSender(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("Bob <Bob@Example.com>", acc.Email, "News", "text", img))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.see("1 张图片未加载")
-	h.click("信任发件人")
+	h.see("1 image not loaded")
+	h.click("Trust sender")
 	h.until("allowed", func() bool { return h.countCalls(fmt.Sprint("AllowImages ", m.ID)) == 1 })
 	trusted, err := h.env.Svc.TrustedImageSenders(context.Background())
 	if err != nil || !slices.Equal(trusted, []string{"bob@example.com"}) {
@@ -559,7 +559,7 @@ func TestReaderTrustSender(t *testing.T) {
 	h.openThread(n.ThreadID)
 	h.seeBody(n.ID)
 	h.tt.Frame()
-	if h.tt.HasText("张图片未加载") {
+	if h.tt.HasText("not loaded") {
 		t.Fatal("a trusted sender's message shows the notice")
 	}
 }
@@ -575,7 +575,7 @@ func TestReaderTrustReloadsAvatar(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("Bob <bob@example.com>", acc.Email, "News", "text", img))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("信任发件人")
+	h.click("Trust sender")
 	h.until("allowed", func() bool { return h.countCalls(fmt.Sprint("AllowImages ", m.ID)) == 1 })
 	n := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "More news", "text", img))
 	h.openThread(n.ThreadID)
@@ -583,7 +583,7 @@ func TestReaderTrustReloadsAvatar(t *testing.T) {
 	b := h.app.mail.reader.bodies[n.ID]
 	h.until("the avatar loaded", func() bool { return b.avatarDone })
 	h.settle() // invalidates the avatars, as trusting's own event may only now
-	h.until("the notice gone", func() bool { return !h.tt.HasText("张图片未加载") })
+	h.until("the notice gone", func() bool { return !h.tt.HasText("not loaded") })
 }
 
 // Tracking pixels are noted apart from the remote images notice, and stay
@@ -595,19 +595,19 @@ func TestReaderTrackersBlocked(t *testing.T) {
 	pixels := `<img src="https://t.example/o.gif" width="1" height="1"><img src="https://x.list-manage.com/track/open.php?u=1">`
 	// two, so the body's count tells them from the sender's avatar, one image of its own
 	photo := `<img src="https://img.example/p.png" width="2" height="2"><img src="https://img.example/q.png" width="2" height="2">`
-	// the header's second line: "发给 我", then the trackers, then the images
+	// the header's second line: "To me", then the trackers, then the images
 	line := func(m core.MessageSummary, trackers, images bool) {
 		t.Helper()
 		h.openThread(m.ThreadID)
 		h.seeBody(m.ID)
-		h.see("发给 我")
-		if got := h.tt.HasText("已阻止 2 个跟踪器"); got != trackers {
+		h.see("To me")
+		if got := h.tt.HasText("Blocked 2 trackers"); got != trackers {
 			t.Fatalf("%q: trackers shown %v, want %v: %q", m.Subject, got, trackers, h.tt.Texts())
 		}
-		if got := h.tt.HasText("2 张图片未加载"); got != images {
+		if got := h.tt.HasText("2 images not loaded"); got != images {
 			t.Fatalf("%q: images shown %v, want %v: %q", m.Subject, got, images, h.tt.Texts())
 		}
-		if h.tt.HasText("张远程图片") {
+		if h.tt.HasText("remote images so the sender") {
 			t.Fatalf("%q: a notice above the body: %q", m.Subject, h.tt.Texts())
 		}
 	}
@@ -617,7 +617,7 @@ func TestReaderTrackersBlocked(t *testing.T) {
 	both := coretest.HTML(`<p>Hi</p>` + photo + pixels)
 	m := h.deliverOne(acc, coretest.Msg("Bob <bob@example.com>", acc.Email, "Both", "text", both))
 	line(m, true, true)
-	h.click("信任发件人")
+	h.click("Trust sender")
 	h.until("allowed", func() bool { return h.countCalls(fmt.Sprint("AllowImages ", m.ID)) == 1 })
 	// trusted: the next one shows its trackers alone
 	line(h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "More", "text", both)), true, false)
@@ -632,7 +632,7 @@ func TestReaderTrustQuotedSender(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg(`Bob <"bob smith"@example.com>`, acc.Email, "News", "text", img))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("信任发件人")
+	h.click("Trust sender")
 	h.until("allowed", func() bool { return h.countCalls(fmt.Sprint("AllowImages ", m.ID)) == 1 })
 }
 
@@ -658,7 +658,7 @@ func TestReaderTrustSkipsJunk(t *testing.T) {
 		}
 		h.seeBody(x.ID)
 	}
-	h.click("信任发件人")
+	h.click("Trust sender")
 	h.until("allowed", func() bool { return h.countCalls(fmt.Sprint("AllowImages ", m.ID)) == 1 })
 	for _, x := range msgs {
 		if x.ID != m.ID && h.countCalls(fmt.Sprint("AllowImages ", x.ID)) != 0 {
@@ -668,7 +668,7 @@ func TestReaderTrustSkipsJunk(t *testing.T) {
 }
 
 // remoteImages sets when remote images load (Settings.RemoteImages): the
-// tests of the notice and 始终信任 need "ask" or "trusted", not the default.
+// tests of the notice and Always trust need "ask" or "trusted", not the default.
 func remoteImages(t *testing.T, h *harness, mode string) {
 	t.Helper()
 	st, err := h.env.Svc.GetSettings(context.Background())

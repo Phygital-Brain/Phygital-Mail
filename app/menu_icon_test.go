@@ -43,7 +43,7 @@ func TestMenuIconPNGIsATemplateOfEveryMailAction(t *testing.T) {
 func TestSkillMenuIcons(t *testing.T) {
 	for _, name := range skills.IconNames() {
 		if menuIcon(name) == nil {
-			t.Fatalf("Skill 图标 %q 未内置", name)
+			t.Fatalf("Skill icon %q is not built in", name)
 		}
 	}
 }

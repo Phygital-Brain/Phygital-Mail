@@ -29,7 +29,7 @@ type modelsView struct {
 	plugins              []core.PluginModels // the running plugins' models
 	listRead             latest              // the list's reads; only the newest applies
 	form                 *modelForm          // nil until a service is chosen or added
-	defModel, smallModel string              // the 用途 selects' values; follow a.settings between frames
+	defModel, smallModel string              // the Usage selects' values; follow a.settings between frames
 	judge                string
 	open                 bool                      // the add/edit dialog shows form
 	group                int                       // the add dialog's provider group: index into providerGroups
@@ -153,10 +153,10 @@ var formats = map[string]struct{ label, api string }{
 	string(ai.FormatDecisions): {"OpenAI Decisions", "Decisions"}, string(ai.FormatSystemOne): {"TypeSafe System One", "System One"},
 }
 
-// localGateway is the 本地网关 preset: the port and path are the user's to type.
+// localGateway is the Local gateway preset: the port and path are the user's to type.
 const localGateway = "http://127.0.0.1:"
 
-// gateways are the 常用 presets of other; "" names the local gateway.
+// gateways are the Common presets of other; "" names the local gateway.
 var gateways = []struct{ name, url string }{
 	{"OpenRouter", "https://openrouter.ai/api/v1"}, {"Vercel AI Gateway", "https://ai-gateway.vercel.sh/v1"}, {"LiteLLM", "http://127.0.0.1:4000"}, {"", localGateway},
 }
@@ -276,7 +276,7 @@ func (f *modelForm) follow() {
 	}
 }
 
-// pickGateway fills the address of a 常用 preset, and its name while the name follows the address.
+// pickGateway fills the address of a Common preset, and its name while the name follows the address.
 func (f *modelForm) pickGateway(name, url string) {
 	f.follow()
 	f.baseURL = url
@@ -591,7 +591,7 @@ func (m *modelsView) openEdit(s core.ModelService) {
 
 func (m *modelsView) add() { m.group, m.form, m.open = 0, newForm(providerGroups[0][0]), true }
 
-// addLocal opens the dialog for a local gateway: 其他服务 with a loopback address to complete.
+// addLocal opens the dialog for a local gateway: Other service with a loopback address to complete.
 func (m *modelsView) addLocal() {
 	f := newForm(core.ProviderOther)
 	f.name, f.baseURL = i18n.T("settings.models.local.name"), localGateway
@@ -958,10 +958,10 @@ type line struct {
 	look look
 }
 
-// usage is the 用途 card as the settings and the services' tests make it.
+// usage is the Usage card as the settings and the services' tests make it.
 type usage struct {
 	genOpts, smallOpts, judgeOpts []kit.Option[string]
-	disabled                      bool // no generate model: the selects say 先添加一个服务
+	disabled                      bool // no generate model: the selects say Add a service first
 	gen, small, judge             line
 	genSvc, smallSvc, judgeSvc    *core.ModelService // the defaults that resolve; judgeSvc nil: generation answers, unless pluginJudge
 	pluginJudge                   bool               // the judge setting names a plugin's model: generation never answers for it
@@ -969,7 +969,7 @@ type usage struct {
 	suggest                       bool               // a judge service would be faster
 }
 
-// deriveUsage is the 用途 card for st, the services and the running plugins' models.
+// deriveUsage is the Usage card for st, the services and the running plugins' models.
 func deriveUsage(st core.Settings, services []core.ModelService, plugins []core.PluginModels, pluginStatus map[string]core.CapStatus) usage {
 	u := usage{pluginJudge: isPluginRef(st.JudgeService)}
 	var genModel, smallModel string          // the default and small models' labels
@@ -1054,7 +1054,7 @@ func deriveUsage(st core.Settings, services []core.ModelService, plugins []core.
 	if len(u.genOpts) == 0 { // only a plugin's small or judge model: those stay choosable
 		u.genOpts = none
 	}
-	// A setting naming what isn't offered shows as 未设置, as core falls back past it.
+	// A setting naming what isn't offered shows as Not set, as core falls back past it.
 	u.smallOpts, u.judgeOpts = unset(u.smallOpts, st.SmallModel), unset(u.judgeOpts, st.JudgeService)
 	smallLine := func() {
 		switch {
@@ -1115,8 +1115,8 @@ func deriveUsage(st core.Settings, services []core.ModelService, plugins []core.
 }
 
 // isPluginRef reports whether ref names a plugin's model (core's "plugin/<name>/<id>").
-// pluginLook is a running plugin's chip in the list: 连接失败 once a model of
-// it failed its last test, its latency once one passed, else 正常: it runs.
+// pluginLook is a running plugin's chip in the list: Couldn't connect once a model of
+// it failed its last test, its latency once one passed, else OK: it runs.
 func pluginLook(p core.PluginModels, status map[string]core.CapStatus) line {
 	l := line{i18n.T("settings.models.status.ok"), lookOK}
 	for _, mod := range p.Models {
@@ -1150,7 +1150,7 @@ func isPluginRef(ref string) bool {
 	return ok && strings.Contains(rest, "/")
 }
 
-// unset puts v first as 未设置 when opts doesn't offer it, or as unavailable
+// unset puts v first as Not set when opts doesn't offer it, or as unavailable
 // when it names a plugin's model: core does not fall back past that.
 func unset(opts []kit.Option[string], v string) []kit.Option[string] {
 	if slices.ContainsFunc(opts, func(o kit.Option[string]) bool { return o.Value == v }) {
@@ -1175,7 +1175,7 @@ func capLine(s *core.ModelService, c string) line {
 	return line{s.Name + " · " + failReason(st), lookFail}
 }
 
-// plugLine is the 用途 line of a plugin's model labelled label: its last
+// plugLine is the Usage line of a plugin's model labelled label: its last
 // test from the list, else just the label.
 func plugLine(label string, status map[string]core.CapStatus, ref string) line {
 	switch st, ok := status[ref]; {
@@ -1197,8 +1197,8 @@ func failReason(st core.CapStatus) string {
 	return r
 }
 
-// svcLook is a service's status chip: Key 失效 when a capability's key was
-// refused, 连接失败 when one failed otherwise, 未测试 while one is untested.
+// svcLook is a service's status chip: Key invalid when a capability's key was
+// refused, Couldn't connect when one failed otherwise, Untested while one is untested.
 func svcLook(s core.ModelService) (look, string) {
 	caps := svcCaps(s)
 	l := lookOK

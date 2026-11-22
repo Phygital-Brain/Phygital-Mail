@@ -127,7 +127,7 @@ func (s *Service) SetSkillEnabled(ctx context.Context, name string, enabled bool
 	return nil
 }
 
-// 调用方持有 skillsMu；新建与手动启停共用这份禁用状态。
+// The caller holds skillsMu. Creating and manual enable or disable share this disabled state.
 func (s *Service) setSkillEnabled(ctx context.Context, name string, enabled bool) error {
 	off, err := s.disabledSkills(ctx)
 	if err != nil {

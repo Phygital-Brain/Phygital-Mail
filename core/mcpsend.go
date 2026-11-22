@@ -13,7 +13,7 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/mail"
 )
 
-// 通过 MCP 发送's levels (Settings.MCPSend).
+// Send via MCP's levels (Settings.MCPSend).
 const (
 	MCPSendOff     = "off"
 	MCPSendConfirm = "confirm"
@@ -27,12 +27,12 @@ const mcpSendTTL = 10 * time.Minute
 const maxMCPSends = 5
 
 var (
-	// ErrMCPSendOff: 通过 MCP 发送 is 不允许.
+	// ErrMCPSendOff: Send via MCP is Not allowed.
 	ErrMCPSendOff = errors.New("sending through MCP is off; the user can turn it on in Phygital Mail under Settings › Intelligence › AI apps › Send through MCP")
-	// ErrMCPSendComposing: 直接发送 of a draft open in a compose window,
+	// ErrMCPSendComposing: Send directly of a draft open in a compose window,
 	// which may hold edits not saved yet.
 	ErrMCPSendComposing = errors.New("the draft is open in a compose window in Phygital Mail; the user can send it there")
-	// ErrMCPSendNoUI: 每次确认 with no window to confirm in and no
+	// ErrMCPSendNoUI: Confirm each time with no window to confirm in and no
 	// notification to open one (no interface, no graphical session): the
 	// setting is on, so the agent must not tell the user to turn it on.
 	ErrMCPSendNoUI = errors.New("Phygital Mail cannot ask the user to confirm right now: no Phygital Mail window is open and it cannot post a notification; ask again once the user has opened Phygital Mail")
@@ -67,12 +67,12 @@ type mcpSend struct {
 func (r *mcpSend) expired() bool { return time.Since(r.created) >= mcpSendTTL }
 
 // RequestMCPSend is phygital-mail mcp's send_draft: what it does follows
-// Settings.MCPSend. 不允许 (or 每次确认 with no way to confirm it: neither a
-// connected ui client nor a notification NotifyMCPSend posts) is ErrMCPSendNoUI. 每次确认 records a request bound to the draft's
+// Settings.MCPSend. Not allowed (or Confirm each time with no way to confirm it: neither a
+// connected ui client nor a notification NotifyMCPSend posts) is ErrMCPSendNoUI. Confirm each time records a request bound to the draft's
 // revision, one per draft (a newer revision's replaces the older), at most
 // maxMCPSends (ErrMCPSendBusy), for the user to confirm (PendingMCPSends,
 // ResolveMCPSend), notifies it while no ui client is connected, and
-// announces mcp_sends.changed; sent is false. 直接发送 queues the draft as Send does,
+// announces mcp_sends.changed; sent is false. Send directly queues the draft as Send does,
 // audited as an MCP send, unless a compose window has it
 // (ErrMCPSendComposing); sent is true. A revision other than the draft's is
 // ErrStaleDraft.

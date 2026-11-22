@@ -27,20 +27,20 @@ func TestOutboxResolve(t *testing.T) {
 	h.env.AdvanceClock(core.UndoSendWindow)
 	_ = h.env.Svc.SyncNow(ctx, acc.ID) // the SMTP connection drops after DATA: send_uncertain
 	h.waitMail("the outbox entry", func() bool { return len(h.app.mail.outbox) == 1 })
-	h.folder("发件箱")
+	h.folder("Outbox")
 	h.see("lost in transit")
 	h.see("alice@example.com") // the item's account
-	h.see("不确定是否已发出")
-	h.see("重新发送")
-	h.see("丢弃")
-	h.click("确认已发出")
+	h.see("Not sure it was sent")
+	h.see("Send again")
+	h.see("Discard")
+	h.click("Confirm sent")
 	h.until("confirmed", func() bool {
 		items, err := h.env.Svc.ListOutbox(ctx, acc.ID)
 		return err == nil && len(items) == 1 && items[0].State == "sent"
 	})
 	h.syncNow(acc) // files it into Sent: done
 	h.waitMail("the outbox empty", func() bool { return len(h.app.mail.outbox) == 0 })
-	if h.tt.HasText("确认已发出") || h.tt.HasText("lost in transit") {
+	if h.tt.HasText("Confirm sent") || h.tt.HasText("lost in transit") {
 		t.Fatalf("outbox still shows the item: %q", h.tt.Texts())
 	}
 }

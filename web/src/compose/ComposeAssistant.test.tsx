@@ -307,7 +307,7 @@ test("an empty body with Assistant shows the hint", async () => {
   expect(await body()).toHaveAttribute("placeholder", "自己写，或者在右边告诉助手你想怎么回");
 });
 
-test("a change's popover offers 接受 before 拒绝", async () => {
+test("a change's popover offers Accept before Deny", async () => {
   await setup(withPending);
   const region = await screen.findByRole("region", { name: "正文修订" });
   fireEvent.mouseEnter(region.querySelector("[data-change]") as HTMLElement);
@@ -458,7 +458,7 @@ test("opening ⌘K clears the applied note", async () => {
   expect(screen.queryByText("已应用到正文")).toBeNull();
 });
 
-test("rewrite: the new version, compare toggles to 原文 | 新版本", async () => {
+test("rewrite: the new version, compare toggles to Original | New version", async () => {
   vi.mocked(api.review).mockResolvedValue({
     ...inline,
     inline: false,
@@ -582,7 +582,7 @@ test("reload: the newest read wins", async () => {
   expect(await body()).toHaveValue("新的");
 });
 
-test("a failed reload offers 重试", async () => {
+test("a failed reload offers Retry", async () => {
   vi.mocked(api.latest).mockRejectedValueOnce(new Error("x"));
   await setup();
   emit({ kind: "done" });
@@ -787,7 +787,7 @@ test("a run ending while its start's save is in flight reloads the body once the
   expect(await screen.findByText("已应用到正文")).toBeInTheDocument();
 });
 
-test("全部允许 on a run with a tool's call and a body edit settles both: the edit applies, 助手 unlocks", async () => {
+test("Allow all on a run with a tool's call and a body edit settles both: the edit applies, Assistant unlocks", async () => {
   const ping: Approval = {
     ...pending,
     id: 5,
@@ -955,13 +955,13 @@ test("a question in the panel is answered there; the resumed run streams on its 
   expect(screen.queryByText("助手想问你")).toBeNull();
 });
 
-test("调整 on the panel card sets the proposal aside unapplied and asks 助手 what to change", async () => {
+test("Adjust on the panel card sets the proposal aside unapplied and asks Assistant what to change", async () => {
   vi.mocked(api.decide).mockResolvedValue(change("正文", 9));
   vi.mocked(api.latest).mockResolvedValue(latest("正文", 9));
   vi.mocked(api.ask).mockResolvedValue(rs(8));
   await setup(withPending);
   await screen.findByRole("region", { name: "正文修订" });
-  // the card's header (its tool's name), not the panel's own 调整
+  // the card's header (its tool's name), not the panel's own Adjust
   const card = screen.getByText("update_draft").parentElement as HTMLElement;
   fireEvent.click(within(card).getByRole("button", { name: "调整" }));
   await userEvent.type(screen.getByPlaceholderText("这份提案要怎么改？"), "第二句短一点{Enter}");

@@ -53,7 +53,7 @@ func (h *harness) toastEnd(label string) (right, bottom float32) {
 func near(got, want float32) bool { return got > want-1.5 && got < want+1.5 }
 
 // archiveOnlyMail opens the only mail of a new inbox and archives it, which
-// closes the reader and offers 撤销.
+// closes the reader and offers Undo.
 func archiveOnlyMail(t *testing.T) (*harness, core.Account) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.put(accs[0], "INBOX", coretest.Msg("bob@example.com", "alice@example.com", "first", "x"))
@@ -64,7 +64,7 @@ func archiveOnlyMail(t *testing.T) (*harness, core.Account) {
 	return h, accs[0]
 }
 
-// TestArchiveToastUndo: archiving offers 撤销, which puts the mail back.
+// TestArchiveToastUndo: archiving offers Undo, which puts the mail back.
 func TestArchiveToastUndo(t *testing.T) {
 	h, acc := archiveOnlyMail(t)
 	h.click("first")
@@ -76,7 +76,7 @@ func TestArchiveToastUndo(t *testing.T) {
 }
 
 // TestArchiveToastUndoEndsWithItsWindow: held by the pointer past the undo
-// window, the toast stays but 撤销 goes.
+// window, the toast stays but Undo goes.
 func TestArchiveToastUndoEndsWithItsWindow(t *testing.T) {
 	h, _ := archiveOnlyMail(t)
 	h.click("first")
@@ -86,7 +86,7 @@ func TestArchiveToastUndoEndsWithItsWindow(t *testing.T) {
 	h.tt.Advance(core.UndoArchiveWindow + time.Second)
 	h.tt.Frame()
 	if h.tt.HasText(i18n.T("compose.undo")) || !h.tt.HasText(i18n.Tf("view.archived_n", 1)) {
-		t.Fatalf("after the window, held: %q, want the toast without 撤销", h.tt.Texts())
+		t.Fatalf("after the window, held: %q, want the toast without Undo", h.tt.Texts())
 	}
 }
 
@@ -132,7 +132,7 @@ func TestToastBeyondReplyBar(t *testing.T) {
 	})
 }
 
-// TestImportToastCancel: the progress toast offers 取消导入, which stops the
+// TestImportToastCancel: the progress toast offers Cancel import, which stops the
 // import; the toast that follows an import keeps its text and offers nothing.
 func TestImportToastCancel(t *testing.T) {
 	h, _ := mailHarness(t, nil, "alice@example.com")
@@ -151,7 +151,7 @@ func TestImportToastCancel(t *testing.T) {
 }
 
 // TestUndoSendToastActionEndsAtSendAfter: held by the pointer past the undo
-// window, the toast stays but its 撤销 goes with the window.
+// window, the toast stays but its Undo goes with the window.
 func TestUndoSendToastActionEndsAtSendAfter(t *testing.T) {
 	h, accs := mailHarness(t, []coretest.Option{coretest.WithoutAutoSync()}, "alice@example.com")
 	h.sendNew(accs[0], "bob@example.com", "change of plans")
@@ -160,6 +160,6 @@ func TestUndoSendToastActionEndsAtSendAfter(t *testing.T) {
 	h.tt.Advance(core.UndoSendWindow + time.Second)
 	h.tt.Frame()
 	if h.tt.HasText(i18n.T("outbox.undo")) || !h.tt.HasText(i18n.T("outbox.undo.sending")) {
-		t.Fatalf("after the window, held: %q, want the toast without 撤销", h.tt.Texts())
+		t.Fatalf("after the window, held: %q, want the toast without Undo", h.tt.Texts())
 	}
 }

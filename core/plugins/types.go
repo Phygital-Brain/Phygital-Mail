@@ -112,7 +112,7 @@ type ConfigSnapshot struct {
 }
 
 // EgressFor is the egress rule for one call of kind into plugin m (plan 4
-// 规格解释): the hosts its Invocation may fetch from, and whether the call
+// spec interpretation): the hosts its Invocation may fetch from, and whether the call
 // needs an egress approval listing them first. granted: the plugin's current
 // permissions are granted; holdsMail: the plugin was ever handed mail content
 // (its storage may keep it, across calls, updates and restarts); scopeReadMail:

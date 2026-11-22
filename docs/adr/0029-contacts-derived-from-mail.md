@@ -1,11 +1,11 @@
-# 联系人从邮件整理，只读
+# Contacts are derived from mail, read-only
 
-「联系人」是和邮件、助手平级的顶层页面，但联系人不单独保存：每次都从本机已同步的邮件按地址（`AddrKey`）整理出来，跨账户合并，不含用户自己的账户。所以联系人不能新建、编辑、删除，也不和 CardDAV、Google、iCloud 等外部通讯录同步；同一个人的几个地址算几个联系人。⌘K 搜索里的「联系人」分组用的是同一套整理。
+"Contacts" is a top-level page, at the same level as Mail and the Assistant. But contacts are not stored on their own. Each time, they are derived from the mail already synced on this machine, by address (`AddrKey`), merged across accounts, and excluding the user's own accounts. So contacts cannot be created, edited or deleted, and they are not synced with external address books such as CardDAV, Google or iCloud. Several addresses of the same person count as several contacts. The "Contacts" group in ⌘K search uses the same derivation.
 
-外部通讯录同步与多地址归并部分已由 [0040](0040-readonly-carddav-address-books.md) 演进补充：支持接入只读 CardDAV 通讯录作为数据源，联系人列表与 ⌘K 搜索按共享邮箱归并名片与邮件往来，写信补全仍按单个邮箱地址展开；Phygital Mail 内不新建或编辑联系人的原则不变。
+The part about external address book sync and merging multiple addresses has been extended by [0040](0040-readonly-carddav-address-books.md). Read-only CardDAV address books can be connected as a data source. The contact list and ⌘K search merge cards with mail activity by shared mailbox. Compose autocomplete still expands per single mailbox address. The principle that Phygital Mail does not create or edit contacts is unchanged.
 
-联系人页上的退订、全部归档、屏蔽都是用户每次亲手触发的操作，不会变成「这个发件人以后都这样处理」的规则，所以不违反 [0014](0014-labels-local-manual-wins.md)。退订照旧只认邮件头（见 GLOSSARY「一键退订」），mailto 退订只生成草稿（[0003](0003-no-extension-can-send.md)）。
+Unsubscribe, archive all and block on the Contacts page are each triggered by the user by hand every time. They do not become a rule like "always handle this sender this way from now on", so they do not violate [0014](0014-labels-local-manual-wins.md). Unsubscribe still uses mail headers only (see GLOSSARY "One-click unsubscribe"), and a mailto unsubscribe only generates a draft ([0003](0003-no-extension-can-send.md)).
 
 ## Considered Options
 
-单独建一张可编辑的联系人表，可以改名、合并地址，但要处理它和邮件不一致的情况，现在没有这个需求。等邮件多到每次整理变慢时，再加一张由邮件推导的缓存表，它仍然只读。
+A separate editable contacts table would allow renaming and merging addresses. But it would have to handle inconsistency with the mail, and there is no such need now. When there is so much mail that each derivation gets slow, we add a cache table derived from mail. It stays read-only.

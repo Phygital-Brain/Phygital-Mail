@@ -46,7 +46,7 @@ type settingsPage struct {
 	accountOrder  ui.ListState // the sidebar's accounts, dragged to reorder them
 	forms         map[int64]*accountForm
 	usage         map[int64]int64    // attachment cache bytes per account; absent until read
-	boxes         map[int64]*mailbox // 邮箱行为 per account; absent until read
+	boxes         map[int64]*mailbox // Mailbox behaviour per account; absent until read
 	dialog        string             // the open dialog: "password", "client", "servers", "remove", "cache"; "" none
 	dlgAcc        int64              // the account the dialog is about
 	dlgGen        uint64             // bumped per dialog opened; an older dialog's result leaves it alone
@@ -72,17 +72,17 @@ type settingsPage struct {
 	importErr     error                                                                          // ImportAccounts's failure
 	update        func(ctx context.Context, id int64, p core.AccountPatch) (core.Account, error) // tests swap it
 
-	clients   map[string]mcpclients.State // 接入 AI 应用: how each AI app stands, as last read
-	logFilter maskLogFilter               // what 脱敏记录 lists
+	clients   map[string]mcpclients.State // AI apps: how each AI app stands, as last read
+	logFilter maskLogFilter               // what Masking log lists
 
 	// general
 	st, shown   core.Settings         // what the controls are bound to, and what they showed last frame
 	noTrans     bool                  // the no-translate language list is open
-	translators []core.TranslatorInfo // the 翻译方式 choices, read on opening General
-	mask        maskDraft             // 隐私脱敏's text fields
-	proxy       proxyDraft            // 网络代理's mode and custom fields
-	maskLog     []core.MaskRecord     // 脱敏记录, newest first, as last read
-	recognition recognitionModelState // 识别模型's row
+	translators []core.TranslatorInfo // the Translate with choices, read on opening General
+	mask        maskDraft             // Privacy masking's text fields
+	proxy       proxyDraft            // Network proxy's mode and custom fields
+	maskLog     []core.MaskRecord     // Masking log, newest first, as last read
+	recognition recognitionModelState // Recognition model's row
 
 	keychain    error // the keychain probe's result
 	keychainSet bool  // the probe finished
@@ -205,7 +205,7 @@ func (p *settingsPage) refresh(hints []events.Event) {
 					p.translators = list
 				}
 			})
-	case sec == "skills": // its own list only: the plugin directory is 插件's to refresh
+	case sec == "skills": // its own list only: the plugin directory is Plugins's to refresh
 		if hints == nil || slices.ContainsFunc(hints, func(ev events.Event) bool { return ev.Type == events.SkillsChanged }) {
 			p.ext.loadSkills()
 		}
@@ -216,7 +216,7 @@ func (p *settingsPage) refresh(hints []events.Event) {
 			p.ext.loadSkills()
 		}
 		if hints == nil { // opened: the directory may have changed since
-			p.ext.onDirectory = false // 插件 is its way back
+			p.ext.onDirectory = false // Plugins is its way back
 			p.ext.refreshRegistry()
 		}
 	case sec == "about" && hints == nil:
@@ -237,18 +237,18 @@ func (p *settingsPage) refresh(hints []events.Event) {
 	case isPrivacyPage(sec):
 		p.readSecurityProgress()
 		if slices.ContainsFunc(hints, func(ev events.Event) bool { return ev.Type == events.SettingsChanged }) {
-			p.readRecognitionModel() // 识别模型 may have been turned on or off
+			p.readRecognitionModel() // Recognition model may have been turned on or off
 		}
 	case sec == "masklog" && hints == nil:
 		p.readMaskLog()
 	case sec == "rules" && hints == nil:
 		p.rules.closeEditor()
 		p.rules.load()
-		if m := p.rules.pending; m != nil { // 为类似邮件创建规则
+		if m := p.rules.pending; m != nil { // create a rule for similar mail
 			p.rules.pending = nil
 			p.rules.fromMail(*m)
 		}
-		if w := p.rules.assistantRule; w != nil { // Assistant's 在编辑器里修改
+		if w := p.rules.assistantRule; w != nil { // Assistant's Edit in the Editor
 			p.rules.assistantRule = nil
 			p.rules.fromAssistant(*w)
 		}
@@ -490,7 +490,7 @@ func settingSelect[T comparable](c *ui.Context, label string, sel *T, opts []kit
 	return kit.SelectWith(c, kit.SelectOpts{MinWidth: theme.SettingsControlWidth, MaxWidth: theme.SettingsSelectMax, Flat: true}, sel, opts).Label(label)
 }
 
-// privacyView is a page of 隐私与安全: masking with its log (the keychain's
+// privacyView is a page of Privacy & security: masking with its log (the keychain's
 // state stands by its title), the sender security checks, remote images with
 // the senders trusted to load them, or the blocked senders.
 func (p *settingsPage) privacyView(c *ui.Context, sec string) {
@@ -548,7 +548,7 @@ func (a *App) localAPIPath() string {
 	return filepath.Join(dir, rpc.SocketName)
 }
 
-// localAPIView is the Local API (本机 API), the 接入 AI 应用 page: its
+// localAPIView is the Local API (Local API), the AI apps page: its
 // switch and what phygital-mail mcp may send, and the socket to copy while it runs;
 // then the AI apps and the MCP client config. What it can reach is the
 // section's footnote.
@@ -601,7 +601,7 @@ func (p *settingsPage) localAPIView(c *ui.Context) {
 	}
 }
 
-// modelsPage is 模型: the model services and the models the features use.
+// modelsPage is Models: the model services and the models the features use.
 func (p *settingsPage) modelsPage(c *ui.Context) {
 	m := p.models
 	pageHeading(c, pageName("models"), i18n.T("settings.models.desc"), func() {
@@ -610,7 +610,7 @@ func (p *settingsPage) modelsPage(c *ui.Context) {
 	m.view(c)
 }
 
-// featuresPage is AI 功能: the features that use the models, and the
+// featuresPage is AI features: the features that use the models, and the
 // languages and translation they use (aiFeaturesView).
 func (p *settingsPage) featuresPage(c *ui.Context) {
 	pageHeading(c, pageName("features"), i18n.T("settings.ai.sub"))
@@ -627,7 +627,7 @@ func (p *settingsPage) mcpPage(c *ui.Context) {
 	p.ext.confirmView(c)
 }
 
-// clientsPage is 接入 AI 应用: the AI apps that use Phygital Mail through the Local
+// clientsPage is AI apps: the AI apps that use Phygital Mail through the Local
 // API (localAPIView).
 func (p *settingsPage) clientsPage(c *ui.Context) {
 	pageHeading(c, pageName("clients"), i18n.T("settings.clients.sub"))
@@ -845,7 +845,7 @@ func (p *settingsPage) remoteImagesView(c *ui.Context) {
 }
 
 // trustedView lists the senders whose remote images load at once, each
-// with a remove (始终信任此发件人 adds them).
+// with a remove (Always trust this sender adds them).
 func (p *settingsPage) trustedView(c *ui.Context) {
 	t, a := theme.Of(c), p.a
 	var rows []func()
@@ -904,7 +904,7 @@ var phygitalMailExe = sync.OnceValue(func() string {
 })
 
 // mcpConfig is the MCP client entry that runs phygital-mail mcp on this data
-// directory, for an app to copy (接入 AI 应用 writes it for the ones it knows).
+// directory, for an app to copy (AI apps writes it for the ones it knows).
 func (a *App) mcpConfig() string {
 	s := a.mcpServer()
 	exe, _ := json.Marshal(s.Command)

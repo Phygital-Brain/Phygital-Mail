@@ -248,7 +248,7 @@ func TestFormatAddressQuotesLocalPart(t *testing.T) {
 // UTF-8: decoded by an HTML <meta charset> when MIME names none, otherwise
 // never guessed into another script (#151).
 func TestValidText(t *testing.T) {
-	gbk := "\xc7\xeb\xb2\xe9\xca\xd5\xb7\xa2\xc6\xb1" // 请查收发票
+	gbk := "\xc7\xeb\xb2\xe9\xca\xd5\xb7\xa2\xc6\xb1" // Chinese for "please check the invoice"
 	for _, tc := range []struct {
 		name, in, cs string
 		html         bool
@@ -265,8 +265,8 @@ func TestValidText(t *testing.T) {
 	}
 	for name, in := range map[string]string{
 		"gbk":       gbk,
-		"euc-kr":    "\xbe\xc8\xb3\xe7\xc7\xcf\xbc\xbc\xbf\xe4", // 안녕하세요, not 救崇窍技夸
-		"shift_jis": "\x82\xb1\x82\xf1\x82\xc9\x82\xbf\x82\xcd", // こんにちは, not 偙傫偵偪偼
+		"euc-kr":    "\xbe\xc8\xb3\xe7\xc7\xcf\xbc\xbc\xbf\xe4", // Korean greeting, not CJK mojibake
+		"shift_jis": "\x82\xb1\x82\xf1\x82\xc9\x82\xbf\x82\xcd", // Japanese greeting, not CJK mojibake
 	} {
 		got := mail.ValidText([]byte(in), "utf-8", false)
 		assert.True(t, utf8.Valid(got) && !strings.ContainsFunc(string(got), func(r rune) bool { return unicode.Is(unicode.Han, r) }), "%s labelled utf-8: %q", name, got)

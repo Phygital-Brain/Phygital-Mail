@@ -45,7 +45,7 @@ func TestMasksADisplayNameInTheHeaderAndTheText(t *testing.T) {
 	require.NoError(t, err)
 
 	names := regexp.MustCompile(`\{\{NAME_[a-z2-7]{12}\}\}`).FindAllString(out, -1)
-	require.Len(t, names, 7, out) // 张三 in the question, From and the text; Li, Na twice; Robert Smith twice
+	require.Len(t, names, 7, out) // a Chinese name in the question, From and the text; Li, Na twice; Robert Smith twice
 	assert.NotContains(t, out, "张三")
 	assert.NotContains(t, out, "Robert Smith")
 	assert.NotContains(t, out, "Li, Na")
@@ -126,7 +126,7 @@ func TestSetKnownNamesMasksAndRetractsWithoutAffectingHeaderNames(t *testing.T) 
 	require.NoError(t, err)
 	assert.Equal(t, "请给张伟和 Elena Rostova 发会议邀请。", out)
 
-	// Turn names on, plus learn a header name ("陈明") and shorter prefix ("Robert").
+	// Turn names on, plus learn a header name (a Chinese name) and shorter prefix ("Robert").
 	m.SetNames(true)
 	_, err = m.Text("From: 陈明 <chen@example.com>, Robert <rob@example.com>\n\nHi")
 	require.NoError(t, err)
@@ -146,8 +146,8 @@ func TestSetKnownNamesMasksAndRetractsWithoutAffectingHeaderNames(t *testing.T) 
 	assert.Contains(t, masked, "user@example.com")
 	assert.Equal(t, src, m.Restore(masked))
 
-	// Retracting card names stops masking 张伟 and Elena Rostova on new texts,
-	// while prior placeholders still restore and header-learned 陈明 stays masked!
+	// Retracting card names stops masking a Chinese name and Elena Rostova on new texts,
+	// while prior placeholders still restore and the header-learned Chinese name stays masked!
 	m.SetKnownNames(nil)
 	assert.Equal(t, src, m.Restore(masked), "already-issued placeholders must still restore")
 

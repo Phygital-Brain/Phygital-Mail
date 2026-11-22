@@ -270,7 +270,7 @@ func startHeadlessServer(ctx context.Context, dataDir string, stderr io.Writer, 
 	}
 
 	// No interface is in front yet: a backend the interface started follows
-	// 后台同步 until one reports foreground (a login start under 一直继续 may
+	// Background sync until one reports foreground (a login start under Always keep receiving may
 	// never get one). The user's --headless has no window to be behind.
 	st, stErr := svc.GetSettings(ctx)
 	if stErr == nil && uiStarted {
@@ -393,7 +393,7 @@ func notifyMCPSend(sink app.NotificationSink, id int64) bool {
 var followMu sync.Mutex
 
 // followLocalAPI turns external access on srv on or off as Settings.LocalAPI
-// now says (接入 AI 应用), for a backend the interface started.
+// now says (AI apps), for a backend the interface started.
 func followLocalAPI(ctx context.Context, svc *core.Service, srv *rpc.Server) {
 	followMu.Lock()
 	defer followMu.Unlock()
@@ -412,7 +412,7 @@ func followLocalAPI(ctx context.Context, svc *core.Service, srv *rpc.Server) {
 	}
 }
 
-// quitFromTray is the tray's 退出并停止收信: with an interface connected, it
+// quitFromTray is the tray's Quit and Stop Receiving: with an interface connected, it
 // asks it to quit first (QuitRequested), so it saves what it holds, and the
 // backend stops once it has quit (Service.StopWhenUIQuits); stop is the
 // backend's usual close path. An interface that cancels its quit (unsaved
@@ -571,9 +571,9 @@ func (t *backendTray) Start() {
 	t.scheduleCodesTimer()
 }
 
-// quit is the tray's Quit: under 一直继续 (BackgroundReceiveAlways) with an
+// quit is the tray's Quit: under Always keep receiving (BackgroundReceiveAlways) with an
 // interface connected it only asks the interface to quit, receiving going on;
-// otherwise (nothing else to quit) it is onQuit, as 退出并停止收信 is.
+// otherwise (nothing else to quit) it is onQuit, as Quit and Stop Receiving is.
 func (t *backendTray) quit() {
 	go func() {
 		st, err := t.svc.GetSettings(t.ctx)

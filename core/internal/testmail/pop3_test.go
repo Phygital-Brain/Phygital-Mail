@@ -153,7 +153,7 @@ func TestPOP3WindowSince(t *testing.T) {
 	}
 }
 
-// 加载更早 fetches the mail the window left out, newest first, page by page.
+// Load older mail fetches the mail the window left out, newest first, page by page.
 func TestPOP3Older(t *testing.T) {
 	s := testmail.StartPOP3(t)
 	a := s.Deliver(backendtest.Message("a@example.com", "a"))
@@ -342,7 +342,7 @@ func TestPOP3PageBytes(t *testing.T) {
 	}
 }
 
-// 加载更早 reaches mail a date window left out after the oldest one held: a
+// Load older mail reaches mail a date window left out after the oldest one held: a
 // late delivery with an old date.
 func TestPOP3OlderAfterLateOldDate(t *testing.T) {
 	s := testmail.StartPOP3(t)

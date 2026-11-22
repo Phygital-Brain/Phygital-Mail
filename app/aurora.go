@@ -125,7 +125,7 @@ func (a *App) rail(c *ui.Context) {
 		if !t.Dark {
 			icon, next = "moon", "dark"
 		}
-		label := i18n.T("settings.theme") // not 浅色 or 深色: Settings' own pictures are named so
+		label := i18n.T("settings.theme") // not Light or Dark: Settings' own pictures are named so
 		btn("", icon, label, func() {
 			st := a.settings
 			st.Theme = next

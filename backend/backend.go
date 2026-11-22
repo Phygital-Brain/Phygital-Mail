@@ -1,5 +1,5 @@
 // Package backend is the seam between Phygital Mail and a mail protocol (ADR 0037).
-// A protocol backend (GLOSSARY: 协议后端) speaks its protocol and hands over
+// A protocol backend (GLOSSARY: protocol backend) speaks its protocol and hands over
 // protocol-neutral change sets; storing them, claiming, orphans, merging and
 // the order of a sync round stay local. This package and its backends depend
 // on neither core nor store.
@@ -86,7 +86,7 @@ type CredentialsFunc func(ctx context.Context) (Credentials, error)
 type FolderRef string
 
 // MessageRef is an opaque server location of a message within one folder
-// (GLOSSARY: 服务器位置): IMAP encodes UIDVALIDITY and UID, JMAP uses the
+// (GLOSSARY: server location): IMAP encodes UIDVALIDITY and UID, JMAP uses the
 // Email id. Only the backend that gave it reads it.
 type MessageRef string
 
@@ -256,7 +256,7 @@ type SyncRequest struct {
 	Only    []FolderRef               // sync only these folders (a Watch wake); nil for all
 	Window  Window
 	// Older, with Only, fetches only up to this many messages of each folder
-	// that the window left out, newest first (the user's 加载更早); more then
+	// that the window left out, newest first (the user's LoadEarlier); more then
 	// reports that the server holds still more. ErrNotSynced: a full sync of
 	// the folder comes first.
 	Older int
@@ -341,7 +341,7 @@ type RemoveFromFolder struct{ At Location }
 // it has one.
 type Delete struct{ At Location }
 
-// Purge deletes the message at At for good (永久删除).
+// Purge deletes the message at At for good (Delete permanently).
 type Purge struct {
 	At Location
 	// Confirm, if set, is asked again before each step that brings the
@@ -398,7 +398,7 @@ type Result struct {
 }
 
 // Feature is something a backend may or may not do on an account (GLOSSARY:
-// 协议能力). A difference that changes the user's data is a different
+// protocol capabilities). A difference that changes the user's data is a different
 // Feature; one of precision or matching is a note on the same Feature.
 type Feature string
 

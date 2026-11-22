@@ -84,7 +84,7 @@ func TestProposeRuleNamesEverythingItTakes(t *testing.T) {
 	assert.Equal(t, "{from}/{date} {subject}", rs[0].Doc.Actions[0].Naming)
 }
 
-// The user's 保存规则 saves the rule as proposed, turned on.
+// The user's Save Rule saves the rule as proposed, turned on.
 func TestAcceptingAProposalSavesTheRule(t *testing.T) {
 	e := newApprovalEnv(t)
 	a := e.propose(t, archiveProposal)
@@ -120,7 +120,7 @@ func TestAForwardProposalNeedsTheRecipientConfirmed(t *testing.T) {
 	assert.Equal(t, "To accounting", rs[0].Doc.Name, "the edit confirms; it does not change the rule")
 }
 
-// 拒绝 saves nothing.
+// Reject saves nothing.
 func TestRejectingAProposalSavesNothing(t *testing.T) {
 	e := newApprovalEnv(t)
 	a := e.propose(t, forwardProposal)
@@ -129,7 +129,7 @@ func TestRejectingAProposalSavesNothing(t *testing.T) {
 	assert.Empty(t, e.savedRules(t))
 }
 
-// 在编辑器里修改 hands the proposed rule to the editor and ends the card
+// Edit in the Editor hands the proposed rule to the editor and ends the card
 // unsaved: the rule is saved only if the user saves it there.
 // A proposal with an Assistant action names, besides the forward recipients, the
 // host of the model service its actions would send mail to.
@@ -189,7 +189,7 @@ func TestAnInvalidProposalIsRefused(t *testing.T) {
 }
 
 // aiRules gives the env a default model on a fake service, with the
-// classifier off (it would ask the model too), and 「智能」's rule switch as on.
+// classifier off (it would ask the model too), and Intelligence's rule switch as on.
 func (e *syncEnv) aiRules(t *testing.T, on bool) *testllm.Server {
 	t.Helper()
 	srv := testllm.Start(t, "openai")
@@ -221,7 +221,7 @@ func draftReplyRule() RuleDoc {
 
 const cardNumber = "4111 1111 1111 1111"
 
-// Rule AI actions are off until the user turns them on in 「智能」: no rule
+// Rule AI actions are off until the user turns them on in Intelligence: no rule
 // takes one, and a rule that has one fails it, sending nothing to the model.
 func TestRuleAIActionsAreRefusedWhileTheSwitchIsOff(t *testing.T) {
 	e := newSyncedEnv(t)
@@ -241,7 +241,7 @@ func TestRuleAIActionsAreRefusedWhileTheSwitchIsOff(t *testing.T) {
 	assert.Zero(t, e.count(t, "SELECT count(*) FROM drafts"))
 }
 
-// 让 Assistant 起草回复 writes a reply draft from what the masked mail gave the
+// Have Assistant draft a reply writes a reply draft from what the masked mail gave the
 // model, and nothing more: it is never sent.
 func TestRuleDraftReplyOnlyDrafts(t *testing.T) {
 	e := newSyncedEnv(t)
@@ -287,7 +287,7 @@ func TestRuleAIActionTimesOut(t *testing.T) {
 	assert.Zero(t, e.count(t, "SELECT count(*) FROM drafts"))
 }
 
-// 让 Assistant 提取要点 writes the key points the model gave into the folder, as
+// Have Assistant save key points writes the key points the model gave into the folder, as
 // the file actions name their files.
 func TestRuleKeyPointsWritesTheFolder(t *testing.T) {
 	e := newSyncedEnv(t)

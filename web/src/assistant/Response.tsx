@@ -39,7 +39,7 @@ const htmlAsText = () => (tree: Node) => {
   walk(tree);
 };
 /**
- * Punctuation and spaces beyond ASCII (the CJK ，。, curly quotes), as mygo ends autolinks at:
+ * Punctuation and spaces beyond ASCII (the CJK full-width comma and full stop, curly quotes), as mygo ends autolinks at:
  * never part of a bare URL. Dashes and connectors go on, as letters do (ｶﾀｶﾅ, IDN hosts).
  */
 const URL_STOP = /(?=\P{ASCII})(?![\p{Pd}\p{Pc}])[\p{P}\s]/u;

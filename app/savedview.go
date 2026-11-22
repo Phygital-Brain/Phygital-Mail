@@ -19,11 +19,11 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// viewUndoWindow is how long the toast after an archive or 移出 offers to undo it.
+// viewUndoWindow is how long the toast after an archive or Remove offers to undo it.
 const viewUndoWindow = core.UndoArchiveWindow
 
 // viewRefreshEvery rereads an open view with nothing else changing,
-// so that 等待回复 shows on time.
+// so that Awaiting reply shows on time.
 const viewRefreshEvery = time.Hour
 
 // savedRoute is the mail page's view of a view.
@@ -319,7 +319,7 @@ func threadOf(it mailItem) int64 {
 	return it.Msg.ThreadID
 }
 
-// viewMenu is a row's view entries: 移出, 添加到视图 and 存为视图.
+// viewMenu is a row's view entries: Remove, Add to view and Save as view.
 func (p *mailPage) viewMenu(m *ui.Menu, on []mailItem) {
 	id := p.savedViewID()
 	if b, ok := p.savedView(id); ok && !p.searched {
@@ -489,7 +489,7 @@ func (p *mailPage) viewFromMail(it mailItem) {
 // viewlessSpan is the search span with no date condition: this year.
 const viewlessSpan = 4
 
-// savableSearch is whether a search can be a view with the same results: 未读
+// savableSearch is whether a search can be a view with the same results: Unread
 // is the conversation's, where a search's is the message's.
 func (p *mailPage) savableSearch() bool {
 	return p.searched && p.sf.span != viewlessSpan && !p.sf.unread
@@ -577,7 +577,7 @@ func (r *reader) loadWhy() {
 	})
 }
 
-// viewBand is the status above the conversation, in a view, with 写催促信
+// viewBand is the status above the conversation, in a view, with Write a follow-up
 // while it waits on someone.
 func (r *reader) viewBand(c *ui.Context) {
 	w := r.why

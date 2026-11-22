@@ -418,7 +418,7 @@ export const assistantCreateSkill = (): AssistantHistory => {
   });
 };
 
-/** The quote picker's hits (invented UI: the mockup shows only 引用邮件). */
+/** The quote picker's hits (invented UI: the mockup shows only Quote mail). */
 export const mailHits: MailHit[] = [
   {
     id: 41,

@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 )
 
-// What is done with a category's values (Config.Actions): 遮住 sends
-// placeholders; 仅警告 sends them as they are, and they are recorded; 拦截
+// What is done with a category's values (Config.Actions): Mask sends
+// placeholders; Warn only sends them as they are, and they are recorded; Block
 // sends nothing of the request (docs/adr/0025-mask-at-cloud-egress.md).
 const (
 	Mask  = "mask"
@@ -50,13 +50,13 @@ func (e *BlockedError) with(cats ...string) *BlockedError {
 }
 
 // What found a value (Hit.Source): a rule, the user's or a built-in one, or
-// a value known before; or 识别模型 (Config.Recognizer).
+// a value known before; or the recognition model (Config.Recognizer).
 const (
 	SourceRule       = "rule"
 	SourceRecognizer = "recognizer"
 )
 
-// Hit is a value masking found in a request, as it is recorded (脱敏记录):
+// Hit is a value masking found in a request, as it is recorded (masking log):
 // its kind and category, its first character and its length in characters,
 // never the value itself; Action, what was done with it; and Source, what
 // found it.
@@ -138,7 +138,7 @@ type tag struct {
 	found   *Found
 }
 
-// Tag says ctx's requests are for feature (总结, Assistant …), as Record is told,
+// Tag says ctx's requests are for feature (Summarize, Assistant …), as Record is told,
 // and gathers what they find in found too, if set.
 func Tag(ctx context.Context, feature string, found *Found) context.Context {
 	return context.WithValue(ctx, tagKey{}, tag{feature, found})

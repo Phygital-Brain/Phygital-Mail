@@ -1,12 +1,12 @@
-# 一个数据目录只有一个拥有者，其他进程只能走本机 API
+# One data directory has one owner. Other processes use the local API only
 
-GUI 或 `--headless` 在打开数据库前取得数据目录里的排他锁 `mail.lock`，持有到退出，后来的进程直接失败。其他进程（`phygital-mail mcp`、`phygital-mail call`、用户自己的程序）不能打开数据库，只能通过拥有者在 `mail.sock` 上提供的 JSON-RPC 2.0 本机 API 访问，方法和 `core.Service` 一一对应。这样 SQLite、同步和操作队列始终只有一个写入者。
+The GUI or `--headless` takes the exclusive lock `mail.lock` in the data directory before it opens the database. It holds the lock until it exits. A process that starts later fails at once. Other processes (`phygital-mail mcp`, `phygital-mail call`, the user's own programs) cannot open the database. They can only use the JSON-RPC 2.0 local API that the owner serves on `mail.sock`. Its methods map one to one to `core.Service`. This way SQLite, sync and the operation queue always have one writer.
 
-开关、token 与角色部分已由 [0038](0038-backend-process-owns-the-engine.md) 修订：拥有者运行时 `mail.sock` 和界面的 `ui-token`（0600，只能声明 `ui` 角色）始终存在；「智能 › 接入 AI 应用」开关默认仍关闭，只管外部客户端（`full`、`mcp`）能否接入及 `api-token`（0600，不能声明 `ui` 角色）是否存在，关闭时删去 `api-token` 并断开已有的外部连接。用户显式用 `--headless` 启动时对外部客户端仍总是开放。
+The switch, token and role parts are amended by [0038](0038-backend-process-owns-the-engine.md). While the owner runs, `mail.sock` and the UI `ui-token` (0600, can claim only the `ui` role) always exist. The switch "Intelligence › Connect AI apps" is still off by default. It only controls whether external clients (`full`, `mcp`) can connect and whether `api-token` (0600, cannot claim the `ui` role) exists. When it is turned off, `api-token` is deleted and the existing external connections are closed. When the user starts with `--headless` explicitly, external clients are always allowed.
 
 ## Consequences
 
-- 连接先用 `api-token`（每次启动重新生成，权限 0600）认证，并声明角色：`full` 可调用全部方法，`mcp` 只能用只读方法加草稿相关的白名单。
-- 信任边界是同一个系统用户：token 防的是其他用户，不防同一用户的程序；`mcp` 角色是最小权限，不是隔离。
-- GUI 里本机 API 默认关闭，要在「智能 › 接入 AI 应用」里打开；`--headless` 下总是开启。
-- GUI 只能通过 Service 访问核心，不直接读数据库，由 import 边界测试保证。
+- A connection first authenticates with `api-token` (new on each start, permission 0600) and claims a role. `full` can call all methods. `mcp` can use only the read-only methods plus an allowlist for drafts.
+- The trust boundary is the same OS user. The token protects against other users, not against programs of the same user. The `mcp` role is least privilege, not isolation.
+- In the GUI the local API is off by default. The user turns it on in "Intelligence › Connect AI apps". With `--headless` it is always on.
+- The GUI reaches the core only through Service. It does not read the database directly. An import boundary test enforces this.

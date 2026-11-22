@@ -120,7 +120,7 @@ func (v *rulesView) ready() bool {
 		(v.a.settings.RuleAI || !usesAI(*d))
 }
 
-// editorTitle is the editor's heading and breadcrumb: the rule's name, or 新建规则.
+// editorTitle is the editor's heading and breadcrumb: the rule's name, or New rule.
 func (v *rulesView) editorTitle() string {
 	if v.edit.ID != 0 {
 		return ruleName(v.edit.Doc)
@@ -129,8 +129,8 @@ func (v *rulesView) editorTitle() string {
 }
 
 // editor is the full-height borderless split: the rule's form scrolling on the
-// left (名称 & 运行方式, 当, 如果, 就) and the live matching-mail preview on the
-// right. 规则 is the way back (Breadcrumb).
+// left (Name & How it runs, When, If, Then) and the live matching-mail preview on the
+// right. Rule is the way back (Breadcrumb).
 func (v *rulesView) editor(c *ui.Context) {
 	th := c.Theme()
 	d := &v.edit.Doc
@@ -159,7 +159,7 @@ func (v *rulesView) editor(c *ui.Context) {
 }
 
 // banners say where the editor's rule came from: a mail (with conditions
-// to add) or Assistant (with what was asked, and 回到对话).
+// to add) or Assistant (with what was asked, and Back to Conversation).
 func (v *rulesView) banners(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	d := &v.edit.Doc
@@ -199,8 +199,8 @@ func (v *rulesView) banners(c *ui.Context) {
 	}
 }
 
-// form is the editor's column of macOS-style settings cards: basic (名称 & 运行方式),
-// 当, 如果 (unified condition groups), and 就 (draggable action rows).
+// form is the editor's column of macOS-style settings cards: basic (Name & How it runs),
+// When, If (unified condition groups), and Then (draggable action rows).
 func (v *rulesView) form(c *ui.Context) {
 	a := v.a
 	labels := make([]kit.Option[string], len(a.labels))
@@ -213,7 +213,7 @@ func (v *rulesView) form(c *ui.Context) {
 	v.thenSection(c, labels)
 }
 
-// basicSection is 名称 and 运行方式 in one settings card.
+// basicSection is Name and How it runs in one settings card.
 func (v *rulesView) basicSection(c *ui.Context) {
 	d := &v.edit.Doc
 	settingsCard(c, func() {
@@ -237,7 +237,7 @@ func (v *rulesView) basicSection(c *ui.Context) {
 	})
 }
 
-// whenSection is 当: the trigger (with its label or verdict when applicable)
+// whenSection is When: the trigger (with its label or verdict when applicable)
 // and the receiving account scope.
 func (v *rulesView) whenSection(c *ui.Context, labels []kit.Option[string]) {
 	a := v.a
@@ -342,7 +342,7 @@ type condEditorOpts struct {
 	row         func(*core.RuleCondition)
 }
 
-// condGroupConnector draws the centered ─── 且 ▾ ─── / ─── 或 ▾ ─── pill joining
+// condGroupConnector draws the centered ─── AND ▾ ─── / ─── OR ▾ ─── pill joining
 // two condition groups; clicking flips between MatchAll and MatchAny.
 func condGroupConnector(c *ui.Context, match *string) {
 	th := c.Theme()
@@ -355,7 +355,7 @@ func condGroupConnector(c *ui.Context, match *string) {
 	})
 }
 
-// condMatchButton draws the compact 满足全部条件 ▾ / 满足任一条件 ▾ toggle in a
+// condMatchButton draws the compact Match all conditions ▾ / Match any condition ▾ toggle in a
 // group header; clicking flips the group's match mode.
 func condMatchButton(c *ui.Context, match *string) {
 	label := i18n.T("settings.rules.match." + *match)
@@ -364,9 +364,9 @@ func condMatchButton(c *ui.Context, match *string) {
 }
 
 // condEditor renders the unified default-1-group condition editor shared by
-// Rules and Saved Views: a single card by default (showing 满足全部条件 ▾ once
-// it has 2+ rows, and + 添加条件 inside), + 添加条件组 in the section header,
-// and independent cards joined by ─── 且 ▾ ─── once 2+ groups exist.
+// Rules and Saved Views: a single card by default (showing Match all conditions ▾ once
+// it has 2+ rows, and + Add condition inside), + Add condition group in the section header,
+// and independent cards joined by ─── AND ▾ ─── once 2+ groups exist.
 func condEditor(c *ui.Context, conds *[]core.RuleCondition, match *string, o condEditorOpts) {
 	t, th := theme.Of(c), c.Theme()
 	count := len(core.RuleDoc{Conditions: *conds}.Rows())
@@ -380,7 +380,7 @@ func condEditor(c *ui.Context, conds *[]core.RuleCondition, match *string, o con
 		add := core.RuleCondition{Field: core.FieldSubject, Op: core.OpContains}
 		if len(list) > 0 {
 			if f := list[len(list)-1].Field; textField(f) {
-				add.Field = f // 发件人 a 或 发件人 b, most often
+				add.Field = f // From a OR From b, most often
 			}
 		}
 		return add
@@ -514,7 +514,7 @@ func condEditor(c *ui.Context, conds *[]core.RuleCondition, match *string, o con
 	})
 }
 
-// ifSection is 如果: the rule's conditions, using the shared condition editor.
+// ifSection is If: the rule's conditions, using the shared condition editor.
 func (v *rulesView) ifSection(c *ui.Context, labels []kit.Option[string]) {
 	t := theme.Of(c)
 	d := &v.edit.Doc
@@ -577,7 +577,7 @@ func ruleSelect[T comparable](c *ui.Context, label string, sel *T, opts []kit.Op
 	return kit.SelectWith(c, o, sel, opts).Label(label).Shrink(0)
 }
 
-// aiOff reports whether an action of kind is an Assistant one that 「智能」 does
+// aiOff reports whether an action of kind is an Assistant one that "Intelligence" does
 // not let rules use: it is listed, but not chosen.
 func (v *rulesView) aiOff(kind string) bool {
 	return !v.a.settings.RuleAI && slices.Contains(core.RuleAIActions, kind)
@@ -586,7 +586,7 @@ func (v *rulesView) aiOff(kind string) bool {
 // ruleActionDrag is an action's index in Doc.Actions while its grip drags it.
 type ruleActionDrag int
 
-// thenSection is 就: its header with + 添加动作, and a single card of
+// thenSection is Then: its header with + Add action, and a single card of
 // draggable action rows separated by inset hairlines.
 func (v *rulesView) thenSection(c *ui.Context, labels []kit.Option[string]) {
 	t, th := theme.Of(c), c.Theme()
@@ -605,7 +605,7 @@ func (v *rulesView) thenSection(c *ui.Context, labels []kit.Option[string]) {
 	})
 }
 
-// actionRow is action i inside the 就 card: drag grip on the left, kind select
+// actionRow is action i inside the Then card: drag grip on the left, kind select
 // and target control in the middle, × remove on the right, and optional sub-block
 // (forward warning, local file export options, or AI note) aligned beneath the select.
 func (v *rulesView) actionRow(c *ui.Context, i int, labels []kit.Option[string]) {
@@ -709,7 +709,7 @@ func (v *rulesView) actionRow(c *ui.Context, i int, labels []kit.Option[string])
 	})
 }
 
-// addActionButton is + 添加动作 in the 就 header and its grouped action menu.
+// addActionButton is + Add action in the Then header and its grouped action menu.
 func (v *rulesView) addActionButton(c *ui.Context) {
 	t := theme.Of(c)
 	d := &v.edit.Doc

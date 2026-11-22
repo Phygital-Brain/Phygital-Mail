@@ -18,7 +18,7 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
 )
 
-// masking opens 隐私脱敏, tall enough to show it whole.
+// masking opens Privacy masking, tall enough to show it whole.
 func (h *harness) masking() {
 	h.t.Helper()
 	h.resize(1440, 3000)
@@ -33,7 +33,7 @@ func TestMaskingRulesSaveOnlyWhenValid(t *testing.T) {
 	h.masking()
 	h.typeUnder(i18n.T("settings.masking.rules"), "BAD (x")
 	h.click(i18n.T("settings.masking.save"))
-	h.see("第 1 行的正则无效")
+	h.see("The pattern on line 1 does not work")
 	h.see("missing closing )")
 	if len(h.app.settings.MaskRules) != 0 {
 		t.Fatalf("an invalid rule was saved: %v", h.app.settings.MaskRules)
@@ -56,7 +56,7 @@ func TestMaskingRuleMayNotTakeABuiltInKind(t *testing.T) {
 	h.masking()
 	h.typeUnder(i18n.T("settings.masking.rules"), "ORDER ORD-\\d+\nphone x\\d+")
 	h.click(i18n.T("settings.masking.save"))
-	h.see("第 2 行的类别名和内置类别重名")
+	h.see("The category name on line 2 is a built-in category's")
 	if len(h.app.settings.MaskRules) != 0 {
 		t.Fatalf("a rule under a built-in kind was saved: %v", h.app.settings.MaskRules)
 	}
@@ -72,7 +72,7 @@ func TestMaskingKeepsAnOldReservedRule(t *testing.T) {
 	h.typeUnder(i18n.T("settings.masking.rules"), "PHONE ext-\\d+")
 	h.typeUnder(i18n.T("settings.masking.allow"), "GitHub")
 	h.click(i18n.T("settings.masking.save"))
-	if h.tt.HasText("第 1 行的类别名和内置类别重名") || p.mask.err != "" {
+	if h.tt.HasText("The category name on line 1 is a built-in category's") || p.mask.err != "" {
 		t.Fatalf("the stored rule stops the save: %q", p.mask.err)
 	}
 	if st, _ := p.mask.edited(p.st); p.maskCheck(st, []int{1}) != "" {
@@ -114,8 +114,8 @@ func TestMaskingCategorySwitches(t *testing.T) {
 	h.see(i18n.T("settings.masking.action.mask"))
 }
 
-// 地址 and 账号 have rows of their own, on by default: 账号's switch turns
-// it off, and 地址's action can be set to 仅警告.
+// Addresses and Accounts have rows of their own, on by default: the Accounts
+// switch turns it off, and the Addresses action can be set to Warn only.
 func TestMaskingAddressAndAccountRows(t *testing.T) {
 	h, _ := withAccount(t)
 	h.masking()
@@ -132,9 +132,17 @@ func TestMaskingAddressAndAccountRows(t *testing.T) {
 	}
 	save, _ := h.tt.Find(i18n.T("settings.masking.save"))
 	row := func(name string) float32 { // a row's middle
-		label, _ := h.tt.Find(i18n.T("settings.masking.cat." + name))
 		help, _ := h.tt.Find(i18n.T("settings.masking.cat." + name + ".help"))
-		return (label.Y + help.Y + help.H) / 2
+		top := float32(-1)
+		for _, a := range h.tt.AccessAll() { // the label right above its help: the sidebar has an Accounts too, and the switch shares the name
+			if a.Name == i18n.T("settings.masking.cat."+name) && a.Bounds.Y+a.Bounds.H <= help.Y && a.Bounds.Y > top {
+				top = a.Bounds.Y
+			}
+		}
+		if top < 0 {
+			t.Fatalf("no %s label above its help", name)
+		}
+		return (top + help.Y + help.H) / 2
 	}
 	h.tt.ClickAt(save.X+save.W-16, row("accounts"))
 	h.drain()
@@ -151,7 +159,7 @@ func TestMaskingAddressAndAccountRows(t *testing.T) {
 	}
 }
 
-// recognitionModelHarness is a harness whose Service downloads 识别模型's files
+// recognitionModelHarness is a harness whose Service downloads the recognition model's files
 // from serve.
 func recognitionModelHarness(t *testing.T, serve http.HandlerFunc) *harness {
 	t.Helper()
@@ -162,7 +170,7 @@ func recognitionModelHarness(t *testing.T, serve http.HandlerFunc) *harness {
 	return h
 }
 
-// Turned on before its files are here, 识别模型 downloads them, saying how
+// Turned on before its files are here, the recognition model downloads them, saying how
 // far it has come; canceled, it is off.
 func TestRecognitionModelDownloadShowsProgressAndCancels(t *testing.T) {
 	h := recognitionModelHarness(t, func(w http.ResponseWriter, r *http.Request) {
@@ -184,7 +192,7 @@ func TestRecognitionModelDownloadShowsProgressAndCancels(t *testing.T) {
 	h.see(i18n.T("settings.masking.recognition_model.missing"))
 }
 
-// A download that fails leaves 识别模型 off, and says why.
+// A download that fails leaves the recognition model off, and says why.
 func TestRecognitionModelDownloadFailureSaysWhy(t *testing.T) {
 	h := recognitionModelHarness(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Write(make([]byte, 330781)) // model_int8.onnx's size, not its contents
@@ -197,7 +205,7 @@ func TestRecognitionModelDownloadFailureSaysWhy(t *testing.T) {
 	}
 }
 
-// Once 识别模型's files are here, its switch turns it on at once, and
+// Once the recognition model's files are here, its switch turns it on at once, and
 // names with it.
 func TestRecognitionModelSwitch(t *testing.T) {
 	h, _ := withAccount(t)
@@ -209,7 +217,7 @@ func TestRecognitionModelSwitch(t *testing.T) {
 	h.until("on, with names", func() bool { st := h.app.settings; return st.RecognitionModel && st.MaskCategories.Names.On })
 }
 
-// installRecognitionModel puts 识别模型's files in dataDir as a download leaves them.
+// installRecognitionModel puts the recognition model's files in dataDir as a download leaves them.
 func installRecognitionModel(t *testing.T, dataDir string) {
 	t.Helper()
 	dir := filepath.Join(dataDir, "cache", "guard", guard.Revision)
@@ -223,20 +231,20 @@ func installRecognitionModel(t *testing.T, dataDir string) {
 	}
 }
 
-// backendModel is a 识别模型 that finds nothing and says what reads it.
+// backendModel is a recognition model that finds nothing and says what reads it.
 type backendModel struct{ backend core.RecognitionModelBackend }
 
 func (backendModel) Recognize(string) ([]mask.Recognized, error) { return nil, nil }
 
 func (b backendModel) Backend() (core.RecognitionModelBackend, error) { return b.backend, nil }
 
-// Once on, 识别模型's row says what reads it: CoreML and its device, or
+// Once on, the recognition model's row says what reads it: CoreML and its device, or
 // the CPU, and why not CoreML where it says.
 func TestRecognitionModelSaysWhatReadsIt(t *testing.T) {
 	for backend, want := range map[core.RecognitionModelBackend]string{
-		{Device: "Neural Engine"}:                               "在 CoreML 上运行（Neural Engine）",
-		{NotCoreML: "CoreML failed: the Neural Engine is busy"}: "在 CPU 上运行，没有用 CoreML：CoreML failed: the Neural Engine is busy",
-		{}: "在 CPU 上运行。",
+		{Device: "Neural Engine"}:                               "Runs on CoreML (Neural Engine).",
+		{NotCoreML: "CoreML failed: the Neural Engine is busy"}: "Runs on the CPU, not CoreML: CoreML failed: the Neural Engine is busy",
+		{}: "Runs on the CPU.",
 	} {
 		t.Run(want, func(t *testing.T) {
 			h := newHarnessWith(t, []coretest.Option{coretest.WithRecognizer(backendModel{backend})},
@@ -252,7 +260,7 @@ func TestRecognitionModelSaysWhatReadsIt(t *testing.T) {
 	}
 }
 
-// failingModel is a 识别模型 that fails with err while it is set.
+// failingModel is a recognition model that fails with err while it is set.
 type failingModel struct{ err atomic.Pointer[error] }
 
 func (f *failingModel) Recognize(string) ([]mask.Recognized, error) {
@@ -262,7 +270,7 @@ func (f *failingModel) Recognize(string) ([]mask.Recognized, error) {
 	return nil, nil
 }
 
-// When 识别模型 fails, its row says why, and that the rules alone mask
+// When the recognition model fails, its row says why, and that the rules alone mask
 // meanwhile; once it reads again, that is gone.
 func TestRecognitionModelRowSaysWhyItFailed(t *testing.T) {
 	md := &failingModel{}
@@ -287,7 +295,7 @@ func TestRecognitionModelRowSaysWhyItFailed(t *testing.T) {
 	h.see(i18n.T("settings.masking.recognition_model.help"))
 }
 
-// When 识别模型 fails for want of its files, its row says they are coming
+// When the recognition model fails for want of its files, its row says they are coming
 // down again.
 func TestRecognitionModelRowSaysItsFilesAreComingDownAgain(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() }))
@@ -314,19 +322,19 @@ func TestRecognitionModelRowSaysItsFilesAreComingDownAgain(t *testing.T) {
 	h.see(i18n.T("settings.masking.recognition_model.redownloading"))
 }
 
-// A summary of mail a blocked category (拦截) holds is not asked: the
+// A summary of mail a blocked category (Block) holds is not asked: the
 // reader says which category held it back.
 func TestABlockedSummarySaysWhy(t *testing.T) {
 	h, acc, llm := aiHarness(t, true, func(st *core.Settings) { noQuick(st); st.MaskCategories.IDs.Action = core.MaskBlock })
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Card", "my card is 4111 1111 1111 1111"))
 	h.openThread(m.ThreadID)
-	h.see("隐私脱敏拦截了这次请求，其中有证件与金融号码")
+	h.see("Privacy masking blocked this request: it contains ID and financial numbers")
 	if n := llm.Requests(); n != 0 {
 		t.Fatalf("%d requests sent", n)
 	}
 }
 
-// 脱敏记录, a page of its own, lists the requests; one opens on what it
+// The masking log, a page of its own, lists the requests; one opens on what it
 // held, by first character and length (a short value by its length only),
 // and the tiles pick the requests by what was done.
 func TestMaskingLogShowsWhatWasSent(t *testing.T) {
@@ -336,18 +344,18 @@ func TestMaskingLogShowsWhatWasSent(t *testing.T) {
 	h.openThread(m.ThreadID)
 	h.until("the summary done", func() bool { s := h.app.mail.reader.ai[m.ID]; return s != nil && s.summary != nil && s.summary.done })
 	h.masking()
-	h.see("最近 30 天：1 次请求，拦截 0 次，1 个值原样发出")
-	h.click("查看脱敏记录")
+	h.see("Last 30 days: 1 request, 0 blocked, 1 value sent as is")
+	h.click("View the masking log")
 	h.until("the log's page", func() bool { return h.app.route.Settings == "masklog" })
-	h.see("有值原样发出")
+	h.see("Sent a value as is")
 	h.click(i18n.T("settings.masking.feature.skill"))
-	h.see("4…，19 个字符")
-	h.see("3 个字符") // bob: short, no first character
-	if h.tt.HasText("4111") || h.tt.HasText("b…，3 个字符") {
+	h.see("4…, 19 characters")
+	h.see("3 characters") // bob: short, no first character
+	if h.tt.HasText("4111") || h.tt.HasText("b…, 3 characters") {
 		t.Fatal("the log shows too much of a value")
 	}
-	h.click("被拦截的请求")
-	h.see("没有符合筛选条件的请求")
+	h.click("Blocked requests")
+	h.see("No request matches")
 }
 
 // A long log shows a page of requests at a time; the tiles count them all.
@@ -373,11 +381,11 @@ func TestMaskingLogPages(t *testing.T) {
 	h.click(i18n.T("settings.masking.log.more"))
 	h.see(last)
 	if h.tt.HasText(i18n.T("settings.masking.log.more")) {
-		t.Fatal("显示更多 stays with nothing more to show")
+		t.Fatal("Show more stays with nothing more to show")
 	}
 }
 
-// A request's values each say what found them: a rule or 识别模型.
+// A request's values each say what found them: a rule or the recognition model.
 func TestMaskingLogShowsWhatFoundEachValue(t *testing.T) {
 	h, _ := withAccount(t)
 	p := h.openSettings("masklog")
@@ -389,15 +397,15 @@ func TestMaskingLogShowsWhatFoundEachValue(t *testing.T) {
 			{At: now, Request: 1, Feature: "assistant", Kind: "BANK_CARD", Category: "ids", First: "4", Len: 19, Action: core.MaskMask, Source: core.MaskSourceRule},
 		}
 	})
-	h.clickLast(i18n.T("settings.masking.feature.assistant")) // the rail has a 助手 too
-	h.see("识别模型")
-	h.see("规则")
+	h.clickLast(i18n.T("settings.masking.feature.assistant")) // the rail has an Assistant too
+	h.see("Recognition model")
+	h.see("Rule")
 }
 
 func TestMaskingCopy(t *testing.T) {
 	h, _ := withAccount(t)
 	h.masking()
-	for _, s := range []string{"隐私脱敏", "phygital-mail mcp", "第三方的人名要靠识别模型", "只支持中文和英文"} {
+	for _, s := range []string{"Privacy masking", "phygital-mail mcp", "other people's names in a mail's text take the recognition model", "it reads Chinese and English only"} {
 		h.see(s)
 	}
 }

@@ -86,7 +86,7 @@ func TestInboxOnlyKeepsForegroundCatchup(t *testing.T) {
 	e.s.workersMu.Lock()
 	wake := e.s.workers[e.acc.ID].wake
 	e.s.workersMu.Unlock()
-	// 节流可以消费普通唤醒，但不能丢掉尚未执行的前台补全请求。
+	// Throttling may consume plain wakeups, but must not drop a pending foreground completion request.
 	require.True(t, waitOrWake(bg, time.Second, wake))
 	e.put(t, "INBOX", msg("watch-again@x"))
 	unlock()
@@ -176,7 +176,7 @@ func TestInboxOnlyFinishesPurges(t *testing.T) {
 				require.NoError(t, mailsync.PushOps(bg, e.s.db, recv, e.acc.ID, e.s.clk().Now()))
 				require.Equal(t, []string{"done"}, e.opStates(t))
 				if scenario == "gmail-awaiting-cleanup" {
-					// 位置已经提交删除，但整轮收尾尚未执行。
+					// The position has committed the deletion, but the end of the whole round has not run yet.
 					_, err := mailsync.Fetch(bg, e.s.db, recv, e.acc.ID, e.s.bus,
 						[]backend.FolderRef{backend.FolderRef(trash), backend.FolderRef(e.roles(t)["all"])})
 					require.NoError(t, err)
@@ -221,7 +221,7 @@ func TestInboxOnlyContinuesExplicitBackfill(t *testing.T) {
 	require.Eventually(t, func() bool {
 		return len(e.stored(t, "Archive")) == 11 && e.count(t, "SELECT count(*) FROM folders WHERE name = 'Archive' AND filled_since IS NOT NULL") == 1
 	}, 5*time.Second, 20*time.Millisecond)
-	// 数据已补齐时最后一轮全量同步可能仍在收尾，等待后续收件箱轮次真正完成。
+	// Once data is filled in, the last full sync may still be finishing; wait for later inbox rounds to really complete.
 	for len(rounds) > 0 {
 		<-rounds
 	}

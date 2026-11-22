@@ -37,6 +37,7 @@ func aiHarness(t *testing.T, llm bool, set func(*core.Settings), setup ...func(*
 		if err != nil {
 			t.Fatal(err)
 		}
+		st.ReadingLanguage = "zh-Hans" // the mail is translated into Chinese, not into the UI's English
 		st.Summary, st.QuickReplies = true, true // off by default; these tests read them unless set turns them off
 		if set != nil {
 			set(&st)
@@ -94,8 +95,8 @@ func TestSummaryStreams(t *testing.T) {
 	h.openThread(m.ThreadID)
 	h.see("m1")
 	h.see("第一点要点")
-	h.see("生成中")
-	if h.tt.HasText("思考中") {
+	h.see("Writing")
+	if h.tt.HasText("Thinking") {
 		t.Fatalf("thinking phase still shown after first token: %q", h.tt.Texts())
 	}
 	if h.tt.HasText("**") {
@@ -107,14 +108,14 @@ func TestSummaryStreams(t *testing.T) {
 	release()
 	h.see("第二点要点")
 	h.until("the summary done", func() bool { s := r.ai[m.ID]; return s != nil && s.summary.done })
-	if h.tt.HasText("生成中") || h.tt.HasText("思考中") {
+	if h.tt.HasText("Writing") || h.tt.HasText("Thinking") {
 		t.Fatalf("active status still shown after summary finished: %q", h.tt.Texts())
 	}
 	clickAIOutputLink(h, "第二点要点")
 	if !h.app.linkOpen || h.app.link != "https://summary.example/plan" {
 		t.Fatalf("summary link did not use the link dialog: %v %q", h.app.linkOpen, h.app.link)
 	}
-	h.click("取消")
+	h.click("Cancel")
 	n := llm.Requests()
 	h.openThread(other.ThreadID)
 	h.seeBody(other.ID)
@@ -141,13 +142,13 @@ func TestSkillMarkdownStreams(t *testing.T) {
 	h.seeBody(m.ID)
 	h.skillMenu("Brief")
 	h.see("Progress")
-	h.see("生成中")
+	h.see("Writing")
 	if h.tt.HasText("##") || h.tt.HasText("**") || !r.ai[m.ID].result.run.running {
 		t.Fatalf("unfinished Markdown was not rendered while streaming: %q", h.tt.Texts())
 	}
 	release()
 	h.until("the skill done", func() bool { return r.ai[m.ID].result.run.done })
-	if h.tt.HasText("生成中") || h.tt.HasText("思考中") {
+	if h.tt.HasText("Writing") || h.tt.HasText("Thinking") {
 		t.Fatalf("active status still shown after skill finished: %q", h.tt.Texts())
 	}
 	h.see("Private image")
@@ -253,7 +254,7 @@ func TestTranslationStaysWithMessage(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Plan", "first words", coretest.MessageID("p1@x"), at(h.clock.Now(), 2)))
 	h.openThread(m.ThreadID)
 	v := h.seeBody(m.ID)
-	h.click("翻译")
+	h.click("Translate")
 	h.seeTranslation(m.ID, "übersetzten")
 	h.env.Deliver(t, acc.ID, "INBOX", coretest.Msg("carol@example.com", acc.Email, "Re: Plan", "reply words",
 		coretest.MessageID("p2@x"), coretest.InReplyTo("p1@x"), at(h.clock.Now(), 1)))
@@ -266,11 +267,11 @@ func TestTranslationStaysWithMessage(t *testing.T) {
 		return ok
 	})
 	h.seeTranslation(m.ID, "übersetzten")
-	h.see("显示原文")
+	h.see("Show original")
 	if _, ok := h.viewBox(v); !ok {
 		t.Fatal("the older message lost its translation")
 	}
-	h.click("显示原文")
+	h.click("Show original")
 	if h.seeBody(m.ID) != v {
 		t.Fatal("the original is a new page")
 	}
@@ -289,13 +290,13 @@ func TestSummaryFollowsSettings(t *testing.T) {
 	n := llm.Requests()
 	h.setSettings(func(st *core.Settings) { st.Summary = false })
 	h.until("the summary hidden", func() bool { return !h.tt.HasText("summarize") })
-	h.click("总结")
+	h.click("Summary")
 	h.see("m1")
 	if got := llm.Requests(); got != n {
 		t.Fatalf("requests %d, want %d: the summary ran again", got, n)
 	}
 	h.setSettings(func(st *core.Settings) { st.DefaultModel = "" })
-	h.until("the summary hidden without a model", func() bool { return !h.tt.HasText("summarize") && !h.tt.HasText("总结") })
+	h.until("the summary hidden without a model", func() bool { return !h.tt.HasText("summarize") && !h.tt.HasText("Summary") })
 }
 
 func TestSummaryOnDemand(t *testing.T) {
@@ -306,10 +307,10 @@ func TestSummaryOnDemand(t *testing.T) {
 	if h.tt.HasText("summarize") || llm.Requests() != 0 {
 		t.Fatal("a summary ran with Summary off")
 	}
-	h.click("总结")
+	h.click("Summary")
 	h.see("m1")
 	h.until("one request", func() bool { return llm.Requests() == 1 })
-	h.click("总结")
+	h.click("Summary")
 	h.until("hidden again", func() bool { return !h.tt.HasText("summarize") })
 }
 
@@ -320,20 +321,20 @@ func TestTranslationFollowsLanguageAndModel(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "the original words"))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("翻译")
-	h.see("已翻译为中文 · m1")
+	h.click("Translate")
+	h.see("Translated into Chinese · m1")
 	h.seeTranslation(m.ID, "erste Übersetzung")
 	h.app.settings.DefaultModel = "test/m2" // a later model does not relabel the result
 	h.tt.Frame()
-	h.see("已翻译为中文 · m1")
+	h.see("Translated into Chinese · m1")
 	h.app.settings.DefaultModel = "test/m1"
 	h.setSettings(func(st *core.Settings) { st.ReadingLanguage = "ja" })
 	v := h.seeBody(m.ID) // the original, not the other language's translation
-	if len(v.translations) != 0 || h.tt.HasText("已翻译为") {
+	if len(v.translations) != 0 || h.tt.HasText("Translated into") {
 		t.Fatalf("a translation into another language shown: %q", h.tt.Texts())
 	}
-	h.click("翻译")
-	h.see("已翻译为日文 · m1")
+	h.click("Translate")
+	h.see("Translated into Japanese · m1")
 	h.seeTranslation(m.ID, "二番目の翻訳")
 	if n := llm.Requests(); n != 2 {
 		t.Fatalf("%d requests, want 2", n)
@@ -354,8 +355,8 @@ func TestCardsFailRetry(t *testing.T) {
 	}
 	h.openThread(m.ThreadID)
 	h.see("cards went away")
-	h.click("重试")
-	h.see("Invoice · 来自插件 card-demo")
+	h.click("Retry")
+	h.see("Invoice · from plugin card-demo")
 	if h.tt.HasText("cards went away") {
 		t.Fatal("the error stays")
 	}
@@ -376,7 +377,7 @@ func TestQuickRepliesFailRetry(t *testing.T) {
 	}
 	h.openThread(m.ThreadID)
 	h.see("replies went away")
-	h.click("重试")
+	h.click("Retry")
 	h.see("Sure thing")
 }
 
@@ -399,9 +400,9 @@ func TestSkillsChangedRefreshesReader(t *testing.T) {
 					return r.skills.done && slices.ContainsFunc(r.skills.v, func(sk core.SkillInfo) bool { return sk.Name == name })
 				})
 				if page == PageAssistant {
-					h.app.setRoute(mailRoute) // 回到同一封邮件，阅读器的代次不变。
+					h.app.setRoute(mailRoute) // Back to the same mail: the reader generation stays the same.
 				}
-				h.click("更多 Skill")
+				h.click("More skills")
 				menu := h.tt.Menu()
 				h.tt.CloseMenu()
 				if label := (core.SkillInfo{Name: name}).Label(); !slices.Contains(menu, label) {
@@ -430,7 +431,7 @@ func TestMenuSourcesIndependent(t *testing.T) {
 	}
 	h.openThread(m.ThreadID)
 	h.see("skills went away") // a toast
-	h.click("更多 Skill")
+	h.click("More skills")
 	menu := h.tt.Menu()
 	h.tt.CloseMenu()
 	if !slices.Contains(menu, "Ping") || slices.Contains(menu, "Brief") {
@@ -439,7 +440,7 @@ func TestMenuSourcesIndependent(t *testing.T) {
 	h.openThread(other.ThreadID) // read again on the next visit
 	h.seeBody(other.ID)
 	h.until("the skills read", func() bool { return r.skills.done })
-	h.click("更多 Skill")
+	h.click("More skills")
 	menu = h.tt.Menu()
 	h.tt.CloseMenu()
 	if !slices.Contains(menu, "Ping") || !slices.Contains(menu, "Brief") {
@@ -456,7 +457,7 @@ func TestSummaryOffWithoutModel(t *testing.T) {
 		h.drain()
 		h.tt.Frame()
 	}
-	if h.tt.HasText("summarize") || h.tt.HasText("翻译") || h.tt.HasText("即时回复") {
+	if h.tt.HasText("summarize") || h.tt.HasText("Translate") || h.tt.HasText("Quick replies") {
 		t.Fatalf("AI shown without a model: %q", h.tt.Texts())
 	}
 	if s := h.app.mail.reader.ai[m.ID]; s != nil && s.summary != nil {
@@ -470,18 +471,18 @@ func TestTranslateToggle(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "the original words"))
 	h.openThread(m.ThreadID)
 	v := h.seeBody(m.ID)
-	h.click("翻译")
-	h.see("已翻译为中文 · m1")
+	h.click("Translate")
+	h.see("Translated into Chinese · m1")
 	h.seeTranslation(m.ID, "Welt")
 	if h.seeBody(m.ID) != v {
 		t.Fatal("translation replaced the mail's body view")
 	}
-	h.click("显示原文")
+	h.click("Show original")
 	h.seeBody(m.ID)
 	if len(v.translations) != 0 {
 		t.Fatal("translation still shown")
 	}
-	h.click("翻译")
+	h.click("Translate")
 	h.seeTranslation(m.ID, "Welt")
 	if n := llm.Requests(); n != 1 {
 		t.Fatalf("%d requests, want 1", n)
@@ -504,7 +505,7 @@ func writeSkill(t *testing.T, e *coretest.Env, name string) {
 // skillMenu chooses item from the reader's skill menu.
 func (h *harness) skillMenu(item string) {
 	h.t.Helper()
-	h.click("更多 Skill")
+	h.click("More skills")
 	if err := h.tt.ChooseMenuItem(item); err != nil {
 		h.t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
@@ -518,8 +519,8 @@ func TestSkillMenuRuns(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "body words"))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.see("更多 Skill")
-	h.click("更多 Skill")
+	h.see("More skills")
+	h.click("More skills")
 	menu := strings.Join(h.tt.Menu(), "|")
 	h.tt.CloseMenu()
 	if strings.Contains(menu, "summarize") || strings.Contains(menu, "translate") || strings.Contains(menu, "proofread") {
@@ -527,12 +528,12 @@ func TestSkillMenuRuns(t *testing.T) {
 	}
 	h.skillMenu("Brief")
 	h.see("the skill output")
-	h.click("关闭结果")
+	h.click("Close result")
 	h.until("the card closed", func() bool { return !h.tt.HasText("the skill output") })
 }
 
 func TestReaderSkillOpensAssistant(t *testing.T) {
-	for _, displayName := range []string{"邮件解读", ""} {
+	for _, displayName := range []string{"Explain this mail", ""} {
 		t.Run(displayName, func(t *testing.T) {
 			h, acc, llm := aiHarness(t, true, noAuto, func(e *coretest.Env) {
 				dir := filepath.Join(e.DataDir, "skills", "email-briefing")
@@ -563,10 +564,10 @@ func TestReaderSkillOpensAssistant(t *testing.T) {
 				t.Fatalf("quoted=%+v, want mail %d", quoted, m.ID)
 			}
 			if st := r.ai[m.ID]; st != nil && st.result != nil {
-				t.Fatal("助手 Skill 不应创建阅读器结果卡片")
+				t.Fatal("an Assistant skill must not make a reader result card")
 			}
 			if llm.Requests() != 0 {
-				t.Fatal("首问由助手页面启动，不在阅读器重复运行 Skill")
+				t.Fatal("the Assistant page starts the first question; the reader must not run the skill again")
 			}
 		})
 	}
@@ -583,7 +584,7 @@ func TestActionEgressApproval(t *testing.T) {
 	if h.tt.HasText("pong") {
 		t.Fatal("ran before approval")
 	}
-	h.click("允许这一次")
+	h.click("Allow once")
 	h.see("pong")
 }
 
@@ -591,7 +592,7 @@ func TestCardCopy(t *testing.T) {
 	h, acc, _ := aiHarness(t, false, nil, func(e *coretest.Env) { e.InstallPlugin(t, "card-demo") })
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Invoice 42", "pay me"))
 	h.openThread(m.ThreadID)
-	h.see("Invoice · 来自插件 card-demo")
+	h.see("Invoice · from plugin card-demo")
 	h.see("bob@example.com") // the first field's value, in large mono
 	if h.tt.HasText("From") {
 		t.Fatal("the first field's label shows")
@@ -600,9 +601,9 @@ func TestCardCopy(t *testing.T) {
 	if got := h.tt.Clipboard(); got != "INV-1" {
 		t.Fatalf("clipboard %q", got)
 	}
-	h.see("已复制") // on the button, in place of Copy
+	h.see("Copied") // on the button, in place of Copy
 	if h.tt.HasText("Copy") {
-		t.Fatal("Copy still shows beside 已复制")
+		t.Fatal("Copy still shows beside Copied")
 	}
 	h.advance(1500 * time.Millisecond)
 	h.see("Copy")
@@ -618,7 +619,7 @@ func TestQuickReplies(t *testing.T) {
 	llm.Script(coretest.Turn{Text: []string{`{"replies":[{"html":"<p>Reply one</p>"},{"html":"<p>Reply two</p>"},{"html":"<p>Reply three</p>"}]}`}})
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Question", "can you?"))
 	h.openThread(m.ThreadID)
-	h.see("即时回复 · 选一封，进入撰写页再改")
+	h.see("Quick replies · pick one, then edit it in the composer")
 	h.see("Reply one")
 	h.see("Reply two")
 	h.see("Reply three")
@@ -715,7 +716,7 @@ func TestOnDemandSummaryCancelled(t *testing.T) {
 	other := h.deliverOne(acc, coretest.Msg("carol@example.com", acc.Email, "Other", "other body"))
 	r := h.app.mail.reader
 	h.openThread(m.ThreadID)
-	h.click("总结")
+	h.click("Summary")
 	h.until("the summary asked", func() bool { return llm.Requests() == 1 })
 	h.openThread(other.ThreadID)
 	h.seeBody(other.ID)
@@ -724,7 +725,7 @@ func TestOnDemandSummaryCancelled(t *testing.T) {
 	if h.tt.HasText("summarize") {
 		t.Fatal("a cancelled summary shown")
 	}
-	h.click("总结") // one click starts it again
+	h.click("Summary") // one click starts it again
 	h.until("the summary done", func() bool { s := r.ai[m.ID]; return s != nil && s.summary != nil && s.summary.done })
 	h.see("m1")
 	if n := llm.Requests(); n != 2 {
@@ -764,9 +765,9 @@ func TestSmallModelOnlyReaderAI(t *testing.T) {
 	h.openThread(m.ThreadID)
 	h.until("the summary done", func() bool { s := h.app.mail.reader.ai[m.ID]; return s != nil && s.summary != nil && s.summary.done })
 	h.see("m1")
-	h.see("翻译")
+	h.see("Translate")
 	h.see("Reply one")
-	if h.tt.HasText("更多 Skill") {
+	if h.tt.HasText("More skills") {
 		t.Fatal("the skill menu shows without a default model")
 	}
 }
@@ -791,7 +792,7 @@ func TestSummaryBySkillModel(t *testing.T) {
 	h.openThread(m.ThreadID)
 	h.until("the summary done", func() bool { s := r.ai[m.ID]; return s != nil && s.summary != nil && s.summary.done })
 	h.see("m1")
-	if h.tt.HasText("翻译") {
+	if h.tt.HasText("Translate") {
 		t.Fatal("translate shown: it has no model")
 	}
 }
@@ -830,7 +831,7 @@ func TestSmallTasksHiddenWhenModelGone(t *testing.T) {
 		h.drain()
 		h.tt.Frame()
 	}
-	if h.tt.HasText("总结") || h.tt.HasText("翻译") || h.tt.HasText("即时回复") {
+	if h.tt.HasText("Summary") || h.tt.HasText("Translate") || h.tt.HasText("Quick replies") {
 		t.Fatalf("small tasks shown without a model: %q", h.tt.Texts())
 	}
 	if s := h.app.mail.reader.ai[m.ID]; s != nil && s.summary != nil {
@@ -863,7 +864,7 @@ func TestActionDraftOpensWindow(t *testing.T) {
 	other := h.deliverOne(acc, coretest.Msg("carol@example.com", acc.Email, "Other", "other body"))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("更多 Skill")
+	h.click("More skills")
 	if err := h.tt.ChooseMenuItem("Draft it"); err != nil { // no drain: the action's callback waits
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
@@ -879,7 +880,7 @@ func TestSummaryHeaderSplit(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Plan", "the plan body"))
 	h.openThread(m.ThreadID)
 	h.see("m1")
-	if h.tt.HasText("总结 · summarize") {
+	if h.tt.HasText("Summary · summarize") {
 		t.Fatalf("one string: %q", h.tt.Texts())
 	}
 }
@@ -894,7 +895,7 @@ func TestCardHint(t *testing.T) {
 // mygo ends a bare URL at CJK punctuation (#402).
 func TestSummaryAutolinkEndsAtCJK(t *testing.T) {
 	var dests []string
-	for _, in := range parser.Parse("链接：https://vishnuai.in/mediakit，并留下电话。").Inlines(1) { // block 0 is the root
+	for _, in := range parser.Parse("链接: https://vishnuai.in/mediakit，并留下电话。").Inlines(1) { // block 0 is the root
 		if in.Kind == parser.Link {
 			dests = append(dests, in.Dest)
 		}
@@ -904,8 +905,8 @@ func TestSummaryAutolinkEndsAtCJK(t *testing.T) {
 	}
 }
 
-// Before the first token arrives, a summary shows "思考中" and the pulsing
-// thinking dots; once streaming starts, it switches to "生成中" with no dots;
+// Before the first token arrives, a summary shows "Thinking" and the pulsing
+// thinking dots; once streaming starts, it switches to "Writing" with no dots;
 // once done, both active-phase labels disappear.
 func TestSummaryThinkingBeforeFirstToken(t *testing.T) {
 	h, acc, llm := aiHarness(t, true, noQuick)
@@ -945,25 +946,25 @@ func TestSummaryThinkingBeforeFirstToken(t *testing.T) {
 	}
 
 	h.openThread(m.ThreadID)
-	h.see("思考中")
-	if _, ok := h.tt.Find("思考中"); !ok {
+	h.see("Thinking")
+	if _, ok := h.tt.Find("Thinking"); !ok {
 		t.Fatalf("thinking dots/label missing before first token: %q", h.tt.Texts())
 	}
-	if h.tt.HasText("生成中") {
+	if h.tt.HasText("Writing") {
 		t.Fatalf("generating shown before first token: %q", h.tt.Texts())
 	}
 
 	closeBefore.Do(func() { close(beforeFirst) })
 	h.see("第一点要点")
-	h.see("生成中")
-	if h.tt.HasText("思考中") {
+	h.see("Writing")
+	if h.tt.HasText("Thinking") {
 		t.Fatalf("thinking still shown after first token: %q", h.tt.Texts())
 	}
 
 	closeAfter.Do(func() { close(afterFirst) })
 	h.see("第二点要点")
 	h.until("summary done", func() bool { s := r.ai[m.ID]; return s != nil && s.summary.done })
-	if h.tt.HasText("生成中") || h.tt.HasText("思考中") {
+	if h.tt.HasText("Writing") || h.tt.HasText("Thinking") {
 		t.Fatalf("phase label lingered after done: %q", h.tt.Texts())
 	}
 }

@@ -444,10 +444,10 @@ var Migrations = [][]string{{
 	`ALTER TABLE runs ADD COLUMN cached_tokens INTEGER NOT NULL DEFAULT 0`,
 	`ALTER TABLE conversations ADD COLUMN spent_cached INTEGER NOT NULL DEFAULT 0`,
 }, {
-	// 脱敏记录 (docs/adr/0025-mask-at-cloud-egress.md): each value a request
+	// masking log (docs/adr/0025-mask-at-cloud-egress.md): each value a request
 	// to a service off this device held, by its first character and length,
 	// never the value; kept 30 days. A run keeps how many values its
-	// requests masked and sent as they are (仅警告), for its turn.
+	// requests masked and sent as they are (Warn only), for its turn.
 	`CREATE TABLE mask_log (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		at INTEGER NOT NULL,
@@ -494,7 +494,7 @@ var Migrations = [][]string{{
 	`CREATE INDEX attachments_message ON attachments(message_id)`,
 }, {
 	// What found a masking record's value (core.MaskRecord.Source): a rule,
-	// or 识别模型 (docs/adr/0028-recognition-model-for-masking.md). The records
+	// or the recognition model (docs/adr/0028-recognition-model-for-masking.md). The records
 	// before were all the rules'.
 	`ALTER TABLE mask_log ADD COLUMN source TEXT NOT NULL DEFAULT 'rule'`,
 }, {
@@ -594,7 +594,7 @@ var Migrations = [][]string{{
 	// consumer's backlog, is not forwarded (0: every event).
 	`ALTER TABLE rules ADD COLUMN since_seq INTEGER NOT NULL DEFAULT 0`,
 }, {
-	// 视图 (ADR 0031). A view's doc holds its conditions and groups; an
+	// view (ADR 0031). A view's doc holds its conditions and groups; an
 	// exception is a conversation added to or removed from it by hand.
 	`CREATE TABLE saved_views (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -610,7 +610,7 @@ var Migrations = [][]string{{
 		PRIMARY KEY (view_id, thread_id))`,
 	`CREATE INDEX saved_view_exceptions_thread ON saved_view_exceptions(thread_id)`,
 	// What the conversation's newest message was when it was archived in
-	// Phygital Mail: 回复状态 reads it, and mail newer than it brings the status back.
+	// Phygital Mail: reply status reads it, and mail newer than it brings the status back.
 	`CREATE TABLE archive_marks (
 		thread_id INTEGER PRIMARY KEY REFERENCES threads(id) ON DELETE CASCADE,
 		message_id_hdr TEXT NOT NULL DEFAULT '',
@@ -625,13 +625,13 @@ var Migrations = [][]string{{
 		at INTEGER NOT NULL)`,
 	`CREATE INDEX reply_records_thread ON reply_records(thread_id)`,
 	`CREATE INDEX reply_records_outbox ON reply_records(outbox_id)`,
-	// Whether mail is automated: 回复状态 leaves it out. Older mail stays empty.
+	// Whether mail is automated: reply status leaves it out. Older mail stays empty.
 	`ALTER TABLE messages ADD COLUMN auto_submitted TEXT NOT NULL DEFAULT ''`,
 	`ALTER TABLE messages ADD COLUMN precedence TEXT NOT NULL DEFAULT ''`,
 }, {
 	// A message's folders are its locations (ADR 0034), one row per folder:
-	// shown is the 期望位置 there (the user sees it in the folder), uidvalidity
-	// and uid the 服务器位置 (NULL until the server confirms it). A move not
+	// shown is the expected position there (the user sees it in the folder), uidvalidity
+	// and uid the server position (NULL until the server confirms it). A move not
 	// yet pushed shows at its destination, unconfirmed, and stays hidden where
 	// the server has it. entered_at is when the message entered the folder,
 	// what a purge measures; date copies the message's, for folder lists.
@@ -719,12 +719,12 @@ var Migrations = [][]string{{
 		AND id NOT IN (SELECT message_id FROM events_log WHERE type = 'message.received' AND message_id IS NOT NULL)`, // one pass: events_log has no index on message_id
 }, {
 	// 1: added though its SMTP check failed; the account only receives mail
-	// until a server change passes the SMTP check (GLOSSARY 只收信).
+	// until a server change passes the SMTP check (GLOSSARY receive-only).
 	`ALTER TABLE accounts ADD COLUMN receive_only INTEGER NOT NULL DEFAULT 0`,
 }, {
 	// Protocol backends (ADR 0037): servers, positions and identity are
 	// opaque, the backend's to encode. IMAP's encoding (backend/imapbackend):
-	// a 服务器位置 is UIDVALIDITY:UID, a folder's cursor UIDVALIDITY:last UID,
+	// a server position is UIDVALIDITY:UID, a folder's cursor UIDVALIDITY:last UID,
 	// each zero-padded to 10 digits so one UIDVALIDITY's sort by UID; a
 	// folder's server_ref is its name. server_id is the message's identity
 	// on servers whose identity is stable in the account (Gmail's X-GM-MSGID).

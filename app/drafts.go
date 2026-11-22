@@ -18,7 +18,7 @@ import (
 )
 
 // draftsView lists the account's local drafts in the inbox's row layout. A
-// click chooses one for the pane beside; a double click, Enter or 继续编辑
+// click chooses one for the pane beside; a double click, Enter or Continue editing
 // opens it in the compose; its menu deletes it.
 func (p *mailPage) draftsView(c *ui.Context) {
 	t := theme.Of(c)
@@ -91,7 +91,7 @@ func (p *mailPage) accountEmail(id int64) string {
 
 // draftRow is the inbox row's lines, beside the avatar of who it goes to
 // (names only; "?" for none): who and when, the subject, the start of the
-// text, and 编辑中 while a compose window has it.
+// text, and Editing while a compose window has it.
 func (p *mailPage) draftRow(c *ui.Context, d core.Draft) {
 	t, th := theme.Of(c), c.Theme()
 	to := recipients(d.To)
@@ -121,7 +121,7 @@ func (p *mailPage) draftRow(c *ui.Context, d core.Draft) {
 	})
 }
 
-// draftChip is a small bordered label on a draft: 编辑中, 来自程序的草稿.
+// draftChip is a small bordered label on a draft: Editing, Draft from a program.
 func draftChip(c *ui.Context, text string) {
 	kit.BadgeWith(c, text, kit.BadgeOpts{Tone: kit.BadgeOutline}).AlignSelf(ui.Start)
 }
@@ -172,7 +172,7 @@ func (p *mailPage) draftPane(c *ui.Context) {
 // a hairline. A program's draft (ADR 0043) says so beside an icon, with what
 // to check; every draft says when it was saved, and that a compose window
 // has it, or that it is too long to show whole, so it is checked and sent
-// from the compose window instead. 继续编辑 and the send are at its end, the
+// from the compose window instead. Continue editing and the send are at its end, the
 // send named by why it cannot be pressed when it cannot.
 func (p *mailPage) draftBar(c *ui.Context, d core.Draft, info draftInfo) {
 	t, th := theme.Of(c), c.Theme()
@@ -280,7 +280,7 @@ type draftSend struct {
 }
 
 // sendDraft queues the draft as last saved, a program's through ApproveDraft
-// (批准并发送): either way only the revision shown. A compose window opened
+// (Approve and send): either way only the revision shown. A compose window opened
 // since the pane was drawn owns the draft, so it is refused here, not at render.
 func (p *mailPage) sendDraft(d core.Draft) {
 	p.doSend(d.ID, d.Revision, func(ctx context.Context) error {
@@ -319,7 +319,7 @@ func (p *mailPage) doSend(id, rev int64, call func(context.Context) error) {
 	})
 }
 
-// sendDialog lists the plugins' warnings; 仍然发送 sends with their digest.
+// sendDialog lists the plugins' warnings; Send anyway sends with their digest.
 func (p *mailPage) sendDialog(c *ui.Context) {
 	if !p.sending.ask {
 		return
@@ -332,7 +332,7 @@ func (p *mailPage) sendDialog(c *ui.Context) {
 	})
 }
 
-// warningsDialog lists check's warnings while *ask; 仍然发送 closes it and
+// warningsDialog lists check's warnings while *ask; Send anyway closes it and
 // calls anyway, so it sends once.
 func warningsDialog(c *ui.Context, ask *bool, check core.SendCheck, anyway func()) {
 	t, th := theme.Of(c), c.Theme()

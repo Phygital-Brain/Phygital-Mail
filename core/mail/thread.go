@@ -13,7 +13,7 @@ var subjectPrefix = regexp.MustCompile(`(?i)^\s*((re|fwd?|aw|wg|tr|rv|res|enc|an
 
 // ThreadKeys returns the conversation keys of p: ids is its own Message-ID plus
 // In-Reply-To and References (deduplicated), subjectKey the lowercased subject
-// without Re/Fwd/回复/转发 prefixes and with whitespace collapsed.
+// without Re/Fwd prefixes (including their Chinese, Japanese and Korean forms) and with whitespace collapsed.
 func ThreadKeys(p *Parsed) (ids []string, subjectKey string) {
 	for _, id := range append([]string{p.MessageID, p.InReplyTo}, p.References...) {
 		if id != "" && !slices.Contains(ids, id) {

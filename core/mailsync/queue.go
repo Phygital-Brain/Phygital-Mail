@@ -14,7 +14,7 @@ import (
 	"github.com/egoist/mygo/plugins/sqlite"
 )
 
-// The op queue (GLOSSARY 操作队列): changes made locally that wait to be
+// The op queue (GLOSSARY op queue): changes made locally that wait to be
 // pushed to the server. This file is the only writer of the ops table. The
 // push (ops.go, purge.go, gmail_ops.go) and fetch record what became of an op
 // through it, every change of state through opsTo.

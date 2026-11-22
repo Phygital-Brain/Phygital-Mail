@@ -18,7 +18,7 @@ func (e *extEnv) audited(t *testing.T, tool, decision string) int {
 	return e.count(t, "SELECT COUNT(*) FROM audit_log WHERE tool = ? AND decision = ?", tool, decision)
 }
 
-// TestSessionAllow (本次对话都允许): the grant approves the call and that
+// TestSessionAllow (Allow for this conversation): the grant approves the call and that
 // tool's other pending calls in the run, then later calls of it in the same
 // conversation, audited auto:session; never another conversation, another
 // tool, an external tool, or after the conversation is deleted.
@@ -81,7 +81,7 @@ func (s *Service) hasGrants(conv int64) bool {
 	return found
 }
 
-// A double-clicked 本次对话都允许: the losing click's failed decision does not
+// A double-clicked Allow for this conversation: the losing click's failed decision does not
 // revoke the grant the winning one made.
 func TestSessionAllowDoubleClick(t *testing.T) {
 	for range 10 {

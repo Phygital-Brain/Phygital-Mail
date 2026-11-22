@@ -12,7 +12,7 @@ var specialUse = map[imap.MailboxAttr]backend.Role{
 	imap.MailboxAttrSent: backend.RoleSent, imap.MailboxAttrTrash: backend.RoleTrash, imap.MailboxAttrDrafts: backend.RoleDrafts,
 	imap.MailboxAttrJunk: backend.RoleJunk, imap.MailboxAttrArchive: backend.RoleArchive,
 	// Gmail's All Mail stands in for a missing archive; its Starred is the
-	// unified 已标星 view, so the sidebar shows it no row.
+	// unified Starred view, so the sidebar shows it no row.
 	imap.MailboxAttrAll: backend.RoleAll, imap.MailboxAttrFlagged: backend.RoleFlagged,
 }
 

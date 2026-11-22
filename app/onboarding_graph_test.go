@@ -29,8 +29,8 @@ func TestOnboardingNoGraphByDefault(t *testing.T) {
 	h.app.oauth = fo
 	h.app.openAddAccount()
 	h.click("Outlook / Hotmail")
-	h.see("已在浏览器中打开登录页")
-	if h.tt.HasText("Microsoft Graph（实验性）") {
+	h.see("The sign-in page is open in your browser")
+	if h.tt.HasText("Microsoft Graph (experimental)") {
 		t.Fatal("Microsoft Graph offered while ExperimentalGraph is off")
 	}
 }
@@ -45,23 +45,23 @@ func TestOnboardingGraph(t *testing.T) {
 	o := h.firstRun()
 
 	// Non-Outlook providers never offer Microsoft Graph.
-	h.click("其他邮箱")
-	if _, open := h.tt.Find("IMAP 服务器"); !open {
-		h.click("手动设置服务器")
+	h.click("Other Mail")
+	if _, open := h.tt.Find("IMAP server"); !open {
+		h.click("Set up servers manually")
 	}
-	if h.tt.HasText("Microsoft Graph（实验性）") {
+	if h.tt.HasText("Microsoft Graph (experimental)") {
 		t.Fatal("Microsoft Graph offered on manual server form")
 	}
-	h.click("← 换一个邮箱")
+	h.click("← Use another address")
 
 	// Outlook offers IMAP vs Microsoft Graph before opening the browser.
 	h.click("Outlook / Hotmail")
-	h.see("Microsoft Graph（实验性）")
+	h.see("Microsoft Graph (experimental)")
 	if in := o.input(); in.Receiving.Protocol != "" {
 		t.Fatalf("default Outlook protocol = %q, want IMAP (\"\")", in.Receiving.Protocol)
 	}
 
-	h.click("Microsoft Graph（实验性）")
+	h.click("Microsoft Graph (experimental)")
 	in := o.input()
 	if in.Receiving.Protocol != auth.Graph || in.Sending.Protocol != auth.Graph || in.Receiving.Host != "graph.microsoft.com" {
 		t.Fatalf("Graph Outlook input = %+v", in)
@@ -70,8 +70,8 @@ func TestOnboardingGraph(t *testing.T) {
 		t.Fatalf("Graph checkSteps = %+v, want [settings graph]", steps)
 	}
 
-	h.click("在浏览器中登录")
-	h.see("已在浏览器中打开登录页")
+	h.click("Sign in in the browser")
+	h.see("The sign-in page is open in your browser")
 	h.until("OpenURL of the sign-in page", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=1")
 	})
@@ -81,8 +81,8 @@ func TestOnboardingGraph(t *testing.T) {
 func TestSettingsLabsExperimentalGraph(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("labs")
-	h.see("Microsoft Graph（Outlook）账户")
-	h.click("Microsoft Graph（Outlook）账户")
+	h.see("Microsoft Graph (Outlook) accounts")
+	h.click("Microsoft Graph (Outlook) accounts")
 	h.until("ExperimentalGraph saved", func() bool {
 		st, err := h.env.Svc.GetSettings(context.Background())
 		return err == nil && st.ExperimentalGraph

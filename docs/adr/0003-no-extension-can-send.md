@@ -1,19 +1,19 @@
-# 任何扩展都不能发信
+# No extension can send mail
 
-Phygital Mail 不向插件、MCP 和助手提供发信能力：插件的 `mail` 权限只有 `read` 和 `write`，没有 `send`；MCP 没有 `Send`，也不能删除、移动、改设置或处理审批；助手只能创建或修改草稿。发送永远由用户在撰写窗口亲手点击（或按 ⌘Enter）触发。这样即使模型被邮件里的 prompt 注入操控，最坏也只能留下一封草稿。
+Phygital Mail gives no send ability to plugins, MCP or the Assistant. The plugin `mail` permission has only `read` and `write`, no `send`. MCP has no `Send`, and it cannot delete, move, change settings or handle approvals. The Assistant can only create or edit drafts. Sending is always triggered by the user, who clicks in the compose window (or presses ⌘Enter). This way, even if a prompt injection in a mail controls the model, the worst result is one draft.
 
-MCP 部分已由 [0023](0023-mcp-send-setting.md) 修订：`phygital-mail mcp` 可以请求发送，默认每次由用户在 Phygital Mail 里确认，用户也可以改成不允许或直接发送。插件和助手不变。
+The MCP part is amended by [0023](0023-mcp-send-setting.md). `phygital-mail mcp` can ask to send. By default the user confirms each time in Phygital Mail. The user can also change it to not allowed or to send directly. Plugins and the Assistant do not change.
 
-程序写的草稿会标记出来，用户在撰写窗口或草稿文件夹里看过后发送（草稿文件夹里是「批准并发送」），只发出看到的那一版，见 [0043](0043-program-drafts-approve-and-send.md)；点击仍是用户的。
+Drafts written by a program are marked. The user sends them after review in the compose window or in the drafts folder (in the drafts folder the button is "Approve and send"). Only the version the user saw is sent. See [0043](0043-program-drafts-approve-and-send.md). The click still belongs to the user.
 
-另一个例外是本机 API 的 `full` 角色（见 [0002](0002-single-owner-local-api.md)）：它代表用户自己的程序，可以发送，所有这类发送都记审计。
+Another exception is the `full` role of the local API (see [0002](0002-single-owner-local-api.md)). It stands for the user's own programs and can send. All such sends are audited.
 
-`message.beforeSend` Hook 可以返回 `warn`（用户可以「仍然发送」）或 `block`（只能修改草稿或停用该插件），但不能替用户发送。
+The `message.beforeSend` Hook can return `warn` (the user can "Send anyway") or `block` (the user can only edit the draft or disable the plugin). It cannot send for the user.
 
-## 会在之后自动外发的持久状态，按外发处理
+## Persistent state that sends automatically later is treated as sending
 
-被注入的模型不必自己发信，留下一条以后会替它发信的状态就够了。所以凡是之后会在无人参与时自动外发的持久状态，创建和修改都按外发处理，要和外发一样经用户确认（[0004](0004-permission-gateway-taint.md)），确认时显示将来会发往的收件人或目的域名。这类状态包括规则里的收件人或 URL、插件配置里的目的地、「通过 MCP 发送」这类发信设置，以及能让以后的调用免审批的授权。inbox-zero 把收件人写死的转发规则判为低风险、免确认，`mcp:write` 也能建转发规则，就是这条缝隙。
+An injected model does not need to send mail itself. It is enough to leave a state that will send for it later. So any persistent state that will send automatically later, with nobody present, is treated as sending when it is created or changed. It needs user confirmation like sending ([0004](0004-permission-gateway-taint.md)), and the confirmation shows the recipient or destination domain it will send to. This state includes recipients or URLs in rules, destinations in plugin config, send settings such as "Send via MCP", and grants that let later calls skip approval. inbox-zero rates a forward rule with a fixed recipient as low risk and needs no confirmation, and `mcp:write` can also create forward rules. This is the gap this section closes.
 
-目前这类状态都只能由用户在设置里或通过 `full` 角色修改：「通过 MCP 发送」、MCP 服务器和信任的只读工具不在 `mcp` 角色的白名单里；插件只能读、不能改自己的配置，能访问的主机只来自 manifest 的 `net`，`net` 一变就要重新授权；「本次对话都允许」只能授予只写本地、没有目的地的工具（现在只有 `create_draft`）。`full` 角色新建或启用转发规则、放宽发信设置以及授予插件或 MCP 免审批权限时，都和直接发信一样记审计。以后新增规则、定时发送、自动回复等，都按本段处理。
+For now, only the user in settings or the `full` role can change this state. "Send via MCP", the MCP servers and trusted read-only tools are not in the allowlist of the `mcp` role. Plugins can only read their config, not change it. The hosts a plugin can reach come only from `net` in the manifest, and a change of `net` needs a new grant. "Allow for this whole conversation" can only be granted to tools that write local data only and have no destination (today only `create_draft`). When the `full` role creates or enables a forward rule, loosens a send setting, or grants a plugin or MCP the right to skip approval, it is audited like a direct send. Future rules, scheduled sends, auto replies and so on follow this section.
 
-审计行由执行这件事的 `core` 方法自己写，调用来源取自本机 API 放进调用上下文的角色；调用过程中就会联系外部主机的（如 CardDAV 检查、一键退订、插件登录）先写行，写不成就不执行。只改库里状态的（发送入队、转发规则、授权、通讯录启用）把行和写入放在同一个事务里，只记生效的，被拒的调用不留行。
+The `core` method that does the action writes the audit row itself. The call source comes from the role that the local API puts in the call context. If the call will contact an external host (such as a CardDAV check, one-click unsubscribe or plugin login), the row is written first, and if it cannot be written the action does not run. If the call only changes state in the database (send enqueue, forward rules, grants, enabling contacts), the row and the write are in the same transaction. Only effective actions are recorded. A rejected call leaves no row.

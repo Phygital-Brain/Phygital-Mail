@@ -30,19 +30,19 @@ func TestReaderThreadHeader(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("dave@example.com", acc.Email, "Alone", "just one"))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	// Its own count would be 1; the list's other thread has a "2 封往来" badge,
+	// Its own count would be 1; the list's other thread has a "2 messages" badge,
 	// shown once the list has loaded, so look for this message's count only.
 	if h.tt.HasText(i18n.Tf("reader.thread_count", 1)) {
 		t.Fatalf("a message alone counts messages: %q", h.tt.Texts())
 	}
-	if _, ok := h.tt.Find("收起"); ok {
+	if _, ok := h.tt.Find("Collapse"); ok {
 		t.Fatal("a message alone folds")
 	}
 
 	r := h.app.mail.reader
 	h.openThreadWith(msgs[0].ThreadID, msgs[0].ID)
 	h.seeBody(msgs[1].ID)
-	h.see("2 封往来")
+	h.see("2 messages")
 	if !r.open[msgs[0].ID] { // the older opened too
 		t.Fatalf("open %v", r.open)
 	}
@@ -54,7 +54,7 @@ func TestReaderThreadHeader(t *testing.T) {
 		t.Fatal("the sender folded its message")
 	}
 	h.tt.CloseMenu()
-	h.click("收起")
+	h.click("Collapse")
 	h.until("the first folded", func() bool { return !r.open[msgs[0].ID] && r.open[msgs[1].ID] })
 	h.see("first words") // its row: the start of its text
 }
@@ -68,7 +68,7 @@ func TestReaderSummaryPlace(t *testing.T) {
 	h.openThread(m.ThreadID)
 	h.see("m1")
 	sum, _ := h.tt.Find("m1")
-	to, _ := h.tt.Find("发给 我")
+	to, _ := h.tt.Find("To me")
 	if sum.Y <= to.Y {
 		t.Fatalf("summary at %v, sender line at %v: want it under the sender", sum, to)
 	}
@@ -81,7 +81,7 @@ func TestReaderSummaryPlace(t *testing.T) {
 	})
 	h.see("m1")
 	sum, _ = h.tt.Find("m1")
-	to, _ = h.tt.Find("发给 我")
+	to, _ = h.tt.Find("To me")
 	if sum.Y >= to.Y {
 		t.Fatalf("summary at %v, first sender line at %v: want it above the messages", sum, to)
 	}
@@ -93,7 +93,7 @@ func TestReaderSummaryPlace(t *testing.T) {
 func TestReaderReplyBar(t *testing.T) {
 	h, acc, llm := aiHarness(t, true, noSummary)
 	llm.Script(
-		coretest.Turn{Text: []string{`{"replies":[{"label":"同意","html":"<p>Yes, Friday works.</p>"},{"html":"<p>Can we do Monday?</p>"}]}`}},
+		coretest.Turn{Text: []string{`{"replies":[{"label":"Agree","html":"<p>Yes, Friday works.</p>"},{"html":"<p>Can we do Monday?</p>"}]}`}},
 	)
 	m := h.deliverOne(acc, coretest.Msg("Bob <bob@example.com>", acc.Email, "Question", "can you?"))
 	var asks []string
@@ -107,9 +107,9 @@ func TestReaderReplyBar(t *testing.T) {
 		quoted = append(quoted, ids)
 	})
 	h.openThread(m.ThreadID)
-	h.see("同意")
+	h.see("Agree")
 	h.see("Can we do Monday?")
-	h.click("同意")
+	h.click("Agree")
 	d, err := h.env.Svc.GetDraft(context.Background(), h.composeOpened(0))
 	if err != nil {
 		t.Fatal(err)
@@ -118,11 +118,11 @@ func TestReaderReplyBar(t *testing.T) {
 		t.Fatalf("draft %+v", d)
 	}
 
-	h.click("交给助手")
-	h.typeText("说周五可以")
+	h.click("Ask Assistant")
+	h.typeText("Say Friday works")
 	h.tt.Key(0, ui.KeyEnter)
 	h.until("the Assistant page", func() bool { return h.app.route.Page == PageAssistant })
-	if !slices.Equal(asks, []string{"说周五可以"}) || len(quoted) != 1 || !slices.Equal(quoted[0], []int64{m.ID}) {
+	if !slices.Equal(asks, []string{"Say Friday works"}) || len(quoted) != 1 || !slices.Equal(quoted[0], []int64{m.ID}) {
 		t.Fatalf("asks %q quoting %v", asks, quoted)
 	}
 	if h.app.mail.reader.replyAsk != "" {
@@ -137,7 +137,7 @@ func TestQuickLabel(t *testing.T) {
 		q    core.QuickReply
 		want string
 	}{
-		{core.QuickReply{Label: "同意", Preview: "Yes, Friday works."}, "同意"},
+		{core.QuickReply{Label: "Agree", Preview: "Yes, Friday works."}, "Agree"},
 		{core.QuickReply{Preview: "OK"}, "OK"},
 		{core.QuickReply{Preview: "Can we do Monday?"}, "Can we do Monday?"},
 		{core.QuickReply{Preview: "I can't sign in, could you please reset my password?"}, "I can't sign in"},
@@ -238,7 +238,7 @@ func TestReaderAvatarStill(t *testing.T) {
 		return box
 	}
 	open := initial()
-	h.click("收起")
+	h.click("Collapse")
 	h.tt.Advance(2 * theme.MotionBase)
 	if r.open[msgs[0].ID] {
 		t.Fatal("not folded")
@@ -321,7 +321,7 @@ func TestReaderStickyHeader(t *testing.T) {
 	if !(subjFull.H > subjMid.H && subjMid.H > subjSlim.H) {
 		t.Fatalf("subject height did not shrink continuously: full=%v mid=%v slim=%v", subjFull.H, subjMid.H, subjSlim.H)
 	}
-	if !h.tt.HasText("2 封往来") || h.tt.HasText("添加标签") {
+	if !h.tt.HasText("2 messages") || h.tt.HasText("Add label") {
 		t.Fatalf("collapsed bar state: %q", h.tt.Texts())
 	}
 	// Back at top: expanded again.
@@ -363,7 +363,7 @@ func TestReaderFoldedPapers(t *testing.T) {
 	h.click("first words")
 	h.until("the first open", func() bool { return r.open[msgs[0].ID] })
 	h.tt.Advance(2 * theme.MotionBase)
-	h.click("收起")
+	h.click("Collapse")
 	h.until("the first folded again", func() bool { return !r.open[msgs[0].ID] })
 }
 
@@ -376,7 +376,7 @@ func TestReaderFoldedGist(t *testing.T) {
 	r.gistFn = func(_ context.Context, id int64) (string, error) { return fmt.Sprint("gist of ", id), nil }
 	h.openThread(msgs[0].ThreadID)
 	h.until("the folded row's gist", func() bool { return h.tt.HasText(fmt.Sprint("gist of ", msgs[0].ID)) })
-	if _, ok := h.tt.Find("AI 要点"); !ok {
+	if _, ok := h.tt.Find("AI gist"); !ok {
 		t.Fatal("the gist is not marked the AI's")
 	}
 	if h.tt.HasText("first words") {
@@ -397,7 +397,7 @@ func TestReaderFoldedGistNoModel(t *testing.T) {
 	r.gistFn = func(context.Context, int64) (string, error) { asked.Store(true); return "x", nil }
 	h.openThread(msgs[0].ThreadID)
 	h.see("first words")
-	if _, ok := h.tt.Find("AI 要点"); ok || asked.Load() {
+	if _, ok := h.tt.Find("AI gist"); ok || asked.Load() {
 		t.Fatalf("a gist without a model (asked %v)", asked.Load())
 	}
 }
@@ -439,9 +439,9 @@ func TestReaderThreadDigest(t *testing.T) {
 	})
 	h.openThread(msgs[0].ThreadID)
 	h.see("Bob proposed a plan")
-	h.see("等你处理")
+	h.see("Waiting on you")
 	h.see("Reply to Carol")
-	h.see("基于 2 封往来")
+	h.see("based on 2 messages")
 	if h.tt.HasText("PROGRESS") || h.tt.HasText("999") || h.tt.HasText("mail id") {
 		t.Fatalf("the digest shows as written: %q", h.tt.Texts())
 	}

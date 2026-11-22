@@ -19,11 +19,11 @@ import (
 )
 
 // proposeRuleTool is Assistant's rule tool. It only proposes (ADR 0030): the
-// approval is the preview card, and the rule is saved by the user's 保存规则
+// approval is the preview card, and the rule is saved by the user's Save rule
 // on it, with a forward's recipient confirmed there, or from the editor.
 const proposeRuleTool = "propose_rule"
 
-// listRulesTool reads the user's rules, as 设置 › 规则 lists them; it
+// listRulesTool reads the user's rules, as Settings > Rules lists them; it
 // changes none.
 const listRulesTool = "list_rules"
 
@@ -157,7 +157,7 @@ func (s *Service) listRules(ctx context.Context, _ json.RawMessage) (any, error)
 
 // ruleDoes says what rule d does, in English the model puts in the user's
 // language: "When new mail arrives, if the subject contains "invoice" and it
-// has attachments: label it 账单, then archive it." labels names the slugs.
+// has attachments: label it Bills, then archive it." labels names the slugs.
 func ruleDoes(d RuleDoc, labels map[string]string, account string) string {
 	label := func(slug string) string { return cmp.Or(labels[slug], slug) }
 	var when string
@@ -361,7 +361,7 @@ func (s *Service) applyRule(ctx context.Context, a Approval) ([]sqlite.Statement
 }
 
 // EditProposedRule returns pending propose_rule approval id's rule for the
-// editor (在编辑器里修改), turned on. The proposal stays pending, its card
+// editor (Edit in editor), turned on. The proposal stays pending, its card
 // in the conversation too: the rule is saved only if the user saves it in
 // the editor, confirming any forward recipient (ProposedRuleSaved), or
 // back in the conversation from its card.

@@ -119,7 +119,7 @@ func TestGenerateEndsWithItsContext(t *testing.T) {
 }
 
 func TestCompleteUTF8(t *testing.T) {
-	s := []byte("a世") // 世 is 3 bytes
+	s := []byte("a世") // a CJK character is 3 bytes
 	for n, want := range map[int]int{1: 1, 2: 1, 3: 1, 4: 4} {
 		if got := completeUTF8(s[:n]); got != want {
 			t.Errorf("completeUTF8(%q) = %d, want %d", s[:n], got, want)

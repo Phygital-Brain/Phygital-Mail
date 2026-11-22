@@ -21,7 +21,7 @@ func TestWriteFileAtomic(t *testing.T) {
 	ents, _ := os.ReadDir(dir)
 	assert.Len(t, ents, 1)
 
-	// 孤儿：残留的临时文件与 keep 返回 false 的文件都被清理
+	// Orphans: leftover temp files and files for which keep returns false are both cleaned up.
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".tmp-123"), []byte("x"), 0o600))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "orphan"), []byte("x"), 0o600))
 	require.NoError(t, store.CleanOrphans(dir, func(path string) bool { return filepath.Base(path) == "a.bin" }))

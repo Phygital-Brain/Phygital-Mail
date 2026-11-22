@@ -105,8 +105,8 @@ func startHeadless(t *testing.T, dir string) (c *rpc.Client, stderr *syncBuf, st
 	return dialWait(t, dir), stderr, stop
 }
 
-// With no interface in front, a backend the interface started follows 后台同步
-// from the start: a login start under 一直继续 may never see an interface
+// With no interface in front, a backend the interface started follows Background sync
+// from the start: a login start under Always keep receiving may never see an interface
 // report. The user's --headless, which has no window, syncs every folder.
 func TestHeadlessStartsNarrowed(t *testing.T) {
 	inboxOnly := func(dir string) bool {

@@ -97,7 +97,7 @@ type Approval struct {
 	Destinations []string `json:"destinations"`
 	// Args is the call's arguments, JSON text ("" for none).
 	Args string `json:"args"`
-	// SessionAllow: 本次对话都允许 can decide it (AssistantPage.DecideSession).
+	// SessionAllow: Allow for this conversation can decide it (AssistantPage.DecideSession).
 	SessionAllow bool `json:"sessionAllow"`
 	// Draft is the draft an allowed create_draft made, while it exists (0: none).
 	Draft int64 `json:"draft"`

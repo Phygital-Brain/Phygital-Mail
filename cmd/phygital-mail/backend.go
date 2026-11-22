@@ -152,11 +152,11 @@ func watchBackend(c *uiclient.Client, quitting *atomic.Bool, lost func()) {
 
 // stopBackend asks c's backend to stop as the interface quits, and waits a
 // little for it to go so a relaunch finds it gone. A backend the user started,
-// or one whose 后台收信 is 一直继续, refuses and keeps running.
+// or one whose Background receiving is Always keep receiving, refuses and keeps running.
 func stopBackend(c *uiclient.Client) { endBackend(c, c.StopUIBackend) }
 
 // replaceBackend is stopBackend for an interface of another version: the
-// backend stops even under 一直继续 (ReplaceUIBackend).
+// backend stops even under Always keep receiving (ReplaceUIBackend).
 func replaceBackend(c *uiclient.Client) { endBackend(c, c.ReplaceUIBackend) }
 
 func endBackend(c *uiclient.Client, stop func(context.Context) error) {

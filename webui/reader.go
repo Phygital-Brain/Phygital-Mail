@@ -42,7 +42,7 @@ type ReaderBody struct {
 	HTML  string `json:"html"`
 	Plain string `json:"plain"`
 	// Remote is that the message's remote images may load (the setting, or
-	// the user's 加载图片): HTML holds them as phygital-mail-img: URLs, which the
+	// the user's Load images): HTML holds them as phygital-mail-img: URLs, which the
 	// image proxy (ImageHandler) serves.
 	Remote bool `json:"remote"`
 	// Blocked is the remote images left out while not Remote.
@@ -56,7 +56,7 @@ type ReaderBody struct {
 	CollapseQuotes bool `json:"collapseQuotes"`
 }
 
-// ReaderReload tells a reader page its body changed (加载图片, a retry).
+// ReaderReload tells a reader page its body changed (Load images, a retry).
 var ReaderReload = mygo.NewEvent[ReaderBody]("readerBody")
 
 // ReaderGlassRect is a frosted surface's visible overlap with a reader page, in
@@ -110,7 +110,7 @@ type ReaderDeps struct {
 	// bodies in their versions' order): it must not block or call back.
 	OnBuilt func(page any, b ReaderBody)
 	// OnFailed is told, for each page bound to message, that the body
-	// Allow read failed: native offers 加载图片 again. Under the lock too.
+	// Allow read failed: native offers Load images again. Under the lock too.
 	OnFailed func(page any, message int64, err error)
 	// OnImagesFailed is told, for each page bound to message, how many of
 	// its images the proxy could not get: native offers a retry
@@ -241,7 +241,7 @@ func (r *Reader) unbind(key any) {
 	}
 }
 
-// Allow lets message's remote images load (加载图片), or loads its body
+// Allow lets message's remote images load (Load images), or loads its body
 // again (a retry): its pages get the new body, with Remote, by Emit. A
 // message no page shows is left alone. It returns at once: the body is
 // read on a goroutine.

@@ -78,7 +78,7 @@ type AssistantPageDeps struct {
 	OpenModels  func()
 	Navigate    func(dir int)
 	Search      func()
-	// NewConversation shows a new conversation, as the sidebar's 新对话 does.
+	// NewConversation shows a new conversation, as the sidebar's New conversation does.
 	NewConversation func()
 	// PopupMenu shows entries as a native menu at x, y of the page and
 	// returns the ID of the chosen entry, "" for none.
@@ -92,7 +92,7 @@ type AssistantPageDeps struct {
 	OnLink      func(url string)
 	OpenCompose func(draftID int64)
 	// EditRule opens the rules editor on a rule Assistant proposed in conversation
-	// conv as approval, for the question ask (在编辑器里修改).
+	// conv as approval, for the question ask (Edit in the Editor).
 	EditRule func(r core.Rule, conv, approval int64, ask string)
 	// Toast and ToastBar hand the page's toasts, and where its composer is,
 	// to native, which draws them over the page.
@@ -176,7 +176,7 @@ func (w *Assistant) open(id int64, created bool) int64 {
 }
 
 // AssistantHandoff is a question native handed over: its text and the mail it
-// quotes (the reader's 让 Assistant 帮你回复 quotes the mail read).
+// quotes (the reader's "Let Assistant reply for you" quotes the mail read).
 type AssistantHandoff struct {
 	Text string    `json:"text"`
 	Hits []MailHit `json:"hits"`
@@ -546,7 +546,7 @@ func (p *AssistantPage) DecideWithArgs(ctx context.Context, approval int64, acce
 }
 
 // DecideAll accepts or rejects every pending approval of run, one of the
-// conversation the page follows (全部允许). As Decide.
+// conversation the page follows (Allow all). As Decide.
 func (p *AssistantPage) DecideAll(ctx context.Context, run int64, accept bool) error {
 	return p.decide(ctx, func(a core.Approval) bool { return a.RunID == run }, func(svc Service) error {
 		return svc.ResolveAll(context.WithoutCancel(ctx), run, accept)
@@ -554,7 +554,7 @@ func (p *AssistantPage) DecideAll(ctx context.Context, run int64, accept bool) e
 }
 
 // DecideSession accepts approval and allows its tool for the rest of the
-// conversation (本次对话都允许; core ResolveApprovalForConversation). As Decide.
+// conversation (Allow for this conversation; core ResolveApprovalForConversation). As Decide.
 func (p *AssistantPage) DecideSession(ctx context.Context, approval int64) error {
 	return p.decide(ctx, func(a core.Approval) bool { return a.ID == approval }, func(svc Service) error {
 		return svc.ResolveApprovalForConversation(context.WithoutCancel(ctx), approval)
@@ -562,7 +562,7 @@ func (p *AssistantPage) DecideSession(ctx context.Context, approval int64) error
 }
 
 // EditRule takes rule proposal approval, one of the conversation the page
-// follows, to the rules editor unsaved (在编辑器里修改; core
+// follows, to the rules editor unsaved (Edit in the Editor; core
 // EditProposedRule): its card stays pending until the user saves it, there
 // or from the card. As Decide.
 func (p *AssistantPage) EditRule(ctx context.Context, approval int64) error {
@@ -784,7 +784,7 @@ func (p *AssistantPage) NewConversation(ctx context.Context) error {
 	return nil
 }
 
-// AssistantSkill 是 / 菜单中启用的 Skill，Name 始终是调用时使用的稳定标识。
+// AssistantSkill is a Skill enabled in the / menu. Name is always the stable identifier used when calling it.
 type AssistantSkill struct {
 	Name        string `json:"name"`
 	DisplayName string `json:"displayName"`

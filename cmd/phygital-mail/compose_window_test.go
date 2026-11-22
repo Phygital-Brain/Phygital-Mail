@@ -194,7 +194,7 @@ type inlineFixture struct {
 	ws    *webui.Windows
 	page  *webui.ComposePage
 	made  []*fakeInline
-	keep  atomic.Bool // what the unsaved question answers: true is 返回
+	keep  atomic.Bool // what the unsaved question answers: true is Go back
 	asked atomic.Int32
 }
 

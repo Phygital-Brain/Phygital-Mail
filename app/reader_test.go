@@ -92,8 +92,8 @@ func TestReaderAvatarLoadsWithoutLayoutJump(t *testing.T) {
 	if !ok || before.W != 32 || before.H != 32 {
 		t.Fatalf("initial avatar %+v", before)
 	}
-	h.see("1 张图片未加载")
-	h.click("加载")
+	h.see("1 image not loaded")
+	h.click("Load")
 	select {
 	case <-started:
 	case <-time.After(5 * time.Second):
@@ -148,11 +148,11 @@ func TestReaderAvatarPolicy(t *testing.T) {
 			h.seeBody(m.ID)
 			b := h.app.mail.reader.bodies[m.ID]
 			if tc.blocked {
-				h.see("1 张图片未加载")
+				h.see("1 image not loaded")
 				if hits.Load() != 0 || b.msg.RemoteImagesBlocked != 0 {
 					t.Fatalf("blocked: hits %d, body count %d", hits.Load(), b.msg.RemoteImagesBlocked)
 				}
-				h.click("加载")
+				h.click("Load")
 			}
 			h.until("avatar ready", func() bool { return b.avatar != nil })
 			if hits.Load() != 1 {
@@ -253,11 +253,11 @@ func TestReaderAvatarSettingsInvalidation(t *testing.T) {
 	}
 	h.until("setting saved", func() bool { st, _ := h.env.Svc.GetSettings(t.Context()); return st.RemoteImages == "ask" })
 	h.advance(refreshEvery)
-	h.see("1 张图片未加载")
+	h.see("1 image not loaded")
 	if b.avatar != nil || b.allow {
 		t.Fatal("automatic trust became manual permission")
 	}
-	h.click("加载")
+	h.click("Load")
 	h.until("explicitly allowed cached avatar", func() bool { return b.avatar != nil })
 	st.RemoteImages = "trusted"
 	h.app.changeSettings(st)
@@ -351,7 +351,7 @@ func TestReaderAvatarWaitsForSettingsSave(t *testing.T) {
 				t.Errorf("unsaved ask allowed new avatar: image %v, requests %d", b.avatar != nil, hits.Load())
 			}
 			if tc.manual {
-				h.click("加载")
+				h.click("Load")
 				h.until("explicit avatar while saving", func() bool { return b.avatar != nil })
 				if hits.Load() != 2 {
 					t.Errorf("explicit requests %d", hits.Load())
@@ -370,7 +370,7 @@ func TestReaderAvatarWaitsForSettingsSave(t *testing.T) {
 				if b.avatar != nil || hits.Load() != 1 {
 					t.Fatal("saved ask automatically loaded avatar")
 				}
-				h.click("加载")
+				h.click("Load")
 				h.until("manual avatar after save", func() bool { return b.avatar != nil })
 				if hits.Load() != 2 {
 					t.Errorf("manual requests %d", hits.Load())
@@ -391,7 +391,7 @@ func TestReaderAvatarManualPermissionSurvivesUnrelatedSettings(t *testing.T) {
 			m := h.deliverOne(acc, coretest.Msg("Bob <bob@example.com>", acc.Email, "Avatar", "plain"))
 			h.openThread(m.ThreadID)
 			h.seeBody(m.ID)
-			h.click("加载")
+			h.click("Load")
 			b := h.app.mail.reader.bodies[m.ID]
 			h.until("manual avatar", func() bool { return b.avatar != nil })
 			before := h.app.events
@@ -674,14 +674,22 @@ func TestReaderThreadCollapse(t *testing.T) {
 	}
 	h.see("bob@example.com") // the collapsed rows: sender, snippet
 	h.see("second words")
-	heads := func() int { return h.countTexts("发给") / 2 } // an open header's recipients: a button, its label and its text
+	heads := func() int { // an open header's recipients: a button, its label and its text
+		n := 0
+		for _, s := range h.tt.Texts() {
+			if strings.HasPrefix(s, "To ") {
+				n++
+			}
+		}
+		return n / 2
+	}
 	if n := heads(); n != 1 {
 		t.Fatalf("%d expanded headers, want 1: %q", n, h.tt.Texts())
 	}
 	h.click("bob@example.com")
 	h.until("the oldest expanded", func() bool { return r.open[msgs[0].ID] && heads() == 2 })
 	h.seeBody(msgs[0].ID)
-	h.click("收起") // the oldest's; its sender opens the sender's actions now
+	h.click("Collapse") // the oldest's; its sender opens the sender's actions now
 	h.until("the oldest collapsed", func() bool {
 		return !r.open[msgs[0].ID] && heads() == 1 && h.plat.view(msgs[0].ID) == nil
 	})
@@ -724,20 +732,20 @@ func TestReaderThreadHistoryCollapse(t *testing.T) {
 	// the newest five kept in sight (the fourth open among them); the
 	// first and second fold into a card above them
 	h.until("the oldest a card", func() bool {
-		return h.tt.HasText("2 封较早的邮件") && h.tt.HasText("展开") && !h.tt.HasText("msg one") && !h.tt.HasText("msg two") &&
+		return h.tt.HasText("2 earlier emails") && h.tt.HasText("Expand") && !h.tt.HasText("msg one") && !h.tt.HasText("msg two") &&
 			h.tt.HasText("msg three") && h.tt.HasText("msg five") && h.tt.HasText("msg six")
 	})
-	if card, _ := h.tt.Find("2 封较早的邮件"); func() bool { three, _ := h.tt.Find("msg three"); return card.Y > three.Y }() {
+	if card, _ := h.tt.Find("2 earlier emails"); func() bool { three, _ := h.tt.Find("msg three"); return card.Y > three.Y }() {
 		t.Fatal("the card is not above the messages kept")
 	}
 
-	h.click("2 封较早的邮件")
+	h.click("2 earlier emails")
 	h.until("the oldest shown", func() bool {
-		return h.tt.HasText("msg one") && h.tt.HasText("msg two") && h.countTexts("折叠历史邮件") == 1
+		return h.tt.HasText("msg one") && h.tt.HasText("msg two") && h.countTexts("Collapse email history") == 1
 	})
-	h.click("折叠历史邮件")
+	h.click("Collapse email history")
 	h.until("collapsed again", func() bool {
-		return h.tt.HasText("2 封较早的邮件") && !h.tt.HasText("msg one")
+		return h.tt.HasText("2 earlier emails") && !h.tt.HasText("msg one")
 	})
 
 	// the threshold is how many stay in sight: 7 keeps all of 7
@@ -745,26 +753,26 @@ func TestReaderThreadHistoryCollapse(t *testing.T) {
 	st.ThreadCollapseThreshold = 7
 	h.app.changeSettings(st)
 	h.until("all kept", func() bool {
-		return !h.tt.HasText("2 封较早的邮件") && h.tt.HasText("msg one") && h.tt.HasText("msg two")
+		return !h.tt.HasText("2 earlier emails") && h.tt.HasText("msg one") && h.tt.HasText("msg two")
 	})
 	// 6 leaves one older: a single message needs no card
 	st.ThreadCollapseThreshold = 6
 	h.app.changeSettings(st)
 	h.tt.Advance(2 * theme.MotionBase)
-	if h.tt.HasText("封较早的邮件") || !h.tt.HasText("msg one") {
+	if h.tt.HasText("earlier email") || !h.tt.HasText("msg one") {
 		t.Fatalf("one message carded: %q", h.tt.Texts())
 	}
 	// 3 keeps the newest three; the open fourth ends the older run
 	st.ThreadCollapseThreshold = 3
 	h.app.changeSettings(st)
 	h.until("the older carded", func() bool {
-		return h.tt.HasText("3 封较早的邮件") && !h.tt.HasText("msg one") && h.tt.HasText("msg five") && h.tt.HasText("msg six")
+		return h.tt.HasText("3 earlier emails") && !h.tt.HasText("msg one") && h.tt.HasText("msg five") && h.tt.HasText("msg six")
 	})
 
 	st.ThreadCollapse = false
 	h.app.changeSettings(st)
 	h.until("collapsing off", func() bool {
-		return !h.tt.HasText("封较早的邮件") && h.tt.HasText("msg one") && h.tt.HasText("msg two")
+		return !h.tt.HasText("earlier email") && h.tt.HasText("msg one") && h.tt.HasText("msg two")
 	})
 }
 
@@ -806,8 +814,8 @@ func TestReaderHistoryKeepsShown(t *testing.T) {
 	r := h.app.mail.reader
 	h.openThread(msgs[0].ThreadID)
 	h.seeBody(msgs[6].ID)
-	h.until("the older a card", func() bool { return h.tt.HasText("5 封较早的邮件") && h.tt.HasText("msg six") })
-	h.click("5 封较早的邮件")
+	h.until("the older a card", func() bool { return h.tt.HasText("5 earlier emails") && h.tt.HasText("msg six") })
+	h.click("5 earlier emails")
 	h.until("the older shown", func() bool { return h.tt.HasText("msg one") })
 	h.tt.Advance(2 * theme.MotionBase) // the rows in place before one is clicked
 	h.click("msg three")
@@ -818,13 +826,13 @@ func TestReaderHistoryKeepsShown(t *testing.T) {
 			t.Fatalf("%q went back into the history: %q", w, h.tt.Texts())
 		}
 	}
-	if n := h.countTexts("折叠历史邮件"); n != 1 {
+	if n := h.countTexts("Collapse email history"); n != 1 {
 		t.Fatalf("%d collapse cards", n)
 	}
 
-	h.click("折叠历史邮件")
+	h.click("Collapse email history")
 	h.tt.Advance(2 * theme.MotionBase)
-	if r.open[msgs[2].ID] || !h.tt.HasText("5 封较早的邮件") || h.tt.HasText("msg one") || !h.tt.HasText("msg six") {
+	if r.open[msgs[2].ID] || !h.tt.HasText("5 earlier emails") || h.tt.HasText("msg one") || !h.tt.HasText("msg six") {
 		t.Fatalf("not collapsed whole (open %v): %q", r.open, h.tt.Texts())
 	}
 
@@ -832,7 +840,7 @@ func TestReaderHistoryKeepsShown(t *testing.T) {
 	r.toggle(msgs[2].ID) // folded by the reader, the history collapsed
 	h.tt.Frame()
 	h.tt.Advance(2 * theme.MotionBase)
-	if !h.tt.HasText("msg three") || !h.tt.HasText("2 封较早的邮件") {
+	if !h.tt.HasText("msg three") || !h.tt.HasText("2 earlier emails") {
 		t.Fatalf("a message folded went into the history: %q", h.tt.Texts())
 	}
 }
@@ -886,13 +894,13 @@ func TestReaderAttachments(t *testing.T) {
 	h.plat.mu.Lock()
 	h.plat.savePath = filepath.Join(t.TempDir(), "saved.pdf")
 	h.plat.mu.Unlock()
-	h.click("另存为…")
+	h.click("Save as…")
 	h.callArg("SaveFile")
 	h.until("the copy written", func() bool {
 		got, err := os.ReadFile(h.plat.savePath)
 		return err == nil && bytes.Equal(got, data)
 	})
-	if h.tt.HasText("全选") || h.tt.HasText("全部保存…") {
+	if h.tt.HasText("Select all") || h.tt.HasText("Save all…") {
 		t.Fatal("single attachment showed batch controls")
 	}
 }
@@ -908,8 +916,8 @@ func TestReaderAttachmentsBatchAndConflict(t *testing.T) {
 		coretest.Attachment("table.csv", "text/csv", csvC),
 	))
 	h.openThread(m.ThreadID)
-	h.see("3 个附件")
-	h.see("全部保存…")
+	h.see("3 attachments")
+	h.see("Save all…")
 	h.tt.Advance(2 * theme.MotionBase) // let the message card finish growing around its attachment rows
 
 	// Select two attachments, verify selection count, and batch-save only those two.
@@ -917,12 +925,12 @@ func TestReaderAttachmentsBatchAndConflict(t *testing.T) {
 	h.plat.mu.Lock()
 	h.plat.dir = dir1
 	h.plat.mu.Unlock()
-	h.click("选择 invoice.pdf")
-	h.click("选择 table.csv")
-	h.see("已选 2 / 3")
-	h.click("保存所选…")
+	h.click("Select invoice.pdf")
+	h.click("Select table.csv")
+	h.see("2 of 3 selected")
+	h.click("Save selected…")
 	h.called("OpenDirectory")
-	h.see("已保存 2 个附件")
+	h.see("Saved 2 attachments")
 	if got, err := os.ReadFile(filepath.Join(dir1, "invoice.pdf")); err != nil || !bytes.Equal(got, pdfA) {
 		t.Fatalf("invoice.pdf = %q, %v", got, err)
 	}
@@ -933,18 +941,18 @@ func TestReaderAttachmentsBatchAndConflict(t *testing.T) {
 		t.Fatalf("unselected notes.txt was written: %v", err)
 	}
 	// Selection clears after a successful batch save.
-	h.see("全部保存…")
+	h.see("Save all…")
 
 	// Select-all toggles every attachment on and off.
-	h.click("全选")
-	h.see("已选 3 / 3")
-	h.click("全选")
-	h.see("全部保存…")
+	h.click("Select all")
+	h.see("3 of 3 selected")
+	h.click("Select all")
+	h.see("Save all…")
 
 	// Save all into dir1 where invoice.pdf and table.csv already exist -> conflict dialog: Keep both.
-	h.click("全部保存…")
-	h.see("同名文件已存在")
-	h.click("保留两者")
+	h.click("Save all…")
+	h.see("File already exists")
+	h.click("Keep both")
 	h.until("numbered copies written", func() bool {
 		got1, err1 := os.ReadFile(filepath.Join(dir1, "invoice (2).pdf"))
 		got2, err2 := os.ReadFile(filepath.Join(dir1, "notes.txt"))
@@ -963,9 +971,9 @@ func TestReaderAttachmentsBatchAndConflict(t *testing.T) {
 	h.plat.mu.Lock()
 	h.plat.dir = dir2
 	h.plat.mu.Unlock()
-	h.click("全部保存…")
-	h.see("同名文件已存在")
-	h.click("跳过同名")
+	h.click("Save all…")
+	h.see("File already exists")
+	h.click("Skip")
 	h.until("non-conflicting files written", func() bool {
 		gotNotes, err1 := os.ReadFile(filepath.Join(dir2, "notes.txt"))
 		gotCSV, err2 := os.ReadFile(filepath.Join(dir2, "table.csv"))
@@ -990,9 +998,9 @@ func TestReaderAttachmentsBatchAndConflict(t *testing.T) {
 	h.plat.mu.Lock()
 	h.plat.dir = dir3
 	h.plat.mu.Unlock()
-	h.click("全部保存…")
-	h.see("同名文件已存在")
-	h.click("覆盖")
+	h.click("Save all…")
+	h.see("File already exists")
+	h.click("Replace")
 	h.until("replaced files written", func() bool {
 		gotPDF, err1 := os.ReadFile(filepath.Join(dir3, "invoice.pdf"))
 		gotNotes, err2 := os.ReadFile(filepath.Join(dir3, "notes.txt"))
@@ -1022,7 +1030,7 @@ func TestReaderAttachmentsBatchAndConflict(t *testing.T) {
 		coretest.Attachment("invoice.pdf", "application/pdf", []byte("third")),
 	))
 	h.openThread(mDup.ThreadID)
-	h.see("3 个附件")
+	h.see("3 attachments")
 	h.tt.Advance(2 * theme.MotionBase)
 	dir4 := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir4, "invoice.pdf"), oldPDF, 0o600); err != nil {
@@ -1031,9 +1039,9 @@ func TestReaderAttachmentsBatchAndConflict(t *testing.T) {
 	h.plat.mu.Lock()
 	h.plat.dir = dir4
 	h.plat.mu.Unlock()
-	h.click("全部保存…")
-	h.see("同名文件已存在")
-	h.click("覆盖")
+	h.click("Save all…")
+	h.see("File already exists")
+	h.click("Replace")
 	h.until("three distinct files saved", func() bool {
 		ents, err := os.ReadDir(dir4)
 		return err == nil && len(ents) == 3
@@ -1068,7 +1076,7 @@ func TestViewInBrowserHasCSP(t *testing.T) {
 	v := h.seeBody(m.ID)
 	h.app.BodyBuilt(v, m.ID, true, false)
 	h.tt.Advance(2 * theme.MotionBase) // the message grows to hold the notice
-	h.click("在浏览器中查看")
+	h.click("View in browser")
 	u, err := url.Parse(h.callArg("OpenURL"))
 	if err != nil || u.Scheme != "file" {
 		t.Fatalf("opened %v (%v)", u, err)
@@ -1100,7 +1108,7 @@ func TestReaderReplyCreatesDraft(t *testing.T) {
 	m := h.deliverOne(accs[0], coretest.Msg("bob@example.com", accs[0].Email, "Question", "can you?"))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("回复")
+	h.click("Reply")
 	d, err := h.env.Svc.GetDraft(context.Background(), h.composeOpened(0))
 	if err != nil {
 		t.Fatal(err)
@@ -1118,7 +1126,7 @@ func TestReaderArchive(t *testing.T) {
 	h.waitMail("the folders", func() bool { return len(h.app.mail.folders[accs[0].ID]) > 0 }) // batch finds archives by them
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("归档")
+	h.click("Archive")
 	h.until("archived", func() bool { return h.countIn(h.folderOf(accs[0], "archive")) == 1 })
 	if r := h.app.route; r.ThreadID != 0 || r.MessageID != 0 {
 		t.Fatalf("the reader still shows %+v", r)
@@ -1126,7 +1134,7 @@ func TestReaderArchive(t *testing.T) {
 }
 
 // A body's link (ReaderPage.OpenLink → BodyLink) asks first, showing the
-// whole address; 打开 opens it, 复制链接 copies it.
+// whole address; Open opens it, Copy link copies it.
 func TestLinkConfirm(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	link := "https://shop.example.com/deal?id=7"
@@ -1141,16 +1149,16 @@ func TestLinkConfirm(t *testing.T) {
 	if h.hasCall("OpenURL") {
 		t.Fatal("opened before confirming")
 	}
-	h.click("打开")
+	h.click("Open")
 	if got := h.callArg("OpenURL"); got != link {
 		t.Fatalf("opened %q", got)
 	}
-	h.until("the dialog closed", func() bool { return !h.tt.HasText("复制链接") })
+	h.until("the dialog closed", func() bool { return !h.tt.HasText("Copy link") })
 
 	h.app.BodyLink(v, link)
 	h.tt.Frame()
-	h.see("复制链接")
-	h.click("复制链接")
+	h.see("Copy link")
+	h.click("Copy link")
 	if got := h.tt.Clipboard(); got != link {
 		t.Fatalf("clipboard %q", got)
 	}
@@ -1302,7 +1310,7 @@ func TestReaderBodyRetry(t *testing.T) {
 	}
 	h.openThread(m.ThreadID)
 	h.see("server went away")
-	h.click("重试")
+	h.click("Retry")
 	h.seeBody(m.ID)
 }
 
@@ -1353,9 +1361,9 @@ func TestSingleMessageHeadDoesNotCollapse(t *testing.T) {
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Plan", "only words"))
 	h.openThread(m.ThreadID)
 	v := h.seeBody(m.ID)
-	var head string // the sender head's "发给 …" line, which only the reader shows
+	var head string // the sender head's "To …" line, which only the reader shows
 	for _, s := range h.tt.Texts() {
-		if strings.HasPrefix(s, "发给") {
+		if strings.HasPrefix(s, "To ") {
 			head = s
 		}
 	}
@@ -1377,7 +1385,7 @@ func TestReplyAfterSwitchingMailOpensWindow(t *testing.T) {
 	other := h.deliverOne(accs[0], coretest.Msg("carol@example.com", accs[0].Email, "Other", "other body"))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	if err := h.tt.Click("回复"); err != nil { // no drain: the draft's callback waits
+	if err := h.tt.Click("Reply"); err != nil { // no drain: the draft's callback waits
 		t.Fatal(err)
 	}
 	h.openThread(other.ThreadID)
@@ -1392,9 +1400,9 @@ func TestRelativeSenderDate(t *testing.T) {
 		t    time.Time
 		want string
 	}{
-		{time.Date(2026, 10, 14, 9, 41, 0, 0, time.UTC), "今天 09:41"},
-		{time.Date(2026, 10, 13, 18, 5, 0, 0, time.UTC), "昨天 18:05"},
-		{time.Date(2026, 10, 12, 7, 30, 0, 0, time.UTC), "周一 07:30"},
+		{time.Date(2026, 10, 14, 9, 41, 0, 0, time.UTC), "Today 09:41"},
+		{time.Date(2026, 10, 13, 18, 5, 0, 0, time.UTC), "Yesterday 18:05"},
+		{time.Date(2026, 10, 12, 7, 30, 0, 0, time.UTC), "Mon 07:30"},
 		{time.Date(2026, 10, 2, 7, 30, 0, 0, time.UTC), "10/02 07:30"},
 	} {
 		if got := senderDate(now, c.t); got != c.want {
@@ -1403,11 +1411,11 @@ func TestRelativeSenderDate(t *testing.T) {
 	}
 
 	diffYear := time.Date(2025, 10, 2, 7, 30, 0, 0, time.UTC)
-	if got := senderDate(now, diffYear); got != "2025/10/02 07:30" {
-		t.Errorf("senderDate diffYear = %q, want %q", got, "2025/10/02 07:30")
+	if got := senderDate(now, diffYear); got != "10/02/2025 07:30" {
+		t.Errorf("senderDate diffYear = %q, want %q", got, "10/02/2025 07:30")
 	}
 
-	t.Cleanup(func() { i18n.SetLanguage("zh-CN") })
+	t.Cleanup(func() { i18n.SetLanguage("en") })
 	i18n.SetLanguage("de")
 	for _, c := range []struct {
 		t    time.Time
@@ -1436,7 +1444,7 @@ func TestReaderToolbarAt16(t *testing.T) {
 			h.openThread(m.ThreadID)
 			h.seeBody(m.ID)
 			var prev ui.Rect
-			for i, label := range []string{"回复", "全部回复", "转发", "归档", "删除", "总结", "翻译"} {
+			for i, label := range []string{"Reply", "Reply all", "Forward", "Archive", "Delete", "Summary", "Translate"} {
 				r, ok := h.tt.Find(label)
 				if !ok {
 					t.Fatalf("no %q", label)
@@ -1453,7 +1461,7 @@ func TestReaderToolbarAt16(t *testing.T) {
 	}
 }
 
-// readerMenuItems opens the open mail's 更多操作 menu in the top bar (the
+// readerMenuItems opens the open mail's More actions menu in the top bar (the
 // move to Inbox or Junk, star, save, print) and returns its items.
 func (h *harness) readerMenuItems() []string {
 	h.t.Helper()
@@ -1461,7 +1469,7 @@ func (h *harness) readerMenuItems() []string {
 	return h.tt.Menu()
 }
 
-// readerMenu chooses item in the open mail's 更多操作 menu.
+// readerMenu chooses item in the open mail's More actions menu.
 func (h *harness) readerMenu(item string) {
 	h.t.Helper()
 	h.readerMenuItems()
@@ -1483,7 +1491,7 @@ func TestReaderJunk(t *testing.T) {
 	})
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.readerMenu("移到垃圾邮件")
+	h.readerMenu("Move to Junk")
 	h.until("in junk", func() bool { return h.countIn(h.folderOf(accs[0], "junk")) == 1 })
 	if r := h.app.route; r.ThreadID != 0 || r.MessageID != 0 {
 		t.Fatalf("the reader still shows %+v", r)
@@ -1497,14 +1505,14 @@ func TestReaderJunkWithoutFolder(t *testing.T) {
 	h.waitMail("the folders", func() bool { return len(h.app.mail.folders[accs[0].ID]) > 0 })
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.readerMenu("移到垃圾邮件")
-	h.see("alice@example.com 没有垃圾邮件文件夹，已跳过")
+	h.readerMenu("Move to Junk")
+	h.see("Skipped alice@example.com: no junk folder")
 	if h.countIn(h.folderOf(accs[0], "inbox")) != 1 {
 		t.Fatal("the message moved")
 	}
 }
 
-// Inside a junk folder 移到垃圾邮件 is not offered; elsewhere it is.
+// Inside a junk folder Move to Junk is not offered; elsewhere it is.
 func TestJunkActionNotInJunk(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	acc := accs[0]
@@ -1513,16 +1521,16 @@ func TestJunkActionNotInJunk(t *testing.T) {
 	}
 	m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Hi", "x"))
 	h.openThread(m.ThreadID)
-	if !slices.Contains(h.readerMenuItems(), "移到垃圾邮件") {
-		t.Fatalf("no 移到垃圾邮件 in %q", h.tt.Menu())
+	if !slices.Contains(h.readerMenuItems(), "Move to Junk") {
+		t.Fatalf("no Move to Junk in %q", h.tt.Menu())
 	}
 	f := h.folderOf(acc, "junk")
 	h.post(func() { h.app.navigate(Route{Page: PageMail, View: core.View{FolderID: f.ID}}) })
 	h.until("the junk folder", func() bool { return h.app.mail.view.FolderID == f.ID && !h.app.mail.list.loading })
 	h.openThread(m.ThreadID)
-	h.see("回复")
-	if slices.Contains(h.readerMenuItems(), "移到垃圾邮件") {
-		t.Fatal("移到垃圾邮件 inside Junk")
+	h.see("Reply")
+	if slices.Contains(h.readerMenuItems(), "Move to Junk") {
+		t.Fatal("Move to Junk inside Junk")
 	}
 }
 
@@ -1571,12 +1579,12 @@ func TestReaderAvatarMoveToJunk(t *testing.T) {
 		t.Fatal("automatic avatar remains displayed after same message moves to Junk")
 	}
 	b := r.bodies[m.ID]
-	h.see("1 张图片未加载")
+	h.see("1 image not loaded")
 	h.until("junk body metadata", func() bool { return b.msg.InJunk && !b.trusted && !b.read.loading })
-	if b.msg.RemoteImagesBlocked != 0 || h.tt.HasText("始终信任此发件人") {
+	if b.msg.RemoteImagesBlocked != 0 || h.tt.HasText("Always trust this sender") {
 		t.Fatal("junk notice has stale body policy")
 	}
-	h.click("加载")
+	h.click("Load")
 	h.until("manual junk avatar", func() bool { return b.avatar != nil && b.avatarAllow && b.allow })
 	h.app.refresh(nil)
 	h.until("same-message refresh", func() bool { return !h.app.mail.list.loading })
@@ -1647,7 +1655,7 @@ func TestReaderAvatarMoveDropsOldBodyRead(t *testing.T) {
 	}
 	h.app.refresh(nil)
 	h.until("current junk policy", func() bool { return b.msg.InJunk && !b.read.loading && b.avatar == nil && b.avatarBlocked })
-	h.see("1 张图片未加载")
+	h.see("1 image not loaded")
 	release <- struct{}{}
 	<-finished
 	h.queued("old body callback", 1)
@@ -1800,9 +1808,9 @@ func TestReaderPrintFocusedMessage(t *testing.T) {
 	print(msgs[0].ID, key)
 }
 
-// The header names who a message went to: "我" for the address that got it,
+// The header names who a message went to: "me" for the address that got it,
 // with more accounts too, the others (To and Cc) counted; under Cc when the
-// user is only Cc'd; To's first when the user is in neither; "我" when the
+// user is only Cc'd; To's first when the user is in neither; "me" when the
 // message names no one.
 func TestReaderRecipients(t *testing.T) {
 	h, accs := mailHarness(t, nil, "me@baran.wang", "work@company.example")
@@ -1813,12 +1821,12 @@ func TestReaderRecipients(t *testing.T) {
 		to, cc []string
 		want   string
 	}{
-		{to: []string{"Baran <me@baran.wang>"}, want: "发给 我"},
-		{to: []string{"Baran <me@baran.wang>", "Mia <mia@partner.example>"}, cc: []string{"team@partner.example", "ops@partner.example"}, want: "发给 我 等 3 人"},
-		{to: []string{"Lena Park <lena@partner.example>", "mia@partner.example", "joe@partner.example"}, cc: []string{"Work <WORK@company.example>"}, want: "发给 Lena Park 等 2 人 · 抄送 我"},
-		{to: []string{"subscribers@rust.example"}, cc: []string{"x@rust.example"}, want: "发给 subscribers@rust.example 等 1 人"},
-		{cc: []string{"Team <team@partner.example>"}, want: "抄送 Team"},
-		{want: "发给 我"},
+		{to: []string{"Baran <me@baran.wang>"}, want: "To me"},
+		{to: []string{"Baran <me@baran.wang>", "Mia <mia@partner.example>"}, cc: []string{"team@partner.example", "ops@partner.example"}, want: "To me and 3 others"},
+		{to: []string{"Lena Park <lena@partner.example>", "mia@partner.example", "joe@partner.example"}, cc: []string{"Work <WORK@company.example>"}, want: "To Lena Park and 2 others · Cc me"},
+		{to: []string{"subscribers@rust.example"}, cc: []string{"x@rust.example"}, want: "To subscribers@rust.example and 1 other"},
+		{cc: []string{"Team <team@partner.example>"}, want: "Cc Team"},
+		{want: "To me"},
 	} {
 		if got := r.recipients(core.MessageSummary{FolderID: inbox, To: c.to, Cc: c.cc}); got != c.want {
 			t.Errorf("to %q cc %q: %q, want %q", c.to, c.cc, got, c.want)
@@ -1826,17 +1834,17 @@ func TestReaderRecipients(t *testing.T) {
 	}
 }
 
-// With one account the user is "我", or their sidebar name when an alias is
+// With one account the user is "me", or their sidebar name when an alias is
 // set; a digest's citation names the user's own mail the same way.
 func TestReaderRecipientsOneAccount(t *testing.T) {
 	h, accs := mailHarness(t, nil, "me@baran.wang")
 	r := h.app.mail.reader
 	got := core.MessageSummary{To: []string{"Baran <me@baran.wang>"}, Cc: []string{"mia@partner.example"}}
 	sent := core.MessageSummary{From: "Baran <me@baran.wang>", Date: h.app.clock.Now()}
-	if s := r.recipients(got); s != "发给 我 等 1 人" {
+	if s := r.recipients(got); s != "To me and 1 other" {
 		t.Fatalf("one account without alias: %q", s)
 	}
-	if s := r.sourceLabel(sent); !strings.HasSuffix(s, " · 我") {
+	if s := r.sourceLabel(sent); !strings.HasSuffix(s, " · me") {
 		t.Fatalf("source without alias: %q", s)
 	}
 	alias := "Peter"
@@ -1845,7 +1853,7 @@ func TestReaderRecipientsOneAccount(t *testing.T) {
 	}
 	h.app.load()
 	h.waitMail("the alias", func() bool { return h.app.accounts[0].Alias == alias })
-	if s := r.recipients(got); s != "发给 Peter 等 1 人" {
+	if s := r.recipients(got); s != "To Peter and 1 other" {
 		t.Fatalf("one account with alias: %q", s)
 	}
 	if s := r.sourceLabel(sent); !strings.HasSuffix(s, " · Peter") {
@@ -1861,15 +1869,15 @@ func TestReaderRecipientDetails(t *testing.T) {
 		coretest.Date(time.Date(2026, 10, 5, 14, 30, 0, 0, time.Local))))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	if h.tt.HasText("收件人") {
+	if _, ok := h.tt.Find("To"); ok {
 		t.Fatal("the details show before the line is clicked")
 	}
-	h.click("发给 我")
-	h.see("发件人")
-	h.see("收件人")
-	h.see("日期")
-	h.see("2026/10/05 周一 14:30") // with the year and the weekday
-	if h.tt.HasText("收件账户") {
+	h.click("To me")
+	h.see("From")
+	h.see("To")
+	h.see("Date")
+	h.see("10/05/2026 Mon 14:30") // with the year and the weekday
+	if h.tt.HasText("Account") {
 		t.Fatal("the account shows with one account")
 	}
 }
@@ -1882,7 +1890,7 @@ func TestReaderRecipientDetailsLong(t *testing.T) {
 	m := h.deliverOne(accs[0], coretest.Msg("Bob <bob@example.com>", accs[0].Email, "Plan", "body", coretest.Header("Reply-To: "+full)))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.click("发给 我")
+	h.click("To me")
 	h.see(full) // its text; it shows cut
 	e, _ := h.tt.Find(full)
 	h.tt.Move(e.X+e.W/2, e.Y+e.H/2)
@@ -2139,7 +2147,7 @@ func TestReaderCardDAVAvatarAndBareFrom(t *testing.T) {
 	srv.PutCard("contacts", "me", "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Alice Owner\r\nEMAIL:"+acc.Email+"\r\nPHOTO:data:image/svg+xml;base64,"+photoB64+"\r\nEND:VCARD\r\n")
 	srv.PutCard("contacts", "gh", "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Static Bot\r\nEMAIL:notifications@github.com\r\nPHOTO:data:image/svg+xml;base64,"+photoB64+"\r\nEND:VCARD\r\n")
 	if _, err := h.env.Svc.AddAddressBook(context.Background(), core.AddressBookInput{
-		Preset: core.PresetCustom, Name: "个人通讯录", URL: srv.URL(), Username: "alice", Password: "secret",
+		Preset: core.PresetCustom, Name: "Personal contacts", URL: srv.URL(), Username: "alice", Password: "secret",
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -2179,7 +2187,7 @@ func TestReaderCardDAVAvatarAndBareFrom(t *testing.T) {
 	if hits.Load() != 0 {
 		t.Fatalf("unexpected network avatar requests: %d", hits.Load())
 	}
-	if h.tt.HasText("1 张图片未加载") {
+	if h.tt.HasText("1 image not loaded") {
 		t.Fatal("CardDAV avatar showed remote image blocked notice")
 	}
 	if h.tt.HasText(i18n.T("reader.security.fraud_badge")) {
@@ -2189,9 +2197,9 @@ func TestReaderCardDAVAvatarAndBareFrom(t *testing.T) {
 	if got := slices.Clone(h.tt.Texts()); !slices.Contains(got, "PayPal") {
 		t.Fatalf("missing fallback name PayPal in %q", got)
 	}
-	h.click("发给 我")
+	h.click("To me")
 	h.see("PayPal <billing@friend.example>")
-	h.click("发给 我") // close details popover
+	h.click("To me") // close details popover
 
 	// 2. Explicit display name "Alice (via GitHub)" is NOT overwritten by CardDAV "Static Bot".
 	h.openThread(mGH.ThreadID)
@@ -2259,7 +2267,7 @@ func TestReaderCrossFolderJunkAndFraudDonorAvatars(t *testing.T) {
 	photoB64 := base64.StdEncoding.EncodeToString(readerAvatarSVG)
 	srv.PutCard("contacts", "bob", "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Bob Friend\r\nEMAIL:bob@example.com\r\nPHOTO:data:image/svg+xml;base64,"+photoB64+"\r\nEND:VCARD\r\n")
 	if _, err := h.env.Svc.AddAddressBook(context.Background(), core.AddressBookInput{
-		Preset: core.PresetCustom, Name: "通讯录", URL: srv.URL(), Username: "alice", Password: "secret",
+		Preset: core.PresetCustom, Name: "Address book", URL: srv.URL(), Username: "alice", Password: "secret",
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -2314,7 +2322,7 @@ func TestReaderCrossFolderJunkAndFraudDonorAvatars(t *testing.T) {
 	}
 
 	// Now test folded SecurityFraud message when another SecurityFraud message from the same sender
-	// was explicitly granted allowRemote ("加载") and loaded a non-CardDAV remote avatar.
+	// was explicitly granted allowRemote ("Load") and loaded a non-CardDAV remote avatar.
 	h.put(acc, "INBOX", coretest.Msg("PayPal <bob@example.com>", acc.Email, "Manual Fraud", "Folded spoof 1", coretest.MessageID("mf1@x"), at(base, 6)))
 	h.put(acc, "INBOX", coretest.Msg("PayPal <bob@example.com>", acc.Email, "Re: Manual Fraud", "Expanded spoof 2", coretest.MessageID("mf2@x"), coretest.InReplyTo("mf1@x"), at(base, 5)))
 	h.syncNow(acc)
@@ -2325,8 +2333,8 @@ func TestReaderCrossFolderJunkAndFraudDonorAvatars(t *testing.T) {
 	}
 	h.openThread(mfFound[0].ThreadID)
 	h.seeBody(mfFound[0].ID)
-	h.see("1 张图片未加载")
-	h.click("加载")
+	h.see("1 image not loaded")
+	h.click("Load")
 	h.until("manual non-CardDAV avatar loaded on SecurityFraud message", func() bool {
 		b := r.bodies[mfFound[0].ID]
 		return b != nil && b.avatarDone && b.avatar != nil && b.avatarSource != "carddav"
@@ -2344,7 +2352,7 @@ func TestReaderAddressBooksChangedInvalidatesManualAllowAvatars(t *testing.T) {
 	photoB64 := base64.StdEncoding.EncodeToString(readerAvatarSVG)
 	srv.PutCard("contacts", "carol", "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Carol\r\nEMAIL:carol@example.com\r\nPHOTO:data:image/svg+xml;base64,"+photoB64+"\r\nEND:VCARD\r\n")
 	ab, err := h.env.Svc.AddAddressBook(context.Background(), core.AddressBookInput{
-		Preset: core.PresetCustom, Name: "通讯录", URL: srv.URL(), Username: "alice", Password: "secret",
+		Preset: core.PresetCustom, Name: "Address book", URL: srv.URL(), Username: "alice", Password: "secret",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -2366,9 +2374,9 @@ func TestReaderAddressBooksChangedInvalidatesManualAllowAvatars(t *testing.T) {
 		return b != nil && b.avatarDone && b.avatar != nil && b.avatarSource == "carddav"
 	})
 
-	// User clicks 加载 for body images, setting avatarAllow=true while avatarSource=="carddav".
-	h.see("1 张图片未加载")
-	h.click("加载")
+	// User clicks Load for body images, setting avatarAllow=true while avatarSource=="carddav".
+	h.see("1 image not loaded")
+	h.click("Load")
 	h.until("manual allow set with CardDAV avatar", func() bool {
 		b := r.bodies[m.ID]
 		return b != nil && b.avatarDone && b.avatarAllow && b.avatar != nil && b.avatarSource == "carddav"

@@ -54,14 +54,14 @@ func TestFirstRunRoute(t *testing.T) {
 	if h.app.route.Page != PageOnboarding {
 		t.Fatalf("route %+v", h.app.route)
 	}
-	if _, rail := h.tt.Find("邮件"); rail { // exact: the promises mention 邮件 too
+	if _, rail := h.tt.Find("Mail"); rail { // exact: the promises mention Mail too
 		t.Fatalf("the rail shows on first run: %q", h.tt.Texts())
 	}
 }
 
 func TestShellNavigation(t *testing.T) {
 	h, _ := withAccount(t)
-	h.see("邮件")
+	h.see("Mail")
 	if h.app.route.Page != PageMail {
 		t.Fatalf("start route %+v", h.app.route)
 	}
@@ -72,12 +72,12 @@ func TestShellNavigation(t *testing.T) {
 		}
 	}
 	gen := h.app.gen
-	h.click("助手")
+	h.click("Assistant")
 	want("Assistant", PageAssistant)
 	if h.app.gen == gen {
 		t.Fatal("navigate did not bump gen")
 	}
-	h.click("后退")
+	h.click("Back")
 	want("back", PageMail)
 	h.tt.Key(ui.Cmd, ui.KeyBracketRight) // the Mail page has no forward button: the key
 	h.drain()
@@ -95,8 +95,8 @@ func TestShellNavigation(t *testing.T) {
 	want("the page's Cmd+[", PageMail)
 	h.app.Navigate(1)
 	want("the page's Cmd+]", PageAssistant)
-	h.click("后退")
-	h.click("设置") // a new route clears the forward stack
+	h.click("Back")
+	h.click("Settings") // a new route clears the forward stack
 	want("settings", PageSettings)
 	h.app.forward()
 	want("forward with an empty stack", PageSettings)
@@ -112,14 +112,14 @@ func TestSyncStatus(t *testing.T) {
 	}
 	h.settle()
 	h.openMenu() // the quiet "synced" line is the folder menu's
-	h.see("已同步 · 刚刚")
+	h.see("Synced · just now")
 	h.advance(3 * time.Minute)
-	h.see("3 分钟前")
+	h.see("3 minutes ago")
 	h.env.IMAP(acc.ID).SetPassword("x")
 	if err := h.env.Svc.SyncNow(ctx, acc.ID); err == nil {
 		t.Fatal("sync with a wrong password succeeded")
 	}
-	h.see("alice@example.com · 密码被拒绝") // the server refused it: named, red, not retried
+	h.see("alice@example.com · Password refused") // the server refused it: named, red, not retried
 }
 
 func TestSyncRetryTurnsRed(t *testing.T) {
@@ -129,19 +129,19 @@ func TestSyncRetryTurnsRed(t *testing.T) {
 	h.post(func() {
 		h.app.onEvent(events.Event{Type: events.SyncFailed, AccountID: acc.ID, Error: "dial tcp: connection refused", Kind: "connect"})
 	})
-	h.see("alice@example.com · 自动重试中")
-	h.click("alice@example.com · 自动重试中")
-	h.see("自动重试中")
-	h.see("会自动重试，一般不用处理")
+	h.see("alice@example.com · Retrying")
+	h.click("alice@example.com · Retrying")
+	h.see("Retrying")
+	h.see("Phygital Mail keeps retrying; this usually clears up by itself.")
 	h.post(func() { // a later failure keeps when the failures began
 		h.app.onEvent(events.Event{Type: events.SyncFailed, AccountID: acc.ID, Error: "dial tcp: connection refused", Kind: "connect"})
 	})
 	h.advance(syncGiveUp)
-	h.see("alice@example.com · 同步失败")
-	h.see("30 分钟前开始失败")
+	h.see("alice@example.com · Sync failed")
+	h.see("Started failing 30 minutes ago")
 	h.post(func() { h.app.onEvent(events.Event{Type: events.SyncFinished, AccountID: acc.ID}) })
 	h.openMenu()
-	h.see("已同步 · 刚刚")
+	h.see("Synced · just now")
 }
 
 func TestSyncWorstFirst(t *testing.T) {
@@ -155,7 +155,7 @@ func TestSyncWorstFirst(t *testing.T) {
 		h.app.onEvent(events.Event{Type: events.SyncFailed, AccountID: b.ID, Kind: "tls"})
 		h.app.onEvent(events.Event{Type: events.SyncStarted, AccountID: a.ID}) // syncing does not hide a failure
 	})
-	h.see("bob@example.com · 证书有问题")
+	h.see("bob@example.com · Certificate problem")
 	if hs := h.app.syncHealths(); hs[0].acc.ID != b.ID || hs[0].level != syncAction || hs[1].level != syncRetrying {
 		t.Fatalf("healths %+v", hs)
 	}
@@ -269,8 +269,8 @@ func TestSyncAllWhileInFlight(t *testing.T) {
 }
 
 // TestSyncNowWhileRetrying: with the account failing and the worker waiting to
-// retry, 立即同步 syncs at once. Until that sync returns the row says 同步中… in
-// place of 自动重试中 and the button is off, so another click starts no second
+// retry, Sync now syncs at once. Until that sync returns the row says Syncing… in
+// place of Retrying and the button is off, so another click starts no second
 // sync (#755: the button was sometimes grey, sometimes clickable to no effect).
 func TestSyncNowWhileRetrying(t *testing.T) {
 	var acc core.Account
@@ -280,15 +280,25 @@ func TestSyncNowWhileRetrying(t *testing.T) {
 	h.post(func() {
 		h.app.onEvent(events.Event{Type: events.SyncFailed, AccountID: acc.ID, Error: "imap connect imap.example.com:993: context deadline exceeded", Kind: "timeout"})
 	})
-	h.see("自动重试中")
+	h.see("Retrying")
 	if h.app.syncBusy(acc.ID) {
-		t.Fatal("busy while only waiting to retry: 立即同步 must be clickable")
+		t.Fatal("busy while only waiting to retry: Sync now must be clickable")
 	}
 	logins := h.env.IMAP(acc.ID).Logins()
 	entered, release := h.env.IMAP(acc.ID).BlockLogin()
 	defer release()
 
-	h.click("立即同步")
+	// The accounts list badge also reads Retrying, so count the texts: the row's goes away.
+	retrying := func() (n int) {
+		for _, s := range h.tt.Texts() {
+			if strings.Contains(s, i18n.T("shell.sync.retrying")) {
+				n++
+			}
+		}
+		return n
+	}
+	before := retrying()
+	h.click("Sync now")
 	if !h.app.syncBusy(acc.ID) { // before any event from the backend
 		t.Fatal("not busy right after the click")
 	}
@@ -297,17 +307,17 @@ func TestSyncNowWhileRetrying(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("login not held")
 	}
-	h.see("同步中…")
-	if h.tt.HasText("自动重试中") {
+	h.see("Syncing…")
+	if retrying() >= before {
 		t.Fatalf("the row still says retrying while the sync runs; texts %q", h.tt.Texts())
 	}
 	if hs := h.app.syncHealths(); hs[0].level != syncRetrying || !hs[0].actions[0].disabled {
-		t.Fatalf("the failure hidden, or 立即重试 left on: %+v", hs[0])
+		t.Fatalf("the failure hidden, or Retry now left on: %+v", hs[0])
 	}
-	h.click("立即同步") // disabled: starts nothing
+	h.click("Sync now") // disabled: starts nothing
 
 	release()
-	h.see("已同步 · 刚刚")
+	h.see("Synced · just now")
 	h.until("the click's sync returned", func() bool { return !h.app.syncBusy(acc.ID) })
 	if n := h.env.IMAP(acc.ID).Logins() - logins; n != 1 {
 		t.Fatalf("%d logins, want 1", n)
@@ -366,10 +376,10 @@ func TestReauthStatus(t *testing.T) {
 	_ = h.env.Svc.SyncNow(context.Background(), acc.ID) // marks the account reauth_required
 	h.until("reauth shown", func() bool {
 		h.advance(250 * time.Millisecond) // the throttled refresh reloads the accounts
-		return h.tt.HasText("alice@example.com · 密码被拒绝")
+		return h.tt.HasText("alice@example.com · Password refused")
 	})
-	h.click("alice@example.com · 密码被拒绝")
-	h.click("更新密码")
+	h.click("alice@example.com · Password refused")
+	h.click("Update Password")
 	want := Route{Page: PageSettings, Settings: fmt.Sprintf("account:%d", acc.ID)}
 	if h.app.route != want {
 		t.Fatalf("route %+v, want %+v", h.app.route, want)
@@ -381,15 +391,15 @@ func TestReauthStatus(t *testing.T) {
 func TestOAuthRefusedStatus(t *testing.T) {
 	h, acc := withAccount(t)
 	acc.AuthType, acc.Status, acc.StatusDetail = "oauth", "reauth_required", "auth_rejected"
-	if got := h.app.syncHealth(acc); got.status != "服务器拒绝了登录" || !strings.Contains(got.reason, "IMAP") {
+	if got := h.app.syncHealth(acc); got.status != "The server refused the sign-in" || !strings.Contains(got.reason, "IMAP") {
 		t.Fatalf("refused: %q, %q", got.status, got.reason)
 	}
 	acc.SendRefused = true // a missing send consent: signing in again asks for it
-	if got := h.app.syncHealth(acc).status; got != "需要重新登录" {
+	if got := h.app.syncHealth(acc).status; got != "Sign-in required" {
 		t.Fatalf("sending refused: %q", got)
 	}
 	acc.SendRefused, acc.StatusDetail = false, "token_revoked"
-	if got := h.app.syncHealth(acc).status; got != "需要重新登录" {
+	if got := h.app.syncHealth(acc).status; got != "Sign-in required" {
 		t.Fatalf("revoked: %q", got)
 	}
 }
@@ -439,7 +449,7 @@ func TestHumanizeErrors(t *testing.T) {
 		&core.SendBlockedError{Plugin: "guard", Message: "no attachment"},
 	} {
 		got := humanize(wrap(err))
-		if got == "" || strings.Contains(got, "出错了") || strings.HasPrefix(got, "error.") {
+		if got == "" || strings.Contains(got, "Something went wrong") || strings.HasPrefix(got, "error.") {
 			t.Errorf("humanize(%v) = %q, want its own text", err, got)
 		}
 		if seen[got] {
@@ -458,20 +468,20 @@ func TestHumanizeErrors(t *testing.T) {
 			t.Errorf("humanize(%v) = %q, want silence", err, got)
 		}
 	}
-	if got := humanize(errors.New("disk on fire")); !strings.Contains(got, "出错了") || !strings.Contains(got, "disk on fire") {
+	if got := humanize(errors.New("disk on fire")); !strings.Contains(got, "Something went wrong") || !strings.Contains(got, "disk on fire") {
 		t.Errorf("unknown error: %q", got)
 	}
 }
 
 func TestToasts(t *testing.T) {
 	h, _ := withAccount(t)
-	h.app.toast("已保存")
+	h.app.toast("Saved")
 	h.app.toastErr(core.ErrTooLarge)
 	h.app.toastErr(context.Canceled)
 	h.tt.Frame()
 	h.hoverOn(humanize(core.ErrTooLarge)) // the newest is in front; the older shows once the stack opens
-	h.see("已保存")
-	if _, ok := h.tt.Find("报告问题"); ok {
+	h.see("Saved")
+	if _, ok := h.tt.Find("Report"); ok {
 		t.Fatal("a known error offers a report")
 	}
 }
@@ -481,7 +491,7 @@ func TestReportUnknownError(t *testing.T) {
 	home, _ := os.UserHomeDir()
 	fmt.Fprintln(RecentLog, "sync bob@acme.io: EOF")
 	h.app.toastErr(errors.New("dial tcp: lookup imap.acme.io: no such host for me@acme.io at " + home + "/x"))
-	h.click("报告问题")
+	h.click("Report")
 	u, err := url.Parse(h.callArg("OpenURL"))
 	if err != nil || u.Host != "github.com" || u.Path != "/Phygital-Brain/phygital-mail/issues/new" {
 		t.Fatalf("opened %v (%v)", u, err)
@@ -537,7 +547,7 @@ func TestReportUnknownErrorOverSocket(t *testing.T) {
 
 	fmt.Fprintf(RecentLog, "sync bob@example.com auth %s: EOF\n", secretKey)
 	h.app.toastErr(errors.New("unexpected backend fault"))
-	h.click("报告问题")
+	h.click("Report")
 	u, err := url.Parse(h.callArg("OpenURL"))
 	if err != nil {
 		t.Fatal(err)
@@ -550,10 +560,10 @@ func TestReportUnknownErrorOverSocket(t *testing.T) {
 
 func TestTitleBarInset(t *testing.T) {
 	h, _ := withAccount(t)
-	h.click("助手") // a page with a title bar: the Mail page has its own top bar
-	h.see("后退")
+	h.click("Assistant") // a page with a title bar: the Mail page has its own top bar
+	h.see("Back")
 	h.tt.SetTitleBar(ui.TitleBar{Height: 28, Left: 78})
-	r, ok := h.tt.Find("后退")
+	r, ok := h.tt.Find("Back")
 	if !ok || r.X < 78 {
 		t.Fatalf("back button at %+v (found %v)", r, ok)
 	}
@@ -561,15 +571,15 @@ func TestTitleBarInset(t *testing.T) {
 
 func TestFirstLoadErrorRetry(t *testing.T) {
 	h := newHarness(t, func(e *coretest.Env) { e.Svc.Close() })
-	h.see("出错了") // the closed Service fails the read
-	h.see("重试")
+	h.see("Something went wrong") // the closed Service fails the read
+	h.see("Retry")
 	h.app.fetch = func(context.Context) (core.Settings, []core.Account, error) {
 		return core.Settings{Theme: "light"}, nil, nil
 	}
-	h.click("重试")
+	h.click("Retry")
 	h.until("the shell after a retry", func() bool { return h.app.loaded })
 	h.tt.Frame()
-	if h.tt.HasText("重试") || h.app.route.Page != PageOnboarding {
+	if h.tt.HasText("Retry") || h.app.route.Page != PageOnboarding {
 		t.Fatalf("route %+v texts %q", h.app.route, h.tt.Texts())
 	}
 }
@@ -602,11 +612,11 @@ func TestRefreshErrorToastsOnce(t *testing.T) {
 
 func TestTitleBarHeight(t *testing.T) {
 	h, _ := withAccount(t)
-	h.click("助手") // a page with a title bar: the Mail page has its own top bar
+	h.click("Assistant") // a page with a title bar: the Mail page has its own top bar
 	for _, bar := range []ui.TitleBar{{Height: 28, Left: 78}, {Height: 40, Right: 138}} {
 		h.tt.SetTitleBar(bar)
 		barH, _ := chromeMetrics(bar.Height, theme.Light()) // 44 here, the strip's own height on Windows
-		r, ok := h.tt.Find("后退")
+		r, ok := h.tt.Find("Back")
 		if !ok || r.Y+r.H/2 != barH/2 {
 			t.Errorf("bar %+v: back button at %+v, want centered in a %v-high bar", bar, r, barH)
 		}
@@ -615,7 +625,7 @@ func TestTitleBarHeight(t *testing.T) {
 
 func TestCheckSettingsCopy(t *testing.T) {
 	got := humanize(&core.CheckError{Report: core.CheckReport{Steps: []core.CheckStep{{Name: "settings", Detail: "password is empty"}}}})
-	if got != "账户设置检查未通过：password is empty" {
+	if got != "Account settings check failed: password is empty" {
 		t.Fatalf("%q", got)
 	}
 }
@@ -660,7 +670,7 @@ func (h *harness) dragDivider(dx float32) {
 // 240 to 480, and the width is saved once the drag rests.
 func TestSidebarWidthSharedAndSaved(t *testing.T) {
 	h, _ := withAccount(t)
-	h.click("联系人") // a page with a sidebar: the Mail page has none
+	h.click("Contacts") // a page with a sidebar: the Mail page has none
 	start, _ := h.tt.Find(i18n.T("shell.resize"))
 	h.dragDivider(100)
 	moved, _ := h.tt.Find(i18n.T("shell.resize"))
@@ -905,7 +915,7 @@ func TestSplitChromeLayout(t *testing.T) {
 				t.Errorf("settings filter at %+v (found %v), want in context bar [%v, %v]", cfgSearch, ok, barH, ctxBottom)
 			}
 
-			// Settings sub-pages retain the "设置" root segment before parent › current, and parent clicks back up.
+			// Settings sub-pages retain the "Settings" root segment before parent › current, and parent clicks back up.
 			h.openSettings("masklog")
 			rootSeg, okRoot := h.lastRect(i18n.T("settings.heading")) // the rail's Settings button has the name too
 			parentSeg, okParent := h.tt.Find(i18n.T("settings.masking"))
@@ -940,7 +950,7 @@ func TestSplitChromeLayout(t *testing.T) {
 	}
 }
 
-// 每行标记让日志环裁掉开头后仍能保留 trace 的原始字节。
+// A mark on each line keeps the trace bytes intact after the log ring cuts its start.
 func TestReportKeepsAMaskedTrace(t *testing.T) {
 	fragment := "… (375 bytes cut) …822.SIZE " + strings.Repeat("x", 51)
 	trace := `imap> * 14762 FETCH (UID 14773 RFC822.SIZE 25345 BODY[HEADER.FIELDS (MESSAGE-ID LIST-UNSUBSCRIBE)] {1161}
@@ -960,7 +970,7 @@ xxxxxxxx. xxxx xxxx.xxxxxxx.xxx () xx
 		}
 		got := u.Query().Get("logs")
 		if !strings.Contains(got, fragment) {
-			t.Fatalf("trace 片段的字节发生变化：\n%s\nwant %s", got, fragment)
+			t.Fatalf("trace fragment bytes changed:\n%s\nwant %s", got, fragment)
 		}
 		if !strings.HasSuffix(got, want) {
 			t.Fatalf("masked\n%s\nwant suffix\n%s", got, want)
@@ -971,7 +981,7 @@ xxxxxxxx. xxxx xxxx.xxxxxxx.xxx () xx
 func TestReportMasksHostsOutsideTrace(t *testing.T) {
 	for _, host := range []string{"x.xxx", "x0.xxx", "HEADER.FIELDS", "imap.acme.io"} {
 		text := "dial tcp: lookup " + host + ": no such host"
-		// 错误文本即使碰巧带有 trace 标记，也必须遮住主机。
+		// The host must be masked even when the error text happens to carry a trace mark.
 		u, err := url.Parse(issueURL(text+"\nimap> "+host, text+"\nimap> xxxx.xxxx\n"+text))
 		if err != nil {
 			t.Fatal(err)
@@ -980,7 +990,7 @@ func TestReportMasksHostsOutsideTrace(t *testing.T) {
 		want := "dial tcp: lookup <host>: no such host"
 		if q.Get("title") != want || q.Get("what-happened") != "```\n"+want+"\nimap> <host>\n```" ||
 			q.Get("logs") != want+"\nxxxx.xxxx\n"+want {
-			t.Fatalf("主机 %q 的报告遮罩错误：%v", host, q)
+			t.Fatalf("report masking wrong for host %q: %v", host, q)
 		}
 	}
 }

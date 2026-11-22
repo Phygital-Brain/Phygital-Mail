@@ -28,7 +28,7 @@ func TestLabsGmailAPISwitch(t *testing.T) {
 	h := newHarness(t)
 	h.until("initial load", func() bool { return h.app.loaded })
 	h.openSettings("labs")
-	h.click("Gmail API 账户")
+	h.click("Gmail API accounts")
 	h.until("the experiment on", func() bool {
 		st, err := h.env.Svc.GetSettings(context.Background())
 		return err == nil && st.ExperimentalGmailAPI
@@ -40,11 +40,11 @@ func TestOnboardingNoGmailAPIByDefault(t *testing.T) {
 	o := h.firstRun()
 	_ = o
 	h.click("Gmail")
-	if h.tt.HasText("Gmail API（实验性）") {
+	if h.tt.HasText("Gmail API (experimental)") {
 		t.Fatal("Gmail API offered on the app-password tab")
 	}
-	h.click("浏览器登录")
-	if h.tt.HasText("Gmail API（实验性）") {
+	h.click("Sign in with browser")
+	if h.tt.HasText("Gmail API (experimental)") {
 		t.Fatal("Gmail API offered with the experiment off")
 	}
 }
@@ -55,18 +55,18 @@ func TestOnboardingGmailAPIOwnClientOnly(t *testing.T) {
 	h := newHarness(t, experimentalGmailAPI)
 	o := h.firstRun()
 	h.click("Gmail")
-	if h.tt.HasText("Gmail API（实验性）") {
+	if h.tt.HasText("Gmail API (experimental)") {
 		t.Fatal("Gmail API offered on the app-password tab")
 	}
-	h.click("浏览器登录")
-	h.see("Thunderbird 的公开客户端")
-	h.click("Thunderbird 的公开客户端")
-	h.see("使用前请知悉")
+	h.click("Sign in with browser")
+	h.see("Thunderbird's public client")
+	h.click("Thunderbird's public client")
+	h.see("Before you use it")
 	if !o.client.public {
 		t.Fatal("expected public client selected under IMAP")
 	}
 
-	h.click("Gmail API（实验性）")
+	h.click("Gmail API (experimental)")
 	h.tt.Frame()
 	if o.proto != auth.GmailAPI || !o.gmailAPI() {
 		t.Fatalf("proto = %q, gmailAPI = %v", o.proto, o.gmailAPI())
@@ -74,18 +74,18 @@ func TestOnboardingGmailAPIOwnClientOnly(t *testing.T) {
 	if o.client.public {
 		t.Fatal("public client stayed selected under Gmail API")
 	}
-	if h.tt.HasText("使用前请知悉") {
+	if h.tt.HasText("Before you use it") {
 		t.Fatal("public client notice still shown under Gmail API")
 	}
 	h.see(i18n.T("onboarding.gmailapi.own_client_only"))
-	h.see("搜索启用 Gmail API")
+	h.see("search for and enable the Gmail API")
 }
 
 func TestOnboardingGmailAPIDisabledReason(t *testing.T) {
 	o := &onboarding{}
 	text, _, status := o.checkRow(core.CheckStep{Name: "gmailapi", Kind: "protocol", Detail: gmailapi.ReasonAPIDisabled})
 	assert.Equal(t, 2, status)
-	assert.Equal(t, "Gmail API 登录失败："+i18n.T("feature.reason.gmailapi.api_disabled"), text)
+	assert.Equal(t, "Gmail API sign-in failed: "+i18n.T("feature.reason.gmailapi.api_disabled"), text)
 	assert.NotEqual(t, "feature.reason.gmailapi.api_disabled", i18n.T("feature.reason.gmailapi.api_disabled"))
 }
 

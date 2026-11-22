@@ -374,7 +374,7 @@ func TestEWSWindowNewest(t *testing.T) {
 	}
 }
 
-// 加载更早 takes the mail the window left out, newest received first, across
+// Load older mail takes the mail the window left out, newest received first, across
 // the server's FindItem pages; before the folder's first round completes it
 // is ErrNotSynced.
 func TestEWSOlder(t *testing.T) {

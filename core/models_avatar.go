@@ -34,7 +34,7 @@ func (s *Service) ModelServiceAvatar(ctx context.Context, id int64) (Avatar, err
 }
 
 // modelServiceHost is the site whose favicon stands for m: the provider's own,
-// or for 其他服务 the address's host. "" for subscription providers and local hosts.
+// or for Other service the address's host. "" for subscription providers and local hosts.
 func modelServiceHost(m ModelService) string {
 	switch m.Provider {
 	case ProviderOpenAI:

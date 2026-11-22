@@ -39,7 +39,7 @@ func SetChatterWithinForTest(t interface{ Cleanup(func()) }, d time.Duration) {
 var (
 	beforeWorkerExit func()
 	onParked         func(id int64)
-	// afterWorkerSync 报告成功后台同步的请求范围，供测试等待模式切换完成。
+	// afterWorkerSync reports the request scope of a successful background sync, so tests can wait for a mode switch to finish.
 	afterWorkerSync func(id int64, only []backend.FolderRef)
 )
 
@@ -59,7 +59,7 @@ type worker struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 	wake   chan struct{} // buffered 1: a local change asks for a sync
-	full   atomic.Bool   // 全量请求不随普通唤醒被节流消费而丢失。
+	full   atomic.Bool   // A full request is not lost when a normal wake-up is consumed by throttling.
 	// due is when each source wants a sync, zero for none; stopTimer stops the
 	// timer set for the earliest, nil if none. Under workersMu.
 	due       [wakeSources]time.Time
@@ -228,8 +228,8 @@ func (s *Service) runWorker(ctx context.Context, id int64, w *worker) {
 	}
 }
 
-// inboxOnly 返回支持文件夹限定的账户的收件箱；没有引用时保持完整同步。
-// JMAP 使用账户级游标，必须保留实际完整同步所需的本地收尾。
+// inboxOnly returns the inbox of an account that supports folder scoping. With no reference it keeps the full sync.
+// JMAP uses an account-level cursor, so it must keep the local cleanup that a real full sync needs.
 func (s *Service) inboxOnly(ctx context.Context, accountID int64) []backend.FolderRef {
 	rows, err := s.db.Query(ctx, `SELECT f.server_ref FROM folders f JOIN accounts a ON a.id = f.account_id
 		WHERE f.account_id = ? AND f.role = 'inbox' AND f.server_ref IS NOT NULL AND a.recv_protocol = 'imap'`, accountID)

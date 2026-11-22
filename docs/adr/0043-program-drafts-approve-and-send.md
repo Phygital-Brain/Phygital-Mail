@@ -1,39 +1,39 @@
-# 程序写的草稿打本地标记，发送前提醒用户核对
+# Drafts written by programs get a local mark, and the user is asked to check before sending
 
-用户已经在用脚本和 AI 工具整理邮件、写草稿，安全的分工是「程序起草、用户发送」（[0003](0003-no-extension-can-send.md)）。但程序写的草稿和用户自己的看起来一样，用户分不出哪封要仔细读，读信时也不知道程序已经写好了回复（#671）。所以 Phygital Mail 给程序写的草稿打上标记，在用户读信、找草稿、发送的地方让人看见它：
+Users already use scripts and AI tools to sort mail and write drafts, and the safe split of work is "programs draft, the user sends" ([0003](0003-no-extension-can-send.md)). But a draft written by a program looks the same as one the user wrote. The user cannot tell which one to read carefully, and when reading a mail does not know that a program has already written a reply (#671). So Phygital Mail marks drafts written by programs, and makes the mark visible where the user reads, looks for drafts and sends:
 
-- **会话底部的回复栏**（快捷回复和「让助手帮你回复」所在处）多一行「程序写好了一封回复：」加首句预览，「查看」打开撰写窗口。读信区里只放邮件，不放草稿。
-- **撰写窗口**顶部提示「来自程序的草稿」，请用户核对收件人和内容；用户在这里看全部字段、正文和附件，可以改，然后照常发送。
-- **草稿文件夹**的列表行带标签；右侧显示全文和全部收件人（含抄送、密送），发送按钮是「批准并发送」。
+- **The reply bar at the bottom of a conversation** (where quick reply and "Let the Assistant help you reply" are) gets one more line, "A program wrote a reply:" plus a preview of the first sentence, and "View" opens the compose window. The reading area holds only mail, not drafts.
+- **The compose window** shows "Draft from a program" at the top and asks the user to check the recipients and the content. The user sees all fields, the body and the attachments here, can change them, and then sends as usual.
+- **The Drafts folder** rows in the list carry a label. The right side shows the full text and all recipients (Cc and Bcc included), and the send button is "Approve and send".
 
-审阅和发送都留在用户熟悉的地方，不在读信区另造一个审阅界面：撰写窗口本来就完整显示草稿，也已经处理「在别处被修改」的冲突。
+Review and sending stay where the user knows them. We do not build a separate review UI in the reading area: the compose window already shows the whole draft, and it already handles the conflict of "changed elsewhere".
 
-**谁算程序。** 下列途径创建或修改草稿时写入标记：本机 API 的 `full` 和 `mcp` 角色（[0002](0002-single-owner-local-api.md)，即用户的程序和 `phygital-mail mcp`），插件的 `mail:write`（`createDraft`、`updateDraft`），以及助手（`create_draft`、回复和转发草稿、撰写窗口里的修改，规则的「起草回复」）。程序给已有草稿加删附件、换发件账户也算修改。用户在 Phygital Mail 界面里的操作不算：撰写窗口、快速回复、mailto 退订生成的草稿都不打标记。
+**Who counts as a program.** The mark is written when a draft is created or changed through these paths: the `full` and `mcp` roles of the local API ([0002](0002-single-owner-local-api.md), that is, the user's programs and `phygital-mail mcp`), the `mail:write` of plugins (`createDraft`, `updateDraft`), and the Assistant (`create_draft`, reply and forward drafts, edits inside the compose window, and the "draft a reply" rule action). When a program adds or removes attachments on an existing draft, or switches the sending account, that also counts as a change. Actions by the user in the Phygital Mail UI do not count: the compose window, quick reply, and drafts made by mailto unsubscribe all get no mark.
 
-**标记只存在本地。** 它是 `drafts.from_program` 一列，不是 IMAP keyword：任何 IMAP 客户端都能给邮件加 keyword，用它当标记就能被伪造，也能被别的客户端去掉；Phygital Mail 的草稿本来也只存在本地。
+**The mark exists only locally.** It is the column `drafts.from_program`, not an IMAP keyword: any IMAP client can add a keyword to a mail, so using it as the mark could be forged and could be removed by another client. Drafts in Phygital Mail also exist only locally.
 
-**用户自己改过也不去掉标记。** 标记的意思是「这封草稿里有程序写的内容」，不是「用户还没看过」。用户改一个字不代表读过了其余部分，去掉标记反而会让程序的文字失去提醒；而且撰写窗口会自动保存，很难区分「用户改过」和「用户打开过」。标记在草稿发出或删除时随草稿一起消失。
+**The mark stays even if the user edits the draft.** The mark means "this draft has content written by a program", not "the user has not looked at it yet". Changing one word does not mean the user read the rest. Removing the mark would make the program's text lose its warning. Also, the compose window saves automatically, so it is hard to tell "the user changed it" from "the user opened it". The mark disappears with the draft when the draft is sent or deleted.
 
-**发出的是用户看到的那一版。** 撰写窗口发送时带着它显示的 revision；程序在窗口打开期间改了草稿，保存或发送会遇到冲突，窗口提示「草稿在别处被修改」，让用户选保留自己的还是使用最新版本。草稿文件夹的「批准并发送」调用 `ApproveDraft(draftID, revision)`，`revision` 是右侧显示的那一版；存储的 revision 不同就返回 `ErrStaleDraft`，什么也不发，界面重新读取后用户要再批准一次。没有标记的草稿返回 `ErrNotProgramDraft`。
+**What goes out is the version the user saw.** When the compose window sends, it carries the revision it shows. If a program changes the draft while the window is open, saving or sending hits a conflict. The window shows "Draft changed elsewhere" and lets the user choose to keep their own or use the latest version. "Approve and send" in the Drafts folder calls `ApproveDraft(draftID, revision)`, where `revision` is the version shown on the right. If the stored revision differs, it returns `ErrStaleDraft` and sends nothing. The UI reads again, and the user must approve once more. A draft with no mark returns `ErrNotProgramDraft`.
 
-**发送路径和撰写窗口相同。** `ApproveDraft` 内部就是 `SendRevision`：`message.beforeSend` 照常执行，有警告时界面显示「仍然发送」，确认后走 `SendAcknowledgedRevision`，仍绑定同一版；之后进入发件箱，照常有 10 秒撤销和至多一次（[0006](0006-send-at-most-once.md)）。审计行和发件箱条目在同一个事务里写入，来源是 `ui`，动作是 `ApproveDraft`。
+**The send path is the same as the compose window.** `ApproveDraft` is `SendRevision` inside: `message.beforeSend` runs as usual. When there are warnings, the UI shows "Send anyway", and after confirmation it goes through `SendAcknowledgedRevision`, still bound to the same version. After that it enters the outbox, with the usual 10 second undo and at most once ([0006](0006-send-at-most-once.md)). The audit row and the outbox item are written in the same transaction, the source is `ui`, and the action is `ApproveDraft`.
 
-**只有界面能批准。** `ApproveDraft` 在 `rpcbind` 的 `uiOnly` 里，`full` 和 `mcp` 都调不到。批准代表用户的一次点击，程序不能替自己批准。`full` 角色本来就能用 `SendRevision` 发信（[0003](0003-no-extension-can-send.md) 的例外），所以这不是给 `full` 少了什么能力，只是让「批准」这个名字名副其实；`mcp` 能不能发仍只由「通过 MCP 发送」决定（[0023](0023-mcp-send-setting.md)）。
+**Only the UI can approve.** `ApproveDraft` is in the `uiOnly` set of `rpcbind`, so neither `full` nor `mcp` can call it. Approval stands for one click by the user, and a program cannot approve for itself. The `full` role can already send with `SendRevision` (the exception in [0003](0003-no-extension-can-send.md)), so this does not take any ability from `full`. It only makes the name "approve" true to its meaning. Whether `mcp` can send is still decided only by "Send through MCP" ([0023](0023-mcp-send-setting.md)).
 
 ## Considered Options
 
-- **在读信区的往来邮件下面放一张草稿卡片，卡片上直接「批准并发送」**（本 ADR 的第一版）：草稿看起来像邮件内容的一部分；卡片要自己重做撰写窗口已有的东西（全部收件人、脱敏还原、太长的正文），每漏一样就能让用户批准没看到的内容。
-- **IMAP keyword**（#671 的原提议）：别的客户端也能看到标记，但能被任何客户端伪造或去掉，草稿也不上服务器。
-- **先做成插件卡片**：插件不能发信，只能做标签，「批准并发送」做不了。
-- **用户编辑后去掉标记**：见上文，标记会因为一次小改动或自动保存而消失。
-- **按内容哈希绑定批准**：revision 已经随每次修改（包括附件）加一，撰写窗口、MCP 发送确认和插件的 `updateDraft` 都用它，没有必要再引入一种版本标识。
+- **A draft card under the correspondence in the reading area, with "Approve and send" right on the card** (the first version of this ADR): the draft looks like part of the mail content. The card would have to rebuild what the compose window already has (all recipients, restoring masked values, a long body), and each missing item could let the user approve content they did not see.
+- **IMAP keyword** (the original proposal in #671): other clients could also see the mark. But any client can forge or remove it, and drafts do not go to the server.
+- **Build it first as a plugin card**: plugins cannot send, they can only make labels, so "Approve and send" cannot be done.
+- **Remove the mark after the user edits**: see above, the mark would disappear after a small edit or an auto-save.
+- **Bind approval by content hash**: the revision already goes up by one with every change (attachments included), and the compose window, the MCP send confirmation and the `updateDraft` of plugins all use it. There is no need to add another kind of version id.
 
 ## Consequences
 
-- 不新增 egress：每次发送仍要用户在界面上点击，助手、插件、`mcp` 都不能触发 `ApproveDraft`。
-- `GetThread` 返回 `Thread.Drafts`（会话里程序写的、还没进发件箱的回复和转发草稿），回复栏显示最新的一封。
-- 草稿文件夹显示的是发送时的样子：脱敏占位符和链接引用已还原（与 `expandDraft` 相同），用户批准的就是真实的收件人和内容。还原只给 Phygital Mail 自己的界面（`ui` 角色），程序读回的仍是占位符。正文太长、右侧显示不全时（超出富文本的块数上限），「批准并发送」停用，提示用户到撰写窗口核对全文后发送。
-- 撰写窗口仍显示存储的原样，占位符要发送时才还原；这是撰写窗口原有的行为，助手写的草稿也一样。
-- 程序写草稿（包括增删附件、换发件账户）时发布 `drafts.changed` 事件，打开着的会话和草稿文件夹会刷新。
-- 新建（`new`）草稿不属于任何会话，只在草稿文件夹里显示标记。
-- 稍后发送（[0042](0042-send-later.md)）在撰写窗口里，程序写的草稿也能用。
+- No new egress: each send still needs a click by the user in the UI, and the Assistant, plugins and `mcp` cannot trigger `ApproveDraft`.
+- `GetThread` returns `Thread.Drafts` (reply and forward drafts in the conversation that a program wrote and that are not yet in the outbox), and the reply bar shows the latest one.
+- The Drafts folder shows the draft as it will be sent: masked placeholders and link references are restored (the same as `expandDraft`), so what the user approves is the real recipients and content. Restoring is given only to the Phygital Mail UI (the `ui` role), and programs that read it back still get placeholders. When the body is too long and the right side cannot show it all (over the block limit of rich text), "Approve and send" is disabled, and the user is asked to check the full text in the compose window and send from there.
+- The compose window still shows what is stored, and placeholders are restored only when sending. This is the existing behavior of the compose window, and it is the same for drafts written by the Assistant.
+- When a program writes a draft (attachment add and remove, and account switch included), a `drafts.changed` event is published, and open conversations and the Drafts folder refresh.
+- A new (`new`) draft belongs to no conversation, and shows the mark only in the Drafts folder.
+- Send later ([0042](0042-send-later.md)) also works in the compose window for drafts written by programs.

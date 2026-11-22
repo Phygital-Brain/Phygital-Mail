@@ -121,7 +121,7 @@ describe("the input's native menus", () => {
     await waitFor(() => expect(popup).toHaveBeenCalledTimes(2));
   });
 
-  it("+ offers 引用邮件, which opens the quote picker", async () => {
+  it("+ offers Quote mail, which opens the quote picker", async () => {
     const user = userEvent.setup();
     const { popup } = setup(() => "quote");
     await user.click(screen.getByRole("button", { name: "添加" }));

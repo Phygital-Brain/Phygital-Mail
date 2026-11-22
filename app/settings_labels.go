@@ -52,7 +52,7 @@ func (v *labelsView) view(c *ui.Context, p *settingsPage) {
 	defer p.syncSettings()
 	a := v.a
 	pageHeading(c, i18n.T("settings.labels"), i18n.T("settings.labels.sub"), func() {
-		// as 新建规则 and 新建签名
+		// as New rule and New signature
 		kit.Button(c, i18n.T("settings.labels.new"), kit.ButtonOpts{Icon: "plus"}).OnClick(func() { v.open(core.Label{Color: "gray", Icon: "folder-3"}) })
 	})
 	settingsSection(c, i18n.T("settings.labels.list"), i18n.T("settings.labels.list.foot"), func() { v.list(c) })

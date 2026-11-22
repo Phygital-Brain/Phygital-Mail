@@ -16,7 +16,7 @@ run_windows = "echo the system-translation bridge is macOS only"
 run = "scripts/build-apple-intelligence.sh"
 run_windows = "echo the Apple Intelligence helper is macOS only"
 
-# The CoreML bridge 识别模型 reads with on a Mac (native/guardcoreml).
+# The CoreML bridge the recognition model reads with on a Mac (native/guardcoreml).
 [tasks."native:guard-coreml"]
 run = "scripts/build-guard-coreml.sh"
 run_windows = "echo the recognition model's CoreML bridge is macOS only"

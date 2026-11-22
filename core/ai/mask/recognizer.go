@@ -8,7 +8,7 @@ import (
 	"unicode/utf8"
 )
 
-// Recognizer is 识别模型 (docs/adr/0028-recognition-model-for-masking.md):
+// Recognizer is the recognition model (docs/adr/0028-recognition-model-for-masking.md):
 // the values it finds in a text, each under AstrLink Guard's label for it.
 type Recognizer interface {
 	Recognize(text string) ([]Recognized, error)
@@ -62,7 +62,7 @@ func (c *compiled) recognizedSpans(s string, known func(string) []span) ([]span,
 	}), nil
 }
 
-// recognizedSecret is a secret 识别模型 found that is one, as the rules'
+// recognizedSecret is a secret the recognition model found that is one, as the rules'
 // are: 8 characters or more, not one character over and over, nor 3, 6
 // or 8 hex digits, which are a colour or a short hash. On real mail, its
 // secrets were mostly lone symbols, short strings and colours.

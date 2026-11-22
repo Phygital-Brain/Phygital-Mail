@@ -147,7 +147,7 @@ func TestSettingsValidation(t *testing.T) {
 	assert.Equal(t, base, got)
 }
 
-// 自定义 needs a usable address; the other modes keep whatever was typed.
+// Custom needs a usable address; the other modes keep whatever was typed.
 func TestSettingsProxyURL(t *testing.T) {
 	s := settingsService(t, t.TempDir(), "")
 	st, _ := s.GetSettings(t.Context())
@@ -173,7 +173,7 @@ func TestSettingsProxyURL(t *testing.T) {
 	}
 }
 
-// 不使用代理的主机 round-trips, up to MaxProxyBypass entries.
+// Bypass proxy for round-trips, up to MaxProxyBypass entries.
 func TestSettingsProxyBypass(t *testing.T) {
 	s := settingsService(t, t.TempDir(), "")
 	st, _ := s.GetSettings(t.Context())
@@ -307,7 +307,7 @@ func TestSettingsBackgroundReceiveValidated(t *testing.T) {
 	assert.Error(t, err)
 }
 
-// Under 一直继续 the interface's quit leaves the backend running.
+// Under Always keep receiving the interface's quit leaves the backend running.
 func TestStopUIBackendKeepsReceivingAlways(t *testing.T) {
 	keyring.MockInit()
 	stopped := 0
@@ -330,7 +330,7 @@ func TestStopUIBackendKeepsReceivingAlways(t *testing.T) {
 	assert.Equal(t, 1, stopped)
 }
 
-// Interfaces that quit (under 一直继续, or leaving the backend) do not keep
+// Interfaces that quit (under Always keep receiving, or leaving the backend) do not keep
 // it for the next one's quit, though their connections have not ended yet.
 func TestStopUIBackendIgnoresQuittingInterface(t *testing.T) {
 	keyring.MockInit()

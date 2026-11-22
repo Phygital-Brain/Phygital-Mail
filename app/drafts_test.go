@@ -31,7 +31,7 @@ func draftsHarness(t *testing.T, subjects ...string) (*harness, []core.Draft) {
 		}
 		out = append(out, d)
 	}
-	h.folder("草稿")
+	h.folder("Drafts")
 	h.see(subjects[0])
 	return h, out
 }
@@ -45,36 +45,36 @@ func (h *harness) noCompose() {
 
 func TestDraftSelectShowsPane(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
-	h.see("草稿 · alice@example.com")
-	if h.tt.HasText("继续编辑") {
+	h.see("Drafts · alice@example.com")
+	if h.tt.HasText("Continue editing") {
 		t.Fatal("a pane with nothing selected")
 	}
 	h.click("Draft hello")
-	h.see("继续编辑")
-	h.see("删除草稿")
+	h.see("Continue editing")
+	h.see("Delete draft")
 	h.see("body of Draft hello")
-	h.see("草稿已保存 " + ds[0].UpdatedAt.In(h.clock.Now().Location()).Format("15:04"))
+	h.see("Draft saved " + ds[0].UpdatedAt.In(h.clock.Now().Location()).Format("15:04"))
 	h.see("bob@example.com")
 	h.noCompose()
 }
 
 func TestDraftEditingChipFollowsWindow(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
-	if h.tt.HasText("编辑中") {
+	if h.tt.HasText("Editing") {
 		t.Fatal("chip without a window")
 	}
 	h.plat.setComposeOpen(ds[0].ID, true)
 	h.advance(1)
-	if h.tt.HasText("编辑中") {
+	if h.tt.HasText("Editing") {
 		t.Fatal("chip before ComposeWindowsChanged")
 	}
 	h.app.ComposeWindowsChanged()
-	h.see("编辑中")
+	h.see("Editing")
 	h.click("Draft hello")
-	h.see("已在编辑器中打开")
+	h.see("Open in the editor")
 	h.plat.setComposeOpen(ds[0].ID, false)
 	h.app.ComposeWindowsChanged()
-	h.until("the chip gone", func() bool { return !h.tt.HasText("编辑中") && !h.tt.HasText("已在编辑器中打开") })
+	h.until("the chip gone", func() bool { return !h.tt.HasText("Editing") && !h.tt.HasText("Open in the editor") })
 }
 
 // A window opened since the pane drew refuses the send at click, and says why.
@@ -86,7 +86,7 @@ func TestDraftPaneSendRefusedSays(t *testing.T) {
 	h.until("the toast beside the button's tip", func() bool {
 		n := 0
 		for _, s := range h.tt.Texts() {
-			if s == "已在编辑器中打开，先在那里发送" {
+			if s == "Open in the editor; send it from there" {
 				n++
 			}
 		}
@@ -101,19 +101,19 @@ func TestDraftPaneSendRefusedSays(t *testing.T) {
 func TestEmptyDraftClosedLeavesPane(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello", "Draft bye")
 	h.click("Draft bye")
-	h.see("继续编辑")
+	h.see("Continue editing")
 	if err := h.env.Svc.DeleteDraft(context.Background(), ds[1].ID); err != nil {
 		t.Fatal(err)
 	}
 	h.app.ComposeWindowsChanged()
-	h.until("the pane gone", func() bool { return !h.tt.HasText("继续编辑") && !h.tt.HasText("Draft bye") })
+	h.until("the pane gone", func() bool { return !h.tt.HasText("Continue editing") && !h.tt.HasText("Draft bye") })
 	h.see("Draft hello")
 }
 
 func TestDraftPaneDeleteClosesWindow(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
 	h.click("Draft hello")
-	h.click("删除草稿")
+	h.click("Delete draft")
 	h.called(fmt.Sprint("DraftDeleted ", ds[0].ID))
 	h.until("the draft gone", func() bool { return !h.tt.HasText("Draft hello") })
 }
@@ -125,7 +125,7 @@ func (h *harness) opens(id int64) int {
 func TestDraftContinueOpensCompose(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
 	h.click("Draft hello")
-	h.click("继续编辑")
+	h.click("Continue editing")
 	h.until("opened", func() bool { return h.opens(ds[0].ID) == 1 })
 }
 
@@ -133,7 +133,7 @@ func TestDraftContinueOpensCompose(t *testing.T) {
 func TestDraftSelectionClearsWhenGone(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
 	h.click("Draft hello")
-	h.see("继续编辑")
+	h.see("Continue editing")
 	if err := h.env.Svc.DeleteDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal(err)
 	}
@@ -145,8 +145,8 @@ func TestDraftSelectionClearsWhenGone(t *testing.T) {
 func TestDraftPaneLabelsNoClip(t *testing.T) {
 	h, _ := draftsHarness(t, "Draft hello")
 	h.click("Draft hello")
-	h.see("继续编辑")
-	t.Cleanup(func() { i18n.SetLanguage("zh-CN") })
+	h.see("Continue editing")
+	t.Cleanup(func() { i18n.SetLanguage("en") })
 	i18n.SetLanguage("en")
 	h.setSettings(func(s *core.Settings) { s.FontSize = 16 })
 	for _, label := range []string{"To", "Subject", "From"} {
@@ -188,7 +188,7 @@ func TestDraftPaneShowsSignatureImages(t *testing.T) {
 	if d, err = h.env.Svc.SaveDraft(context.Background(), d); err != nil {
 		t.Fatal(err)
 	}
-	h.folder("草稿")
+	h.folder("Drafts")
 	h.see("With logo")
 	for _, b := range h.app.pages[PageMail].(*mailPage).draftView[d.ID].doc.Blocks {
 		if b.Image != nil && b.Image.Src == "data:image/png;base64,"+png {
@@ -213,23 +213,23 @@ func (h *harness) draftQueued(id int64) {
 func TestDraftPaneSend(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
 	h.click("Draft hello")
-	h.click("发送")
+	h.click("Send")
 	h.draftQueued(ds[0].ID)
 	h.called(fmt.Sprint("DraftDeleted ", ds[0].ID))
-	h.until("the pane gone", func() bool { return !h.tt.HasText("继续编辑") })
+	h.until("the pane gone", func() bool { return !h.tt.HasText("Continue editing") })
 }
 
 func TestDraftPaneSendWarnsThenAcknowledged(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
 	h.env.InstallPlugin(t, "send-warn")
 	h.click("Draft hello")
-	h.click("发送")
-	h.see("发送前检查：check before sending: Draft hello")
-	h.see("来自插件 send-warn（message.beforeSend）")
+	h.click("Send")
+	h.see("Check before sending: check before sending: Draft hello")
+	h.see("From plugin send-warn (message.beforeSend)")
 	if _, err := h.env.Svc.GetDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal("sent before the warning was acknowledged")
 	}
-	h.click("仍然发送")
+	h.click("Send anyway")
 	h.draftQueued(ds[0].ID)
 	h.called(fmt.Sprint("DraftDeleted ", ds[0].ID))
 }
@@ -238,10 +238,10 @@ func TestDraftPaneSendWarningCancelled(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
 	h.env.InstallPlugin(t, "send-warn")
 	h.click("Draft hello")
-	h.click("发送")
-	h.see("仍然发送")
-	h.click("取消")
-	h.until("the dialog gone", func() bool { return !h.tt.HasText("仍然发送") })
+	h.click("Send")
+	h.see("Send anyway")
+	h.click("Cancel")
+	h.until("the dialog gone", func() bool { return !h.tt.HasText("Send anyway") })
 	if _, err := h.env.Svc.GetDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal("a cancelled send went out")
 	}
@@ -252,16 +252,16 @@ func TestDraftPaneSendWarningLeft(t *testing.T) {
 	h, _ := draftsHarness(t, "Draft hello")
 	h.env.InstallPlugin(t, "send-warn")
 	h.click("Draft hello")
-	h.click("发送")
-	h.see("仍然发送")
+	h.click("Send")
+	h.see("Send anyway")
 	drafts := h.app.route
 	h.post(func() { h.app.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}}) })
 	h.drain()
 	h.tt.Frame()
 	h.post(func() { h.app.navigate(drafts) })
 	h.click("Draft hello")
-	h.see("继续编辑")
-	if h.tt.HasText("仍然发送") {
+	h.see("Continue editing")
+	if h.tt.HasText("Send anyway") {
 		t.Fatal("the warnings dialog came back")
 	}
 }
@@ -270,8 +270,8 @@ func TestDraftPaneSendBlocked(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
 	h.env.InstallPlugin(t, "send-block")
 	h.click("Draft hello")
-	h.click("发送")
-	h.see("阻止了发送")
+	h.click("Send")
+	h.see("blocked sending")
 	if _, err := h.env.Svc.GetDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal("a blocked draft was sent")
 	}
@@ -286,7 +286,7 @@ func TestDraftPaneSendStaleReloads(t *testing.T) {
 	if _, err := h.env.Svc.SaveDraft(context.Background(), d); err != nil {
 		t.Fatal(err)
 	}
-	h.click("发送")
+	h.click("Send")
 	h.see("Edited elsewhere")
 	if _, err := h.env.Svc.GetDraft(context.Background(), d.ID); err != nil {
 		t.Fatal("a stale draft was sent")
@@ -298,8 +298,8 @@ func TestDraftPaneSendDisabledWhileEditing(t *testing.T) {
 	h.plat.setComposeOpen(ds[0].ID, true)
 	h.app.ComposeWindowsChanged()
 	h.click("Draft hello")
-	h.see("已在编辑器中打开，先在那里发送")
-	h.click("已在编辑器中打开，先在那里发送")
+	h.see("Open in the editor; send it from there")
+	h.click("Open in the editor; send it from there")
 	if _, err := h.env.Svc.GetDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal("sent while a compose window has it")
 	}
@@ -310,8 +310,8 @@ func TestDraftPaneSendRechecksAtClick(t *testing.T) {
 	h, ds := draftsHarness(t, "Draft hello")
 	h.click("Draft hello")
 	h.plat.setComposeOpen(ds[0].ID, true) // no ComposeWindowsChanged: the pane is stale
-	h.click("发送")
-	h.see("这封草稿正在编辑器里打开，下面是最近一次保存的内容。点「继续编辑」回到编辑器。") // the refused click refreshed the pane
+	h.click("Send")
+	h.see("This draft is open in the editor; this is what was last saved. Choose “Continue editing” to go back to it.") // the refused click refreshed the pane
 	if _, err := h.env.Svc.GetDraft(context.Background(), ds[0].ID); err != nil {
 		t.Fatal("sent while a compose window has it")
 	}

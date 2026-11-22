@@ -117,7 +117,7 @@ function ruleText(p: Proposal, t: T) {
         : FILE_KINDS.includes(a.kind) && a.dir
           ? phrase(t(`settings.rules.action.${a.kind}.summary`, a.dir))
           : phrase(t(`settings.rules.action.${a.kind}`));
-  // 且 / 或 between the conditions, as the join puts it
+  // AND / OR between the conditions, as the join puts it
   const joinOf = (match?: string) => t(`settings.rules.join.${match}`, "", "").trim();
   // A rule forwards on what this shows, so a condition group shows as one (ADR 0030).
   const ifs = (r.conditions ?? []).map((c) =>
@@ -153,9 +153,9 @@ const mono = (ph: Phrase) => (
 );
 
 /**
- * Assistant's rule proposal waiting for the user (ADR 0030): the rule as 名称 / 当 / 如果 / 就 / 运行方式, its
+ * Assistant's rule proposal waiting for the user (ADR 0030): the rule as Name / When / If / Then / Run mode, its
  * forward recipients (first-time ones flagged), the model host its Assistant actions send mail to and the
- * existing mail it matches; 拒绝, 在编辑器里修改 and 保存规则. A rule that forwards saves only through
+ * existing mail it matches; Reject, Edit in editor and Save rule. A rule that forwards saves only through
  * the recipient confirmation, which takes the footer's place.
  */
 export function RuleCard({

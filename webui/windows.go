@@ -97,7 +97,7 @@ type Windows struct {
 	OnChange func()
 	// OnOpening, when set, is called once Open has reserved a draft and
 	// before its window is made, never under mu: IsOpen is already true. It
-	// may block, so whoever must know (the backend's 直接发送) knows first.
+	// may block, so whoever must know (the backend's Send directly) knows first.
 	OnOpening func()
 
 	// One, when set before any Open, keeps at most one window: Open of
@@ -136,7 +136,7 @@ func (ws *Windows) changed() {
 	}
 }
 
-// NewWindows opens windows with newWindow. ask shows 「有修改没有保存」 for
+// NewWindows opens windows with newWindow. ask shows "Some changes weren't saved" for
 // a window whose last input could not be saved: true closes it anyway.
 // Windows hears the pages' final flush through c.OnClosed.
 func NewWindows(c *Compose, newWindow func(draftID int64) Window, ask func(w Window) bool) *Windows {

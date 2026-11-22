@@ -34,7 +34,7 @@ const native = (window as { mygo?: { version?: string } }).mygo?.version !== "pr
  * ignored); the core run goes on. A first question's conversation is kept for the next one; the
  * assistantOpen native sends for it (maybe before ask returns) is the conversation shown, no switch.
  */
-/** 保持回调引用稳定，输入框每次打开 / 菜单时重新读取 Skill。 */
+/** Keeps the callback reference stable, so the input re-reads Skills each time the / menu opens. */
 const skills = () => api.skills();
 
 export function AssistantPage() {

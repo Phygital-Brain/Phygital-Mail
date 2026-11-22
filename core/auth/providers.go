@@ -152,7 +152,7 @@ func table() []Provider {
 			Entries: IMAPSMTP(tls("imap.exmail.qq.com"), smtps("smtp.exmail.qq.com"), "client_password"),
 			HelpURL: "https://open.work.weixin.qq.com/help2/pc/19886"},
 		// Feishu, Lark and DingTalk Mail are on company domains, found by MX.
-		// Feishu's servers and its 专用密码 are from its help article; an admin
+		// Feishu's servers and its app-specific password are from its help article; an admin
 		// enables third-party clients first.
 		{ID: "feishu", Name: "Feishu Mail",
 			Entries: IMAPSMTP(tls("imap.feishu.cn"), smtps("smtp.feishu.cn"), "app_password"),
@@ -164,11 +164,11 @@ func table() []Provider {
 			HelpURL: "https://www.larksuite.com/hc/en-US/articles/378111206512-log-in-to-lark-mail-through-a-third-party-email-client"},
 		// DingTalk Mail runs on Alibaba Mail; its client hosts are the em.dingtalk.com
 		// names its certificate carries (no official page lists them). A client
-		// takes the password, or the 三方客户端安全密码 when one is set; the help
+		// takes the password, or the third-party client security password when one is set; the help
 		// is Alibaba Mail's.
 		{ID: "dingtalk", Name: "DingTalk Mail",
 			Entries: IMAPSMTP(tls("imap.em.dingtalk.com"), smtps("smtp.em.dingtalk.com"), "client_password"),
-			HelpURL: "https://help.aliyun.com/zh/document_detail/36576.html"}, // Alibaba Mail's client settings and 安全密码
+			HelpURL: "https://help.aliyun.com/zh/document_detail/36576.html"}, // Alibaba Mail's client settings and security password
 		{ID: "icloud", Name: "iCloud Mail", Domains: []string{"icloud.com", "me.com", "mac.com"},
 			Entries: IMAPSMTP(tls("imap.mail.me.com"), Server{"smtp.mail.me.com", 587, conn.StartTLS}, "app_password"),
 			HelpURL: "https://support.apple.com/102654"},

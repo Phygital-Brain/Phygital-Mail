@@ -10,7 +10,7 @@ import (
 	"unicode/utf8"
 )
 
-// nameKind is 人名's: no rule finds a name in text. The display names of
+// nameKind is person names's: no rule finds a name in text. The display names of
 // the From, To and Cc of mail in what is sent are known values instead,
 // masked wherever they are written as they are: in the header, the mail's
 // text, the user's question. Off by default: a display name is often a
@@ -177,7 +177,7 @@ func (m *Masker) nameSpans(s string) []span {
 	return out
 }
 
-// foundSpans are where s has a value 识别模型 found before (m.found),
+// foundSpans are where s has a value the recognition model found before (m.found),
 // each as recognized.
 func (m *Masker) foundSpans(s string) []span {
 	m.mu.RLock()

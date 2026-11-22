@@ -13,7 +13,7 @@ import (
 
 // askQuestionTool asks the user questions (as Claude Code's AskUserQuestion):
 // an approval whose acceptance carries the answers (AnswerQuestion) and whose
-// rejection is a skip. No grant or 全部允许 answers it.
+// rejection is a skip. No grant or Allow all answers it.
 const askQuestionTool = "ask_user_question"
 
 // msgUnanswered is what the model is told for a skipped question.

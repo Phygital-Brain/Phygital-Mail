@@ -14,7 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// maskDraft is 隐私与安全 › 隐私脱敏's text fields: the words, rules and
+// maskDraft is Privacy & security › Privacy masking's text fields: the words, rules and
 // allowlist as edited, one per line, until saved; and the preview.
 type maskDraft struct {
 	words, rules, allow string
@@ -24,10 +24,10 @@ type maskDraft struct {
 	shown, shownFor     string // the preview masked, and what it was masked for
 }
 
-// maskingView is 隐私脱敏 (docs/adr/0025-mask-at-cloud-egress.md), the
+// maskingView is Privacy masking (docs/adr/0025-mask-at-cloud-egress.md), the
 // privacy group's first page: the switch and the categories save as they
 // change; the words, rules and allowlist with their button, once checked;
-// then the way into 脱敏记录.
+// then the way into Masking log.
 func (p *settingsPage) maskingView(c *ui.Context) {
 	st := &p.st
 	rows := []func(){func() {
@@ -47,7 +47,7 @@ func (p *settingsPage) maskingView(c *ui.Context) {
 	p.maskLogEntry(c)
 }
 
-// readRecognitionModel reads what reads 识别模型, for its row: none while it is
+// readRecognitionModel reads what reads Recognition model, for its row: none while it is
 // off or can't be loaded; then why it last failed, loading it included.
 func (p *settingsPage) readRecognitionModel() {
 	a := p.a
@@ -60,7 +60,7 @@ func (p *settingsPage) readRecognitionModel() {
 	}, func(error) { p.recognition.backend, p.recognition.fault = b, fault })
 }
 
-// recognitionBackendText says what reads 识别模型: CoreML and its device, or the
+// recognitionBackendText says what reads Recognition model: CoreML and its device, or the
 // CPU and, on a Mac, why not CoreML.
 func recognitionBackendText(b core.RecognitionModelBackend) string {
 	switch {
@@ -72,7 +72,7 @@ func recognitionBackendText(b core.RecognitionModelBackend) string {
 	return i18n.T("settings.masking.recognition_model.cpu")
 }
 
-// recognitionModelState is 识别模型's row, as last read.
+// recognitionModelState is Recognition model's row, as last read.
 type recognitionModelState struct {
 	installed   bool                          // its files are here, as last looked
 	backend     *core.RecognitionModelBackend // what reads it; nil while off
@@ -81,13 +81,13 @@ type recognitionModelState struct {
 	fault       error                         // why it last failed to read (core.Service.RecognitionModelError)
 }
 
-// recognitionModelDownload is 识别模型's files coming down, as its switch started.
+// recognitionModelDownload is Recognition model's files coming down, as its switch started.
 type recognitionModelDownload struct {
 	cancel     context.CancelFunc
 	got, total int64
 }
 
-// recognitionModelRow is 识别模型's switch. Turned on before its files are here,
+// recognitionModelRow is Recognition model's switch. Turned on before its files are here,
 // it downloads them, saying how far it has come, and is on once they all
 // are; failed or canceled, it is off again, saying why it failed.
 func (p *settingsPage) recognitionModelRow(c *ui.Context) {
@@ -126,7 +126,7 @@ func (p *settingsPage) recognitionModelRow(c *ui.Context) {
 	}
 }
 
-// downloadRecognitionModel downloads 识别模型's files and, once they are all here,
+// downloadRecognitionModel downloads Recognition model's files and, once they are all here,
 // turns it on. It goes on when the page closes, until it ends or the user
 // cancels it.
 func (p *settingsPage) downloadRecognitionModel() {
@@ -157,7 +157,7 @@ func (p *settingsPage) downloadRecognitionModel() {
 	})
 }
 
-// readMaskLog reads 脱敏记录 for the privacy page's entry and the log's own page.
+// readMaskLog reads Masking log for the privacy page's entry and the log's own page.
 func (p *settingsPage) readMaskLog() {
 	a := p.a
 	var log []core.MaskRecord
@@ -268,7 +268,7 @@ func (d *maskDraft) edited(st core.Settings) (core.Settings, []int) {
 }
 
 // maskPreview masks the pasted text as the page's settings say, the fields
-// being edited too, and saves nothing. It masks off the UI thread: 识别模型
+// being edited too, and saves nothing. It masks off the UI thread: Recognition model
 // may take a while, the first time most.
 func (p *settingsPage) maskPreview(c *ui.Context) {
 	d, t, th := &p.mask, theme.Of(c), c.Theme()
@@ -282,7 +282,7 @@ func (p *settingsPage) maskPreview(c *ui.Context) {
 			var fault error
 			p.a.query(func(ctx context.Context) (err error) {
 				out, err = p.a.svc.PreviewMasking(ctx, st, text)
-				fault = p.a.svc.RecognitionModelError() // 识别模型 read it, or failed to
+				fault = p.a.svc.RecognitionModelError() // Recognition model read it, or failed to
 				return err
 			}, func(err error) {
 				p.recognition.fault = fault

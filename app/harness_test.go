@@ -36,7 +36,7 @@ type harness struct {
 	clock *fakeClock
 	stop  context.CancelFunc // cancels the ctx the App was started with
 	size  [2]int             // the window's, once resize set it; else 1280×820
-	home  string             // where 接入 AI 应用 looks for the AI apps: never this computer's
+	home  string             // where AI apps looks for the AI apps: never this computer's
 	dev   bool
 
 	sock     string           // the backend's data directory
@@ -114,7 +114,7 @@ func (h *harness) connectUI() {
 		h.t.Fatal(err)
 	}
 	h.ui = cl
-	h.app = New(Deps{Svc: cl, Platform: h.plat, Post: h.post, Clock: h.clock, SystemLanguage: "zh-CN", Logf: h.logf, Dev: h.dev,
+	h.app = New(Deps{Svc: cl, Platform: h.plat, Post: h.post, Clock: h.clock, SystemLanguage: "en", Logf: h.logf, Dev: h.dev,
 		Quit: func() { h.quits.Add(1) }})
 	h.app.mcpEnv = func() (mcpclients.Env, error) {
 		return mcpclients.Env{Home: h.home, OS: "darwin", Temp: h.home, Run: func(string, ...string) error { return nil }}, nil
@@ -324,7 +324,7 @@ func (h *harness) lastRect(label string) (ui.Rect, bool) {
 }
 
 // clickLast clicks the last element named label: a page's own control that
-// shares its name with a rail button (助手, 联系人, 设置), which comes first.
+// shares its name with a rail button (Assistant, Contacts, Settings), which comes first.
 func (h *harness) clickLast(label string) {
 	h.t.Helper()
 	var x, y float32

@@ -263,8 +263,8 @@ func TestSkillToggle(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("skills")
 	h.see("Summarize")
-	h.see("内置")
-	h.click("启用 Summarize")
+	h.see("Built-in")
+	h.click("Enable Summarize")
 	h.until("summarize off", func() bool {
 		list, err := h.env.Svc.ListSkills(context.Background())
 		if err != nil {
@@ -283,18 +283,18 @@ func TestPluginInstallGrantConfigure(t *testing.T) {
 	h, _ := withAccount(t)
 	h.plat.dir = coretest.PluginFixture(t, "config-demo")
 	p := h.openSettings("plugins")
-	h.click("选择文件夹")
+	h.click("Choose folder")
 	h.called("OpenDirectory")
 	h.until("installed", func() bool { _, ok := h.plugin("config-demo"); return ok })
-	h.see("待授权")
+	h.see("Pending approval")
 	h.see("套餐")
 	pending := p.ext.cfgs["config-demo"]
-	h.click("允许并启用")
+	h.click("Allow and enable")
 	// The grant has landed in the interface, not only in the Service: it
 	// reads the form again, which would close a menu opened before it.
 	h.until("enabled", func() bool {
 		info, _ := h.plugin("config-demo")
-		return info.Enabled && !info.NeedsGrant && p.ext.cfgs["config-demo"] != pending && h.tt.HasText("卸载插件")
+		return info.Enabled && !info.NeedsGrant && p.ext.cfgs["config-demo"] != pending && h.tt.HasText("Uninstall plugin")
 	})
 
 	// endpoint shows only on the Pro plan.
@@ -309,14 +309,14 @@ func TestPluginInstallGrantConfigure(t *testing.T) {
 
 	// A short secret fails under its field; nothing is saved.
 	h.fill("API Key", "short")
-	h.click("保存")
+	h.click("Save")
 	h.until("the field error", func() bool { f := p.ext.cfgs["config-demo"]; return f != nil && f.vals["apiKey"].err != "" })
 	if h.pluginConfig("config-demo")["endpoint"].Set {
 		t.Fatal("saved despite the error")
 	}
 
 	h.fill("API Key", "supersecret1")
-	h.click("保存")
+	h.click("Save")
 	h.until("saved", func() bool {
 		c := h.pluginConfig("config-demo")
 		return c["endpoint"].Set && c["apiKey"].Set
@@ -346,12 +346,12 @@ func TestPluginFolderInstallLoading(t *testing.T) {
 	h.plat.dir = coretest.PluginFixture(t, "config-demo")
 	h.openSettings("plugins")
 	release := h.block("plugins")
-	h.click("选择文件夹")
-	h.see("正在安装…")
+	h.click("Choose folder")
+	h.see("Installing…")
 	release()
 	h.until("installed without progress", func() bool {
 		_, ok := h.plugin("config-demo")
-		return ok && !h.tt.HasText("正在安装…")
+		return ok && !h.tt.HasText("Installing…")
 	})
 }
 
@@ -364,11 +364,11 @@ func TestPluginDetailNoSend(t *testing.T) {
 	h.openSettings("plugins")
 	h.see("config-demo")
 	h.click("config-demo")
-	h.see("任何插件都不能发送邮件。")
-	h.see("不请求任何权限")
-	h.click("卸载插件")
-	h.see("卸载 config-demo？")
-	h.click("卸载")
+	h.see("No plugin can send mail.")
+	h.see("Asks for no permissions")
+	h.click("Uninstall plugin")
+	h.see("Uninstall config-demo?")
+	h.click("Uninstall")
 	h.until("uninstalled", func() bool { _, ok := h.plugin("config-demo"); return !ok })
 }
 
@@ -376,20 +376,20 @@ func TestMCPAddAndTrust(t *testing.T) {
 	h, _ := withAccount(t)
 	cmd, _, env := coretest.MCPCommand(t)
 	p := h.aiTab(aiMCP)
-	h.click("添加服务器")
-	h.fill("名称", "lookup-server")
-	h.fill("命令", cmd)
+	h.click("Add server")
+	h.fill("Name", "lookup-server")
+	h.fill("Command", cmd)
 	for k, v := range env {
-		h.fill("环境变量", k+"="+v)
+		h.fill("Environment variables", k+"="+v)
 	}
-	h.click("保存")
+	h.click("Save")
 	h.see("lookup-server")
 	h.see(i18n.T("settings.ext.mcp.grant.help")) // a server awaiting its grant says so beside the grant
 	h.see(cmd)                                   // and what the grant will start
-	h.click("授权并启用")
+	h.click("Approve and enable")
 	h.see("lookup")
-	h.see("声明只读（仅供参考）")
-	h.click("信任为只读工具")
+	h.see("Declares read-only (for reference only)")
+	h.click("Trust as a read-only tool")
 	h.until("trusted", func() bool {
 		list, err := h.env.Svc.ListMCPServers(context.Background())
 		if err != nil {
@@ -399,7 +399,7 @@ func TestMCPAddAndTrust(t *testing.T) {
 	})
 
 	// Editing shows the keys, never the values.
-	h.click("编辑")
+	h.click("Edit")
 	h.until("the edit form", func() bool { return p.ext.mform != nil })
 	for k, v := range env {
 		if p.ext.mform.env != k+"=" || h.tt.HasText(v) {
@@ -421,7 +421,7 @@ func TestPluginConfigEditDuringSave(t *testing.T) {
 	h.click("Pro")
 	h.fill("自定义地址", "a.example")
 	release := h.block("plugins")
-	h.click("保存")
+	h.click("Save")
 	h.fill("自定义地址", " b.example ")
 	release()
 	stored := func() string {
@@ -434,7 +434,7 @@ func TestPluginConfigEditDuringSave(t *testing.T) {
 		f := p.ext.cfgs["config-demo"]
 		return f != nil && !f.busy && f.vals["endpoint"].s == " b.example " && f.vals["endpoint"].orig == "a.example"
 	})
-	h.click("保存")
+	h.click("Save")
 	h.until("saved verbatim", func() bool { return stored() == " b.example " })
 }
 
@@ -454,12 +454,12 @@ func TestMCPEditDuringSave(t *testing.T) {
 	h, _ := withAccount(t)
 	cmd, _, _ := coretest.MCPCommand(t)
 	p := h.aiTab(aiMCP)
-	h.click("添加服务器")
-	h.fill("名称", "one")
-	h.fill("命令", cmd)
+	h.click("Add server")
+	h.fill("Name", "one")
+	h.fill("Command", cmd)
 	release := h.block("mcp")
-	h.click("保存")
-	h.fill("名称", "two")
+	h.click("Save")
+	h.fill("Name", "two")
 	release()
 	h.until("added", func() bool {
 		list, err := h.env.Svc.ListMCPServers(context.Background())
@@ -488,14 +488,14 @@ func TestPluginRowSwitch(t *testing.T) {
 	h.until("initial load", func() bool { return h.app.loaded })
 	p := h.openSettings("plugins")
 	h.see("config-demo") // the plugins tab shows first, each plugin one closed row
-	if h.tt.HasText("它请求的权限") || h.tt.HasText("卸载插件") {
+	if h.tt.HasText("Permissions it asks for") || h.tt.HasText("Uninstall plugin") {
 		t.Fatal("an installed plugin opens by default")
 	}
 	h.click("config-demo")
-	h.see("卸载插件")
+	h.see("Uninstall plugin")
 	h.click("config-demo")
-	h.until("closed", func() bool { return !h.tt.HasText("卸载插件") })
-	h.click("启用 config-demo")
+	h.until("closed", func() bool { return !h.tt.HasText("Uninstall plugin") })
+	h.click("Enable config-demo")
 	// The next click must use the refreshed switch, not just the persisted value.
 	h.until("off in service and view", func() bool {
 		stored, _ := h.plugin("config-demo")
@@ -504,43 +504,43 @@ func TestPluginRowSwitch(t *testing.T) {
 				return p.Name == "config-demo" && !p.Enabled
 			})
 	})
-	h.click("启用 config-demo")
+	h.click("Enable config-demo")
 	h.until("on", func() bool { p, _ := h.plugin("config-demo"); return p.Enabled })
 }
 
 func TestPendingPluginExcludedLine(t *testing.T) {
 	got := pluginExcluded(plugins.Permissions{Mail: []string{"read"}})
-	if got != "修改邮件、访问网络、调用大模型、发送邮件（任何插件都不能发送）" {
+	if got != "changing mail, network access, calling the language model, sending mail (no plugin can send)" {
 		t.Fatalf("excluded %q", got)
 	}
 	got = pluginExcluded(plugins.Permissions{Mail: []string{"read", "write"}, LLM: true})
-	if got != "访问网络、发送邮件（任何插件都不能发送）" {
+	if got != "network access, sending mail (no plugin can send)" {
 		t.Fatalf("excluded %q", got)
 	}
 	h := pendingHarness(t)
 	h.openSettings("plugins")
 	h.see("config-demo")
-	h.see("待授权")
-	h.see("它请求的权限")
-	h.see("不包含")
-	if h.tt.HasText("保存") || h.tt.HasText("卸载插件") {
+	h.see("Pending approval")
+	h.see("Permissions it asks for")
+	h.see("Excludes")
+	if h.tt.HasText("Save") || h.tt.HasText("Uninstall plugin") {
 		t.Fatal("a pending plugin shows save or uninstall")
 	}
 }
 
-// 允许并启用 saves what the pending plugin's form holds, then enables it.
+// Allow and enable saves what the pending plugin's form holds, then enables it.
 func TestPendingAllowSavesConfig(t *testing.T) {
 	h := pendingHarness(t)
 	h.openSettings("plugins")
 	h.fill("API Key", "supersecret1")
-	h.click("允许并启用")
+	h.click("Allow and enable")
 	h.until("enabled with its key", func() bool {
 		p, _ := h.plugin("config-demo")
 		return p.Enabled && !p.NeedsGrant && h.pluginConfig("config-demo")["apiKey"].Set
 	})
 }
 
-// 允许并启用 is one chained write: the form is busy meanwhile; a config error
+// Allow and enable is one chained write: the form is busy meanwhile; a config error
 // shows on its field only (no toast) and clears on the retry.
 func TestPendingAllowBusyAndFieldError(t *testing.T) {
 	h := pendingHarness(t)
@@ -549,7 +549,7 @@ func TestPendingAllowBusyAndFieldError(t *testing.T) {
 	f := p.ext.cfgs["config-demo"]
 	f.vals["plan"].s = "gold"
 	release := h.block("plugins")
-	h.click("允许并启用")
+	h.click("Allow and enable")
 	if !f.busy {
 		t.Fatal("not busy while it writes")
 	}
@@ -564,7 +564,7 @@ func TestPendingAllowBusyAndFieldError(t *testing.T) {
 		t.Fatalf("the error shows %d times, want once (no toast): %q", n, msg)
 	}
 	f.vals["plan"].s = "pro"
-	h.click("允许并启用")
+	h.click("Allow and enable")
 	if f.vals["plan"].err != "" {
 		t.Fatal("the old error stays during the retry")
 	}
@@ -575,12 +575,12 @@ func TestPendingAllowBusyAndFieldError(t *testing.T) {
 // line however long (the whole text in its tooltip).
 func TestPluginRowDescription(t *testing.T) {
 	h, _ := withAccount(t)
-	long := strings.Repeat("演示插件", 80)
-	shotInstall(t, h, "desc-demo", `{"name":"desc-demo","version":"0.1.0","description":{"default":"Demo","zh-CN":"`+long+`"},"main":"index.ts"}`,
+	long := strings.TrimSpace(strings.Repeat("Demo plugin ", 80))
+	shotInstall(t, h, "desc-demo", `{"name":"desc-demo","version":"0.1.0","description":{"default":"`+long+`","zh-CN":"演示插件"},"main":"index.ts"}`,
 		`export default function (_ctx: any) {}`, true)
 	h.openSettings("plugins")
 	h.see("desc-demo")
-	h.see("演示插件")
+	h.see("Demo plugin")
 	desc, ok := h.tt.Find(long)
 	sm := theme.Light().Text.Xs
 	if line := sm * theme.LineUI; !ok || desc.H > line*1.5 {
@@ -592,13 +592,13 @@ func TestPendingNotNowCollapses(t *testing.T) {
 	h := pendingHarness(t)
 	h.openSettings("plugins")
 	h.see("config-demo")
-	h.see("允许并启用")
-	h.click("暂不启用")
-	h.until("collapsed", func() bool { return !h.tt.HasText("允许并启用") })
+	h.see("Allow and enable")
+	h.click("Not now")
+	h.until("collapsed", func() bool { return !h.tt.HasText("Allow and enable") })
 	if p, _ := h.plugin("config-demo"); !p.NeedsGrant || p.Enabled {
 		t.Fatalf("core changed: %+v", p)
 	}
-	h.see("待授权")
+	h.see("Pending approval")
 }
 
 // Two pending plugins each keep their own form, read once, across frames.
@@ -642,31 +642,31 @@ func TestNativePluginRiskAndGrant(t *testing.T) {
 	h, _ := withAccount(t)
 	h.plat.dir = coretest.NativePluginFixture(t, "dlx", "0.1.0", nil, nil)
 	h.openSettings("plugins")
-	h.click("选择文件夹")
+	h.click("Choose folder")
 	h.called("OpenDirectory")
 	h.until("installed", func() bool { _, ok := h.plugin("dlx"); return ok })
-	h.until("the 原生 kind", func() bool {
-		return slices.ContainsFunc(h.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "原生 · ") })
-	}) // its line: the page's subtitle mentions 原生插件
-	h.see("待授权")
-	h.see("以 Phygital Mail 的全部权限运行")
-	h.see("这个文件不在 Phygital Mail 审核过的插件目录里")
+	h.until("the Native kind", func() bool {
+		return slices.ContainsFunc(h.tt.Texts(), func(s string) bool { return strings.HasPrefix(s, "Native · ") })
+	}) // its line: the page's subtitle mentions native plugins
+	h.see("Pending approval")
+	h.see("Runs with all of Phygital Mail's permissions")
+	h.see("is not in Phygital Mail's reviewed plugin directory")
 	h.see("SHA-256")
-	if h.tt.HasText("不包含") || h.tt.HasText("它请求的权限") || h.tt.HasText("允许并启用") {
+	if h.tt.HasText("Excludes") || h.tt.HasText("Permissions it asks for") || h.tt.HasText("Allow and enable") {
 		t.Fatal("a native plugin shows script permissions")
 	}
-	h.click("仍然启用")
+	h.click("Enable anyway")
 	h.until("enabled", func() bool { info, _ := h.plugin("dlx"); return info.Enabled && !info.NeedsGrant })
-	h.see("你已授权这个文件")
+	h.see("You allowed this file")
 }
 
 func TestScriptPluginCardUnchanged(t *testing.T) {
 	h := pendingHarness(t)
 	h.openSettings("plugins")
-	h.see("它请求的权限")
-	h.see("不包含")
-	h.see("允许并启用")
-	if _, pill := h.tt.Find("原生"); pill || h.tt.HasText("仍然启用") {
+	h.see("Permissions it asks for")
+	h.see("Excludes")
+	h.see("Allow and enable")
+	if _, pill := h.tt.Find("Native"); pill || h.tt.HasText("Enable anyway") {
 		t.Fatal("a script plugin shows the native card")
 	}
 }
@@ -691,9 +691,9 @@ func loginFixture(t *testing.T, h *harness, extra map[string]any) *settingsPage 
 		t.Fatal(err)
 	}
 	p := h.openSettings("plugins")
-	h.click("选择文件夹")
+	h.click("Choose folder")
 	h.until("installed", func() bool { _, ok := h.plugin("signin"); return ok })
-	h.click("仍然启用")
+	h.click("Enable anyway")
 	// In the view, not just stored. The install leaves the row open.
 	h.until("enabled", func() bool {
 		return slices.ContainsFunc(p.ext.plugins, func(p core.PluginInfo) bool { return p.Name == "signin" && p.Enabled && !p.NeedsGrant })
@@ -705,7 +705,7 @@ func TestPluginSignIn(t *testing.T) {
 	h, _ := withAccount(t)
 	p := loginFixture(t, h, map[string]any{
 		"login": map[string]any{
-			"login.status": map[string]any{"signedIn": false, "notice": map[string]any{"default": "Risk", "zh-Hans": "这可能违反条款"}},
+			"login.status": map[string]any{"signedIn": false, "notice": map[string]any{"default": "This may break the terms", "zh-Hans": "这可能违反条款"}},
 			"login.start":  map[string]any{"flow": "f1"},
 		},
 		"loginPoll": []any{
@@ -714,18 +714,18 @@ func TestPluginSignIn(t *testing.T) {
 			map[string]any{"state": "done", "account": "a@example.com"},
 		},
 	})
-	h.until("the sign-in button", func() bool { return h.tt.HasText("登录") })
-	h.click("登录")
-	h.see("这可能违反条款") // nothing starts before the notice is read
+	h.until("the sign-in button", func() bool { return h.tt.HasText("Sign in") })
+	h.click("Sign in")
+	h.see("This may break the terms") // nothing starts before the notice is read
 	if slices.ContainsFunc(h.plat.Calls(), func(c string) bool { return strings.HasPrefix(c, "OpenURL") }) {
 		t.Fatal("the page opened before the user agreed")
 	}
-	h.click("仍然登录")
+	h.click("Sign in anyway")
 	h.until("the page's host", func() bool { return h.tt.HasText("accounts.example.com") })
 	if slices.ContainsFunc(h.plat.Calls(), func(c string) bool { return strings.HasPrefix(c, "OpenURL") }) {
 		t.Fatal("the page opened before the user saw its host")
 	}
-	h.click("打开")
+	h.click("Open")
 	h.called("OpenURL https://accounts.example.com/auth")
 	// The plugin is asked again only as the clock moves, so its "done" (the
 	// third answer) cannot come before the click, however slow this test runs.
@@ -747,11 +747,11 @@ func TestPluginSignIn(t *testing.T) {
 func TestPluginSignedInShowsAccountAndSignsOut(t *testing.T) {
 	h, _ := withAccount(t)
 	loginFixture(t, h, map[string]any{"login": map[string]any{"login.status": map[string]any{"signedIn": true, "account": "a@example.com"}}})
-	h.until("the account", func() bool { return h.tt.HasText("已登录 a@example.com") })
-	if _, button := h.tt.Find("登录"); button {
+	h.until("the account", func() bool { return h.tt.HasText("Signed in as a@example.com") })
+	if _, button := h.tt.Find("Sign in"); button {
 		t.Fatal("no sign-in while signed in")
 	}
-	h.click("退出登录")
+	h.click("Sign out")
 	h.until("the write", func() bool { return len(h.app.writes.chains["plugins"]) == 0 })
 }
 
@@ -771,11 +771,11 @@ func TestPluginSignInPageRefused(t *testing.T) {
 		"login":     map[string]any{"login.status": map[string]any{"signedIn": false}, "login.start": map[string]any{"flow": "f1"}},
 		"loginPoll": []any{map[string]any{"state": "open", "url": "https://elsewhere.example.net/auth"}},
 	})
-	h.until("the sign-in button", func() bool { return h.tt.HasText("登录") })
-	h.click("登录")
-	h.click("仍然登录")
+	h.until("the sign-in button", func() bool { return h.tt.HasText("Sign in") })
+	h.click("Sign in")
+	h.click("Sign in anyway")
 	h.until("the page's host", func() bool { return h.tt.HasText("elsewhere.example.net") })
-	h.click("取消")
+	h.click("Cancel")
 	h.until("the flow's end", func() bool { return p.ext.loginFlow == "" })
 	if slices.ContainsFunc(h.plat.Calls(), func(c string) bool { return strings.HasPrefix(c, "OpenURL") }) {
 		t.Fatal("a refused page opened")

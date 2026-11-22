@@ -16,18 +16,18 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/ai/mask/guard"
 )
 
-// ErrRecognitionModelMissing refuses to turn 识别模型 on: its files are not in
+// ErrRecognitionModelMissing refuses to turn the recognition model on: its files are not in
 // the cache (recognitionModelDir).
 var ErrRecognitionModelMissing = errors.New("the recognition model's files are not on this device")
 
-// recognitionModelDir is where 识别模型's files are, by revision: under cache/,
+// recognitionModelDir is where the recognition model's files are, by revision: under cache/,
 // for they are downloaded again when lost and stay behind when the data
 // directory moves (docs/adr/0028-recognition-model-for-masking.md).
 func (s *Service) recognitionModelDir() string {
 	return filepath.Join(s.dataDir, "cache", "guard", guard.Revision)
 }
 
-// RecognitionModelInstalled says 识别模型's files are all on this device: only
+// RecognitionModelInstalled says the recognition model's files are all on this device: only
 // then can it be turned on.
 func (s *Service) RecognitionModelInstalled() bool {
 	for _, f := range guard.Files {
@@ -38,7 +38,7 @@ func (s *Service) RecognitionModelInstalled() bool {
 	return true
 }
 
-// ErrRecognitionModelMismatch: a downloaded file of 识别模型 was not the one its
+// ErrRecognitionModelMismatch: a downloaded file of the recognition model was not the one its
 // revision has, and was discarded.
 var ErrRecognitionModelMismatch = errors.New("a downloaded file of the recognition model does not match its checksum; it was discarded")
 
@@ -58,12 +58,12 @@ var recognitionModelSources = []string{
 	"https://hf-mirror.com/QuantumNous/astrlink-guard/resolve/" + guard.Revision + "/",
 }
 
-// DownloadRecognitionModel downloads 识别模型's files into recognitionModelDir, each
+// DownloadRecognitionModel downloads the recognition model's files into recognitionModelDir, each
 // checked against its SHA-256 (ErrRecognitionModelMismatch), from the first of
 // its sources that serves it (Options.RecognitionModelSources): a source that
 // fails is not asked for the rest. What an earlier download left is
 // resumed; a file already here is checked, not downloaded again. progress
-// (nil: none) gets the bytes so far of all of them. Turning 识别模型 on is
+// (nil: none) gets the bytes so far of all of them. Turning the recognition model on is
 // the caller's, once this succeeds.
 func (s *Service) DownloadRecognitionModel(ctx context.Context, progress func(got, total int64)) error {
 	if progress == nil {
@@ -122,7 +122,7 @@ type RecognitionModelProgress struct {
 // StreamError returns the mid-stream failure, if any.
 func (p RecognitionModelProgress) StreamError() error { return p.Err }
 
-// DownloadRecognitionModelStream downloads 识别模型's files into
+// DownloadRecognitionModelStream downloads the recognition model's files into
 // recognitionModelDir, streaming byte progress across all files.
 func (s *Service) DownloadRecognitionModelStream(ctx context.Context) (<-chan RecognitionModelProgress, error) {
 	rctx, end, err := s.begin(ctx, 0)
@@ -159,10 +159,10 @@ func SetRecognitionModelFilesForTest(t interface{ Cleanup(func()) }, files map[s
 	}
 }
 
-// recognizes says 识别模型 reads what goes out: it and masking are on.
+// recognizes says the recognition model reads what goes out: it and masking are on.
 func (st Settings) recognizes() bool { return st.Masking && st.RecognitionModel }
 
-// recognizer is 识别模型 as st sets it, nil unless st.recognizes():
+// recognizer is the recognition model as st sets it, nil unless st.recognizes():
 // Options.Recognizer, else AstrLink Guard, kept until it is turned off
 // (maskingChanged), either read through orRules. Called with maskMu held.
 func (s *Service) recognizer(st Settings) mask.Recognizer {
@@ -178,7 +178,7 @@ func (s *Service) recognizer(st Settings) mask.Recognizer {
 	return orRules{s, s.guard}
 }
 
-// orRules is 识别模型 as masking reads it: where it fails, it finds
+// orRules is the recognition model as masking reads it: where it fails, it finds
 // nothing, so the rules alone mask that text and it goes out, the failure
 // kept for the settings (RecognitionModelError). A rule that fails still fails
 // it: this is ADR 0025's one exception (docs/adr/0028-recognition-model-for-masking.md).
@@ -200,7 +200,7 @@ func (r orRules) Recognize(text string) ([]mask.Recognized, error) {
 	return found, nil
 }
 
-// recognitionState is how 识别模型 last read, under mu: why it failed
+// recognitionState is how the recognition model last read, under mu: why it failed
 // (RecognitionModelError), whether its lost files are coming down again
 // (redownloadRecognitionModel), and until when, that having failed, they
 // are not tried again.
@@ -211,7 +211,7 @@ type recognitionState struct {
 	retryAt  time.Time
 }
 
-// recognitionModelRead keeps how 识别模型 last read, err nil for well.
+// recognitionModelRead keeps how the recognition model last read, err nil for well.
 // Failed for want of its files, it downloads them again
 // (redownloadRecognitionModel).
 func (s *Service) recognitionModelRead(err error) {
@@ -224,7 +224,7 @@ func (s *Service) recognitionModelRead(err error) {
 	s.recognition.mu.Unlock()
 }
 
-// RecognitionModelError is why 识别模型 last failed to read, nil once it reads
+// RecognitionModelError is why the recognition model last failed to read, nil once it reads
 // again or is turned off: meanwhile the rules alone mask. Files it lost
 // are ErrRecognitionModelMissing until they are downloaded again, or why that
 // download failed.
@@ -234,12 +234,12 @@ func (s *Service) RecognitionModelError() error {
 	return s.recognition.err
 }
 
-// redownloadBackoff is how long after a failed re-download of 识别模型's
+// redownloadBackoff is how long after a failed re-download of the recognition model's
 // lost files no request tries again, unless the settings change
 // (maskingChanged): offline, each request would download again.
 const redownloadBackoff = 5 * time.Minute
 
-// redownloadRecognitionModel downloads 识别模型's lost files in the
+// redownloadRecognitionModel downloads the recognition model's lost files in the
 // background, ErrRecognitionModelMissing meanwhile, unless that is under
 // way or failed less than redownloadBackoff ago: that failure stays the
 // reason. Once they are here, the model is loaded again from them.
@@ -276,14 +276,14 @@ func (s *Service) redownloadRecognitionModel() {
 	}()
 }
 
-// RecognitionModelBackend is what reads 识别模型: CoreML on Device, or with
+// RecognitionModelBackend is what reads the recognition model: CoreML on Device, or with
 // Device "" the CPU, NotCoreML saying why not CoreML on a Mac.
 type RecognitionModelBackend struct {
 	Device    string
 	NotCoreML string
 }
 
-// RecognitionModelBackend is what reads 识别模型 now, loading it if need be: nil
+// RecognitionModelBackend is what reads the recognition model now, loading it if need be: nil
 // while it is off, or for an Options.Recognizer that doesn't say.
 func (s *Service) RecognitionModelBackend(ctx context.Context) (*RecognitionModelBackend, error) {
 	st, err := s.loadSettings(ctx)

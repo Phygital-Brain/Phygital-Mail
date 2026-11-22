@@ -30,7 +30,7 @@ type rulesView struct {
 
 	counts map[int64]int // each rule's hits of the last week
 
-	deleting   *core.Rule        // the rule whose 删除规则 asks to confirm
+	deleting   *core.Rule        // the rule whose Delete Rule asks to confirm
 	deleteOpen bool              // its dialog's: kit.Dialog times its fade by this address, so it must outlive the frame
 	order      ui.ListState      // the rules' list, its rows dragged to reorder them
 	heights    map[int64]float32 // each rule's row as last laid out, which the list is as tall as
@@ -44,7 +44,7 @@ type rulesView struct {
 	confirming  bool
 	unconfirmed []string
 	firstTime   []string        // of unconfirmed, the ones no account has written to
-	custom      map[string]bool // the folders whose naming is 自定义…, in the token field
+	custom      map[string]bool // the folders whose naming is Custom…, in the token field
 
 	from    string               // the subject of the mail the editor was opened from
 	suggest []core.RuleCondition // conditions offered for it
@@ -59,11 +59,11 @@ type rulesView struct {
 	prevCancel func()            // the preview under way
 
 	saveAsk     bool // the save dialog is open
-	runExisting bool // its 同时处理现有的邮件
+	runExisting bool // its "also apply to existing mail" box
 }
 
 // assistantProposal is a rule Assistant proposed, taken to the editor: the conversation
-// it was proposed in (回到对话) and what the user asked there.
+// it was proposed in (Back to Conversation) and what the user asked there.
 type assistantProposal struct {
 	rule     core.Rule
 	conv     int64
@@ -122,7 +122,7 @@ var ruleTemplates = []struct {
 		Conditions: []core.RuleCondition{{Field: core.FieldFrom, Op: core.OpContains}, {Field: core.FieldSubject, Op: core.OpContains, Value: "invoice"}},
 		Actions:    []core.RuleAction{{Kind: core.ActionForward}, {Kind: core.ActionArchive}}}},
 	{"contract", "paperclip", core.RuleDoc{Trigger: core.TriggerReceive, Match: core.MatchAll,
-		Conditions: []core.RuleCondition{{Field: core.FieldSubject, Op: core.OpContains, Value: "合同"}, {Field: core.FieldAttachments, Op: core.OpIs, Value: core.RuleYes}},
+		Conditions: []core.RuleCondition{{Field: core.FieldSubject, Op: core.OpContains, Value: "contract"}, {Field: core.FieldAttachments, Op: core.OpIs, Value: core.RuleYes}},
 		Actions:    []core.RuleAction{{Kind: core.ActionAttachments}}}},
 	{"reply", "quill-pen", core.RuleDoc{Trigger: core.TriggerReceive, Match: core.MatchAll,
 		Conditions: []core.RuleCondition{{Field: core.FieldFrom, Op: core.OpContains}},
@@ -275,7 +275,7 @@ func (v *rulesView) list(c *ui.Context) {
 }
 
 // row is a rule: grip, switch, name and summary (which expand it), and
-// expanded, its hits, 编辑规则 and 删除规则.
+// expanded, its hits, Edit Rule and Delete Rule.
 func (v *rulesView) row(c *ui.Context, r core.Rule) {
 	a := v.a
 	t, th := theme.Of(c), c.Theme()
@@ -355,7 +355,7 @@ func (v *rulesView) move(i, to int) {
 	a.writes.Chain("rules", func(ctx context.Context) error { return a.svc.ReorderRules(ctx, ids) }, v.saved)
 }
 
-// badges are a rule's kinds as the list tags them: 后台运行, 外发, AI.
+// badges are a rule's kinds as the list tags them: In the background, Sends out, AI.
 func (v *rulesView) badges(c *ui.Context, r core.Rule) {
 	t := theme.Of(c)
 	if r.Background {
@@ -371,7 +371,7 @@ func (v *rulesView) badges(c *ui.Context, r core.Rule) {
 }
 
 // hitList is the open rule's hits of the last week, newest first, directly in
-// the rule card under a hairline, then what the hits allow beside 删除规则 and 编辑规则.
+// the rule card under a hairline, then what the hits allow beside Delete Rule and Edit Rule.
 func (v *rulesView) hitList(c *ui.Context, r core.Rule) {
 	t, th := theme.Of(c), c.Theme()
 	ui.Column(c).FillWidth().Padding(0, th.Space(4), th.Space(3), th.Space(4)+th.Space(11.5)).Children(func() {
@@ -495,7 +495,7 @@ func (v *rulesView) retry(runID int64) {
 	})
 }
 
-// deleteDialog asks before 删除规则 deletes a rule and its hits.
+// deleteDialog asks before Delete Rule deletes a rule and its hits.
 func (v *rulesView) deleteDialog(c *ui.Context) {
 	a, r := v.a, core.Rule{}
 	if v.deleting != nil {
@@ -666,7 +666,7 @@ func (v *rulesView) closeEditor() {
 }
 
 // fromTemplate opens the editor on a new rule filled in from a template.
-// Without 「智能」's switch for rules its Assistant actions are left out, and the
+// Without "Intelligence"'s switch for rules its Assistant actions are left out, and the
 // add-action menu opens to say why.
 func (v *rulesView) fromTemplate(d core.RuleDoc, name string) {
 	d.Version, d.Name = core.RuleVersion, name
@@ -711,13 +711,13 @@ func (v *rulesView) fromMail(m core.MessageSummary) {
 	}
 }
 
-// fromAssistant opens the editor on Assistant's proposal (在编辑器里修改).
+// fromAssistant opens the editor on Assistant's proposal (Edit in the Editor).
 func (v *rulesView) fromAssistant(p assistantProposal) {
 	v.openEditor(p.rule)
 	v.assistant = &p
 }
 
-// forwards reports whether the rule forwards mail (外发).
+// forwards reports whether the rule forwards mail (Sends out).
 func forwards(d core.RuleDoc) bool {
 	return slices.ContainsFunc(d.Actions, func(ac core.RuleAction) bool { return ac.Kind == core.ActionForward })
 }

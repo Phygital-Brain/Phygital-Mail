@@ -22,9 +22,9 @@ type AssistantInfo struct {
 	// Enabled means the panel shows: a model is configured, or a plugin translates.
 	Enabled bool `json:"enabled"`
 	// TranslateOnly: no model, but a plugin translates. The panel offers its
-	// 翻译 menu alone: no input, no 调整, no chips.
+	// Translate menu alone: no input, no Adjust, no chips.
 	TranslateOnly bool `json:"translateOnly"`
-	// Skills are the 调整 menu's; Languages the 翻译 menu's, which the panel
+	// Skills are the Adjust menu's; Languages the Translate menu's, which the panel
 	// orders: the app's language first.
 	Skills    []Skill    `json:"skills"`
 	Languages []Language `json:"languages"`
@@ -34,7 +34,7 @@ type AssistantInfo struct {
 	Model string `json:"model"`
 }
 
-// Skill is a 调整 menu item.
+// Skill is a Adjust menu item.
 type Skill struct {
 	ID    string `json:"id"`
 	Label string `json:"label"`
@@ -42,16 +42,16 @@ type Skill struct {
 	Hint string `json:"hint"`
 }
 
-// Language is a 翻译 menu item.
+// Language is a Translate menu item.
 type Language struct {
 	Tag  string `json:"tag"`
 	Name string `json:"name"`
 }
 
-// adjustSkills are the 调整 menu's skills, in its order.
+// adjustSkills are the Adjust menu's skills, in its order.
 var adjustSkills = []string{"tone-formal", "tone-friendly", "shorter", "longer", "proofread", "format", "humanize"}
 
-// languages are the 翻译 menu's common targets (app/settings_general.go).
+// languages are the Translate menu's common targets (app/settings_general.go).
 var languages = []Language{
 	{"de", "Deutsch"}, {"zh-Hans", "简体中文"}, {"zh-Hant", "繁體中文"}, {"en", "English"}, {"ja", "日本語"},
 	{"ko", "한국어"}, {"fr", "Français"}, {"es", "Español"}, {"pt", "Português"}, {"it", "Italiano"},
@@ -676,7 +676,7 @@ func (p *ComposePage) DecideWithArgs(ctx context.Context, approval int64, accept
 }
 
 // DecideAll accepts or rejects every pending approval of run, one of the
-// calling window's draft (core ResolveAll; 全部允许). As Decide.
+// calling window's draft (core ResolveAll; Allow all). As Decide.
 func (p *ComposePage) DecideAll(ctx context.Context, run int64, accept bool) (BodyChange, error) {
 	return p.decide(ctx, func(a core.Approval) bool { return a.RunID == run }, func(svc Service, a core.Approval) error {
 		return svc.ResolveAll(context.WithoutCancel(ctx), a.RunID, accept)

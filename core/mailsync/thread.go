@@ -66,7 +66,7 @@ func planThread(ctx context.Context, db *store.DB, acc *account, p *mail.Parsed)
 	return plan, nil
 }
 
-// mergeViewState moves what is kept per conversation for 视图 to target:
+// mergeViewState moves what is kept per conversation for view to target:
 // an exception (removed wins over added), the archive mark of the latest
 // archive, and the replies.
 func mergeViewState(target int64, others []any) []sqlite.Statement {

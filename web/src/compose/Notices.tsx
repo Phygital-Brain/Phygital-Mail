@@ -15,7 +15,7 @@ function From({ w, t }: { w: SendWarning; t: T }) {
   return <p>{t("compose.warn.from", w.plugin)}</p>;
 }
 
-/** Plugin warnings (Send then reads 仍然发送), a blocking refusal, and the save conflict as a dialog. */
+/** Plugin warnings (Send then reads Send anyway), a blocking refusal, and the save conflict as a dialog. */
 export function Notices({
   warnings,
   blocked,
@@ -46,7 +46,7 @@ export function Notices({
         </Alert>
       )}
       {warnings.length > 0 && (
-        // what the plugins found, one notice; Send itself reads 仍然发送 (SendBar's anyway)
+        // what the plugins found, one notice; Send itself reads Send anyway (SendBar's anyway)
         <Alert tone="warning">
           {warnings.map((w) => (
             <div key={`${w.plugin}:${w.message}`}>

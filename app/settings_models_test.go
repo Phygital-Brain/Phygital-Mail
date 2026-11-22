@@ -39,14 +39,14 @@ func withLLM(t *testing.T) *harness {
 func TestJudgeThresholdSetting(t *testing.T) {
 	h := withLLM(t)
 	h.openSettings("models")
-	h.until("judge threshold control", func() bool { return h.tt.HasText("决策阈值") })
+	h.until("judge threshold control", func() bool { return h.tt.HasText("Decision threshold") })
 	h.see("80%")
-	h.see("生成模型兼任时只返回 0% 或 100%，无法细调。")
-	for i := 0; i < 60 && !h.tt.Focused("决策阈值"); i++ { // the rail comes first in the tab order
+	h.see("When the generation model handles judgments, it only returns 0% or 100%, so fine-tuning has no effect.")
+	for i := 0; i < 60 && !h.tt.Focused("Decision threshold"); i++ { // the rail comes first in the tab order
 		h.tt.Key(0, ui.KeyTab)
 		h.tt.Frame()
 	}
-	if !h.tt.Focused("决策阈值") {
+	if !h.tt.Focused("Decision threshold") {
 		t.Fatal("threshold slider is not keyboard accessible")
 	}
 	h.tt.Key(0, ui.KeyHome)
@@ -73,15 +73,24 @@ func (h *harness) editService(name string) *settingsPage {
 	h.t.Helper()
 	p := h.openSettings("models")
 	h.click(name)
-	h.see("编辑 " + name)
+	h.see("Edit " + name)
 	return p
+}
+
+// fillKey replaces the text of the API key field. The dialog's API key tab
+// comes first with the same name, so the field is the last element so named.
+func (h *harness) fillKey(value string) {
+	h.t.Helper()
+	h.clickLast("API key")
+	h.tt.Command("selectAll")
+	h.typeText(value)
 }
 
 // blurKey leaves the API key field, which lists the models.
 func (h *harness) blurKey() {
 	h.t.Helper()
-	h.click("API Key")
-	h.click("名称")
+	h.clickLast("API key")
+	h.click("Name")
 }
 
 func (h *harness) modelService(name string) (core.ModelService, bool) {
@@ -103,19 +112,19 @@ func TestModelServiceCRUD(t *testing.T) {
 	test, _ := h.modelService("test")
 	h.openSettings("models")
 	h.see("test")
-	h.see("默认")
-	h.click("添加服务")
-	h.click("API 密钥")
-	h.click("其他服务")
-	h.fill("名称", "local")
-	h.fill("地址", test.BaseURL)
-	h.fill("API Key", "test-key")
+	h.see("default")
+	h.click("Add service")
+	h.click("API key")
+	h.click("Other service")
+	h.fill("Name", "local")
+	h.fill("Address", test.BaseURL)
+	h.fillKey("test-key")
 
 	// leaving the key lists the models and chooses the first
 	m := h.app.pages[PageSettings].(*settingsPage).models
 	h.blurKey()
 	h.until("m1 chosen", func() bool { return m.form != nil && slices.Equal(m.form.models, []string{"m1"}) })
-	h.click("添加")
+	h.click("Add")
 	h.until("added", func() bool { s, _ := h.modelService("local"); return slices.Equal(s.Models, []string{"m1"}) })
 	h.until("the dialog closes on the save", func() bool { return m.form == nil && !m.open })
 	h.see("local")
@@ -128,12 +137,12 @@ func TestModelServiceCRUD(t *testing.T) {
 	})
 
 	h.click("local")
-	h.click("测试连接")
+	h.click("Test connection")
 	h.until("the test passes", func() bool { return m.form != nil && m.form.gen.state == "ok" })
-	h.until("the list shows it normal", func() bool { return h.tt.HasText("正常") })
+	h.until("the list shows it normal", func() bool { return h.tt.HasText("Connected") })
 
-	h.click("删除此服务")
-	h.click("删除")
+	h.click("Delete this service")
+	h.click("Delete")
 	h.until("removed", func() bool { _, ok := h.modelService("local"); return !ok })
 	h.until("the list drops it", func() bool { return !h.tt.HasText("local") })
 }
@@ -147,8 +156,8 @@ func TestModelServiceKeyKept(t *testing.T) {
 	if h.tt.HasText("test-key") {
 		t.Fatal("the API key shows")
 	}
-	h.fill("名称", "renamed")
-	h.click("保存")
+	h.fill("Name", "renamed")
+	h.click("Save")
 	h.until("renamed", func() bool { _, ok := h.modelService("renamed"); return ok })
 	s, _ := h.modelService("renamed")
 	if !s.HasKey {
@@ -188,9 +197,9 @@ func TestModelServiceEditDuringSave(t *testing.T) {
 	test, _ := h.modelService("test")
 	p := h.editService("test")
 	release := h.block("models")
-	h.fill("名称", "renamed")
-	h.click("保存")
-	h.fill("名称", "renamed again")
+	h.fill("Name", "renamed")
+	h.click("Save")
+	h.fill("Name", "renamed again")
 	release()
 	h.until("saved", func() bool { _, ok := h.modelService("renamed"); return ok })
 	h.until("the save settles", func() bool { return !p.models.form.busy })
@@ -202,21 +211,21 @@ func TestModelServiceEditDuringSave(t *testing.T) {
 func TestRenameServiceKeepsDefault(t *testing.T) {
 	h := withLLM(t)
 	h.editService("test")
-	h.fill("名称", "renamed")
-	h.click("保存")
+	h.fill("Name", "renamed")
+	h.click("Save")
 	h.until("renamed", func() bool { _, ok := h.modelService("renamed"); return ok })
 	h.see("renamed") // the dialog closed on the save
 	h.click("renamed")
-	h.see("编辑 renamed")
+	h.see("Edit renamed")
 	if d := h.savedDefault(); d != "test/m1" {
 		t.Fatalf("default %q: a rename must not touch it", d)
 	}
 	h.see("renamed / m1") // the default select still finds it
-	if h.tt.HasText("未找到的模型：test/m1") {
+	if h.tt.HasText("Model not found: test/m1") {
 		t.Fatal("the default shows as missing")
 	}
-	h.click("删除此服务")
-	h.click("删除")
+	h.click("Delete this service")
+	h.click("Delete")
 	h.until("default cleared", func() bool { return h.savedDefault() == "" })
 }
 
@@ -228,7 +237,7 @@ func TestDeselectDefaultClears(t *testing.T) {
 	}
 	h.editService("test")
 	h.click("m1") // untick the default model
-	h.click("保存")
+	h.click("Save")
 	h.until("models saved", func() bool { s, _ := h.modelService("test"); return slices.Equal(s.Models, []string{"m2"}) })
 	h.until("default cleared", func() bool { return h.savedDefault() == "" })
 }
@@ -239,7 +248,7 @@ func TestModelServiceMissingDefault(t *testing.T) {
 	st.DefaultModel = "ghost/x"
 	h.app.changeSettings(st)
 	h.openSettings("models")
-	h.see("未找到的模型：ghost/x")
+	h.see("Model not found: ghost/x")
 	if slices.Contains(h.tt.Texts(), "ghost/x") {
 		t.Fatal("the missing model is offered")
 	}
@@ -259,8 +268,8 @@ func TestModelServiceBusyAcrossNavigation(t *testing.T) {
 		return core.CapStatus{}, nil
 	}
 	h.click("test") // opening lists the models: that fetch waits on release
-	h.see("编辑 test")
-	h.click("测试连接")
+	h.see("Edit test")
+	h.click("Test connection")
 	f := m.form
 	h.openSettings("general")
 	h.openSettings("models")
@@ -304,34 +313,34 @@ func modelsServer(t *testing.T, status int, models ...string) (url string, keys 
 	return srv.URL + "/v1", func() []string { mu.Lock(); defer mu.Unlock(); return slices.Clone(got) }
 }
 
-// newService opens the dialog for a new service from the "其他服务" provider.
+// newService opens the dialog for a new service from the "Other service" provider.
 func (h *harness) newService() *modelsView {
 	h.t.Helper()
 	p := h.openSettings("models")
 	h.see("test")
-	h.click("添加服务")
-	h.click("API 密钥")
-	h.click("其他服务")
+	h.click("Add service")
+	h.click("API key")
+	h.click("Other service")
 	return p.models
 }
 
 func (h *harness) typeModel(id string) {
 	h.t.Helper()
-	h.fill("添加模型 ID", id)
-	h.click("添加模型")
+	h.fill("Add a model ID", id)
+	h.click("Add model")
 }
 
 func TestProviderTiles(t *testing.T) {
 	h := withLLM(t)
 	p := h.openSettings("models")
 	h.see("test")
-	h.click("添加服务")
-	h.see("用你已有的 ChatGPT 或 SuperGrok 订阅登录，不需要 API Key。判断会由生成模型兼任。")
+	h.click("Add service")
+	h.see("Sign in with a ChatGPT or SuperGrok plan you already have; no API key needed. The generating model judges too.")
 	if f := p.models.form; f.provider != core.ProviderChatGPT || h.tt.HasText("Anthropic") {
 		t.Fatalf("the subscription group opens first: form %+v", f)
 	}
-	h.click("API 密钥")
-	h.see("用服务商的 API Key 接入")
+	h.click("API key")
+	h.see("Connect with the provider's API key")
 	if h.tt.HasText("Grok") {
 		t.Fatal("a subscription tile shows in the API key group")
 	}
@@ -346,12 +355,12 @@ func TestProviderTiles(t *testing.T) {
 	if f := p.models.form; f.provider != core.ProviderAnthropic || f.baseURL != "https://api.anthropic.com/v1" || f.judgeOn {
 		t.Fatalf("form %+v", f)
 	}
-	h.see("Anthropic 不提供判断接口，判断会由生成模型兼任。")
+	h.see("Anthropic has no judge API; the generate model answers instead.")
 	h.see("https://api.anthropic.com/v1/messages")
 	h.click("TypeSafe")
-	h.see("TypeSafe 不提供生成接口。")
+	h.see("TypeSafe has no generate API.")
 	h.see("https://api.typesafe.ai/v1/systemone")
-	h.click("其他服务")
+	h.click("Other service")
 	if f := p.models.form; f.provider != core.ProviderOther || f.name != "" || f.baseURL != "" || !f.genOn || f.judgeOn {
 		t.Fatalf("form %+v", f)
 	}
@@ -360,25 +369,25 @@ func TestProviderTiles(t *testing.T) {
 func TestBaseURLNormalizedOnBlur(t *testing.T) {
 	h := withLLM(t)
 	m := h.newService()
-	h.fill("地址", "https://api.example.com/v1/chat/completions/")
-	h.click("名称")
+	h.fill("Address", "https://api.example.com/v1/chat/completions/")
+	h.click("Name")
 	h.until("normalized", func() bool { return m.form.baseURL == "https://api.example.com/v1" })
 	h.see("https://api.example.com/v1/chat/completions")
-	h.fill("地址", "http://example.com/v1")
-	h.click("名称")
-	h.see("地址必须使用 https（只有本机地址可以用 http）")
+	h.fill("Address", "http://example.com/v1")
+	h.click("Name")
+	h.see("The address must use https (http only for this computer)")
 }
 
 func TestManualModelAlwaysAvailable(t *testing.T) {
 	h := withLLM(t)
 	url, _ := modelsServer(t, 0, "listed")
 	m := h.newService()
-	h.fill("名称", "local")
-	h.fill("地址", url)
+	h.fill("Name", "local")
+	h.fill("Address", url)
 	h.blurKey()
 	h.until("listed", func() bool { return slices.Contains(m.form.offered, "listed") })
 	h.typeModel("unlisted")
-	h.click("添加")
+	h.click("Add")
 	h.until("saved", func() bool {
 		s, _ := h.modelService("local")
 		return slices.Equal(s.Models, []string{"listed", "unlisted"})
@@ -389,12 +398,12 @@ func TestSaveWithTypedModels(t *testing.T) {
 	h := withLLM(t)
 	url, _ := modelsServer(t, 0) // no /models
 	h.newService()
-	h.fill("名称", "plain")
-	h.fill("地址", url)
+	h.fill("Name", "plain")
+	h.fill("Address", url)
 	h.blurKey()
-	h.see("拉取 /models 失败（404）。这个服务可能不提供模型列表，直接输入模型 ID 也可以。")
+	h.see("Fetching /models failed (404). This service may not list its models; you can enter a model ID instead.")
 	h.typeModel("m1")
-	h.click("添加")
+	h.click("Add")
 	h.until("saved", func() bool { s, _ := h.modelService("plain"); return slices.Equal(s.Models, []string{"m1"}) })
 }
 
@@ -404,13 +413,13 @@ func TestSaveDespiteRefusedKey(t *testing.T) {
 	h := withLLM(t)
 	url, _ := modelsServer(t, http.StatusUnauthorized)
 	m := h.newService()
-	h.fill("名称", "bad")
-	h.fill("地址", url)
-	h.fill("API Key", "wrong-key")
+	h.fill("Name", "bad")
+	h.fill("Address", url)
+	h.fillKey("wrong-key")
 	h.typeModel("m1") // leaving the key field lists the models
-	h.see("API Key 被拒绝（401/403）")
+	h.see("API key rejected (401/403)")
 	h.until("the fetch settles", func() bool { return !m.form.probing })
-	h.click("添加")
+	h.click("Add")
 	h.until("saved", func() bool { s, _ := h.modelService("bad"); return slices.Equal(s.Models, []string{"m1"}) })
 }
 
@@ -418,16 +427,16 @@ func TestAddressChangeRequiresKeyDecision(t *testing.T) {
 	h := withLLM(t)
 	url, keys := modelsServer(t, 0, "m1")
 	p := h.editService("test")
-	h.fill("地址", url)
-	h.see("地址已改变：请重新输入 API Key，或选择不使用 Key")
-	h.click("保存")
+	h.fill("Address", url)
+	h.see("The address changed: enter the API key again, or choose no key")
+	h.click("Save")
 	h.blurKey()
 	h.drain()
 	if s, _ := h.modelService("test"); s.BaseURL == url || len(keys()) != 0 {
 		t.Fatalf("saved %q or probed (%q) without a key decision", s.BaseURL, keys())
 	}
-	h.click("不使用 Key")
-	h.click("保存")
+	h.click("No key")
+	h.click("Save")
 	h.until("saved without a key", func() bool { s, _ := h.modelService("test"); return s.BaseURL == url && !s.HasKey })
 	h.until("the dialog closes on the save", func() bool { return p.models.form == nil })
 	if slices.Contains(keys(), "Bearer test-key") {
@@ -445,10 +454,10 @@ func TestStaleProbeIgnored(t *testing.T) {
 		return core.ServiceCheck{BaseURL: in.BaseURL, Models: []string{"stale-model"}, ListSupported: true}, nil
 	}
 	h.click("test") // opening lists the models
-	h.see("编辑 test")
+	h.see("Edit test")
 	f := m.form
 	h.until("the fetch started", func() bool { return f.probing })
-	h.fill("地址", "https://other.example.com/v1")
+	h.fill("Address", "https://other.example.com/v1")
 	close(release)
 	h.until("the probe settles", func() bool { return !f.probing })
 	if slices.Contains(f.offered, "stale-model") {
@@ -485,7 +494,7 @@ func TestModelChipsShowDisplayNames(t *testing.T) {
 		return core.ServiceCheck{BaseURL: in.BaseURL, Models: []string{"gpt-5.2", "gpt-5.2-mini"}, Names: map[string]string{"gpt-5.2": "GPT-5.2"}, ListSupported: true}, nil
 	}
 	h.click("test") // opening lists the models
-	h.see("编辑 test")
+	h.see("Edit test")
 	f := m.form
 	h.until("the probe settles", func() bool { return !f.probing })
 	h.see("GPT-5.2")
@@ -501,11 +510,11 @@ func TestResponsesKindSelectable(t *testing.T) {
 	url, _ := modelsServer(t, 0, "r1")
 	h.newService()
 	h.click("OpenAI Responses")
-	h.fill("名称", "resp")
-	h.fill("地址", url)
+	h.fill("Name", "resp")
+	h.fill("Address", url)
 	h.see(url + "/responses")
 	h.typeModel("r1")
-	h.click("添加")
+	h.click("Add")
 	h.until("saved", func() bool { s, _ := h.modelService("resp"); return s.Kind == ai.KindResponses })
 }
 
@@ -529,8 +538,8 @@ func TestSmallModelSetting(t *testing.T) {
 		return st.SmallModel
 	}
 	h.openSettings("models")
-	h.see("小任务")
-	h.click("与默认模型相同")
+	h.see("Small tasks")
+	h.click("Same as the default model")
 	h.click("test / m2")
 	h.until("small model saved", func() bool { return small() == "test/m2" })
 
@@ -543,7 +552,7 @@ func TestSmallModelSetting(t *testing.T) {
 
 	h.editService("test")
 	h.click("m2") // untick the small model
-	h.click("保存")
+	h.click("Save")
 	h.until("small model cleared", func() bool { return small() == "" })
 }
 
@@ -573,10 +582,10 @@ func TestAddressBackAndForthDiscardsProbe(t *testing.T) {
 	m := h.newService()
 	gate := make(chan struct{})
 	probes(m, gate, nil)
-	h.fill("地址", "https://api.example.com/v1")
+	h.fill("Address", "https://api.example.com/v1")
 	h.blurKey()
-	h.fill("地址", "https://other.example.com/v1")
-	h.fill("地址", "https://api.example.com/v1")
+	h.fill("Address", "https://other.example.com/v1")
+	h.fill("Address", "https://api.example.com/v1")
 	close(gate)
 	f := m.form
 	h.until("the probe settles", func() bool { return !f.probing })
@@ -589,9 +598,9 @@ func TestManualTextKeptAcrossSave(t *testing.T) {
 	h := withLLM(t)
 	p := h.editService("test")
 	release := h.block("models")
-	h.fill("名称", "renamed")
-	h.click("保存")
-	h.fill("添加模型 ID", "draft-id")
+	h.fill("Name", "renamed")
+	h.click("Save")
+	h.fill("Add a model ID", "draft-id")
 	release()
 	h.until("saved", func() bool { _, ok := h.modelService("renamed"); return ok })
 	h.until("the save settles", func() bool { return p.models.form.title == "renamed" && !p.models.form.busy })
@@ -608,8 +617,8 @@ func TestSaveFillsEmptyDefault(t *testing.T) {
 	st.DefaultModel = ""
 	h.app.changeSettings(st)
 	h.editService("test")
-	h.fill("名称", "test2")
-	h.click("保存")
+	h.fill("Name", "test2")
+	h.click("Save")
 	h.until("default filled", func() bool { return h.savedDefault() == "test/m1" })
 }
 
@@ -618,47 +627,47 @@ func TestModelsEmptyState(t *testing.T) {
 	h.until("initial load", func() bool { return h.app.loaded })
 	m := h.openSettings("models").models
 	h.until("models loaded", func() bool { return m.loaded })
-	h.see("还没有接入模型服务")
-	h.see("连接本地网关")
-	if n := h.countTexts("添加服务"); n != 4 { // two buttons (label and text each): the header's and the empty state's
-		t.Fatalf("%d 添加服务 texts, want two buttons'", n)
+	h.see("No model service yet")
+	h.see("Connect a local gateway")
+	if n := h.countTexts("Add service"); n != 4 { // two buttons (label and text each): the header's and the empty state's
+		t.Fatalf("%d Add service texts, want two buttons'", n)
 	}
-	h.click("连接本地网关")
-	h.see("添加模型服务")
-	if f := m.form; f == nil || f.provider != core.ProviderOther || f.baseURL != localGateway || f.name != "本地网关" || !f.nameAuto {
-		t.Fatalf("form %+v: want 其他服务 named 本地网关 with a loopback address", f)
+	h.click("Connect a local gateway")
+	h.see("Add a model service")
+	if f := m.form; f == nil || f.provider != core.ProviderOther || f.baseURL != localGateway || f.name != "Local gateway" || !f.nameAuto {
+		t.Fatalf("form %+v: want Other service named Local gateway with a loopback address", f)
 	}
-	h.click("取消")
-	h.click("添加服务")
-	h.see("添加模型服务")
-	h.click("取消")
+	h.click("Cancel")
+	h.click("Add service")
+	h.see("Add a model service")
+	h.click("Cancel")
 
 	// a running plugin's models are enough: no "add a service first"
 	h.post(func() {
 		m.plugins = []core.PluginModels{{Plugin: "lux", Models: []plugins.ProviderModel{{ID: "chat", Name: "Chat", Transport: "http", Protocol: "openai-completions", BaseURL: "https://api.example.com"}}}}
 	})
-	h.until("empty state gone", func() bool { return !h.tt.HasText("还没有接入模型服务") })
+	h.until("empty state gone", func() bool { return !h.tt.HasText("No model service yet") })
 }
 
 func TestModelsDialogAutoFetchOnBlur(t *testing.T) {
 	h := withLLM(t)
 	url, _ := modelsServer(t, 0, "listed")
 	m := h.newService()
-	h.fill("名称", "auto")
-	h.fill("地址", url)
-	h.fill("API Key", "k")
-	h.click("名称") // leaving the key field lists the models
+	h.fill("Name", "auto")
+	h.fill("Address", url)
+	h.fillKey("k")
+	h.click("Name") // leaving the key field lists the models
 	h.until("listed", func() bool { return slices.Contains(m.form.offered, "listed") })
-	h.see("已从 /models 拉取 1 个模型，点一下选中。")
+	h.see("Fetched 1 models from /models; click to select.")
 
 	// a result that comes back after the key changed, or the dialog closed, is dropped
 	gate := make(chan struct{})
 	probes(m, gate, nil)
 	f := m.form
-	h.fill("API Key", "k2")
-	h.click("名称")
+	h.fillKey("k2")
+	h.click("Name")
 	h.until("fetching", func() bool { return f.probing })
-	h.fill("API Key", "k3")
+	h.fillKey("k3")
 	close(gate)
 	h.until("the fetch settles", func() bool { return !f.probing })
 	if slices.Contains(f.offered, "stale-model") {
@@ -667,9 +676,9 @@ func TestModelsDialogAutoFetchOnBlur(t *testing.T) {
 
 	gate = make(chan struct{})
 	probes(m, gate, nil)
-	h.click("名称")
+	h.click("Name")
 	h.until("fetching again", func() bool { return f.probing })
-	h.click("取消")
+	h.click("Cancel")
 	close(gate)
 	h.until("the fetch settles", func() bool { return !f.probing })
 	if slices.Contains(f.offered, "stale-model") || m.form != nil {
@@ -687,31 +696,31 @@ func TestModelsFetchFailureRetry(t *testing.T) {
 		}
 		return core.ServiceCheck{BaseURL: in.BaseURL, Models: []string{"back"}, ListSupported: true}, nil
 	}
-	h.fill("地址", "https://api.example.com/v1")
+	h.fill("Address", "https://api.example.com/v1")
 	h.blurKey()
-	h.see("拉取 /models 失败")
+	h.see("Fetching /models failed")
 	fail = false
-	h.click("刷新列表")
+	h.click("Refresh list")
 	h.until("listed", func() bool { return slices.Contains(m.form.offered, "back") })
 }
 
 func TestModelsDeleteConfirmStrip(t *testing.T) {
 	h := withLLM(t)
 	h.editService("test")
-	h.click("删除此服务")
+	h.click("Delete this service")
 	h.see(i18n.Tf("settings.models.del_confirm", "test"))
 	if _, ok := h.modelService("test"); !ok {
 		t.Fatal("asking removed the service")
 	}
-	if h.tt.HasText("测试连接") {
+	if h.tt.HasText("Test connection") {
 		t.Fatal("the footer's buttons stay under the confirm strip")
 	}
-	h.click("取消")
-	h.see("测试连接")
-	h.click("删除此服务")
-	h.click("删除")
+	h.click("Cancel")
+	h.see("Test connection")
+	h.click("Delete this service")
+	h.click("Delete")
 	h.until("removed", func() bool { _, ok := h.modelService("test"); return !ok })
-	h.see("还没有接入模型服务")
+	h.see("No model service yet")
 }
 
 // TestModelStatusLineDark: a status line's dot is the dark token of its look.
@@ -723,9 +732,9 @@ func TestModelStatusLineDark(t *testing.T) {
 	}{{lookOK, d.Success}, {lookUntested, d.Attention}, {lookFail, d.Danger}, {lookSlow, d.Attention}, {lookNone, d.Idle}} {
 		tt := ui.NewTester(func(c2 *ui.Context) {
 			theme.Apply(c2, theme.FromSettings(core.Settings{Theme: "dark", Density: "standard", FontSize: 14, BodyFontSize: 14}, false))
-			ui.Box(c2).Padding(20).Children(func() { statusLine(c2, line{"状态", c.l}) })
+			ui.Box(c2).Padding(20).Children(func() { statusLine(c2, line{"Status", c.l}) })
 		}, 200, 100)
-		r, ok := tt.Find("状态")
+		r, ok := tt.Find("Status")
 		if !ok {
 			t.Fatal("no status line")
 		}
@@ -736,7 +745,7 @@ func TestModelStatusLineDark(t *testing.T) {
 	}
 }
 
-// TestModelStatusFromTest: a failed test is stored, and the list and 用途 read it.
+// TestModelStatusFromTest: a failed test is stored, and the list and Usage read it.
 func TestModelStatusFromTest(t *testing.T) {
 	h := newHarness(t, func(e *coretest.Env) {
 		e.AddAccount(t, "alice@example.com")
@@ -744,25 +753,25 @@ func TestModelStatusFromTest(t *testing.T) {
 	})
 	h.until("initial load", func() bool { return h.app.loaded })
 	h.editService("test")
-	h.see("未测试")
-	h.click("测试连接")
-	h.see("Key 失效")
-	h.click("取消")
-	h.see("test · 401 · API Key 无效")
-	h.see("生成用的 test 连不上（401 · API Key 无效）：总结、翻译、写信和助手暂时不可用，判断也一样。")
-	h.click("去修复")
-	h.see("编辑 test")
+	h.see("Untested")
+	h.click("Test connection")
+	h.see("Key invalid")
+	h.click("Cancel")
+	h.see("test · 401 · Invalid API key")
+	h.see("test, used for generation, can't connect (401 · Invalid API key): summaries, translation, writing and Assistant are unavailable, and so is judging.")
+	h.click("Fix")
+	h.see("Edit test")
 }
 
 func TestModelsKeyEyeShowsOnlyTyped(t *testing.T) {
 	h := withLLM(t)
 	h.editService("test") // its key is stored: the field is empty
-	h.click("显示 API Key")
-	h.see("隐藏 API Key")
+	h.click("Show API key")
+	h.see("Hide API key")
 	if h.tt.HasText("test-key") {
 		t.Fatal("the stored key shows")
 	}
-	h.fill("API Key", "typed-secret")
+	h.fillKey("typed-secret")
 	m := h.app.pages[PageSettings].(*settingsPage).models
 	if !m.form.showKey || m.form.key != "typed-secret" {
 		t.Fatalf("form %+v", m.form)
@@ -772,20 +781,20 @@ func TestModelsKeyEyeShowsOnlyTyped(t *testing.T) {
 func TestModelsGatewayChipsAndCaptions(t *testing.T) {
 	h := withLLM(t)
 	m := h.newService()
-	h.see("生成 · 判断") // the tiles' captions
-	h.click("OpenRouter 常用")
+	h.see("Generate · Judge") // the tiles' captions
+	h.click("OpenRouter Common")
 	if f := m.form; f.name != "OpenRouter" || f.baseURL != "https://openrouter.ai/api/v1" {
 		t.Fatalf("form %+v", f)
 	}
-	h.fill("地址", "https://llm.example.com/v1") // the name follows the host
+	h.fill("Address", "https://llm.example.com/v1") // the name follows the host
 	h.until("named after the host", func() bool { return m.form.name == "llm.example.com" })
-	h.fill("名称", "mine")
-	h.click("LiteLLM 常用")
+	h.fill("Name", "mine")
+	h.click("LiteLLM Common")
 	if f := m.form; f.name != "mine" || f.baseURL != "http://127.0.0.1:4000" {
 		t.Fatalf("form %+v: a typed name stays", f)
 	}
-	h.click("OpenAI") // a provider tile: no 常用
-	if h.tt.HasText("常用") {
+	h.click("OpenAI") // a provider tile: no Common
+	if h.tt.HasText("Common") {
 		t.Fatal("common chips show for a provider")
 	}
 }
@@ -796,10 +805,10 @@ func TestModelsJudgeListsForOther(t *testing.T) {
 	h := withLLM(t)
 	url, _ := modelsServer(t, 0, "d1", "d1-ultra")
 	m := h.newService()
-	h.fill("名称", "liquid")
-	h.fill("地址", url)
-	h.click("开启生成") // off: the only chips are judge's
-	h.click("开启判断")
+	h.fill("Name", "liquid")
+	h.fill("Address", url)
+	h.click("Turn on generate") // off: the only chips are judge's
+	h.click("Turn on judge")
 	f := m.form
 	f.judgeFormat = string(ai.FormatSystemOne)
 	f.setJudgeFormat()
@@ -828,31 +837,31 @@ func TestModelsPickerFilterAndRefresh(t *testing.T) {
 	}
 	url, keys := modelsServer(t, 0, ids...)
 	m := h.newService()
-	h.fill("名称", "gw")
-	h.fill("地址", url)
+	h.fill("Name", "gw")
+	h.fill("Address", url)
 	h.blurKey()
 	f := m.form
 	h.until("listed", func() bool { return !f.probing && f.list.state == "ok" })
-	h.see("筛选 20 个模型…")
+	h.see("Filter 20 models…")
 	v := f.genPicker()
 	if got := v.view.filter(f.offered, f.names, v.on); len(got) != 20 {
 		t.Fatalf("unfiltered: %d", len(got))
 	}
-	h.fill("筛选 20 个模型…", "M-1")
+	h.fill("Filter 20 models…", "M-1")
 	if got := v.view.filter(f.offered, f.names, v.on); len(got) != 10 {
 		t.Fatalf("by ID, any case: %q", got)
 	}
-	h.click("仅已选")
+	h.click("Selected only")
 	if got := v.view.filter(f.offered, f.names, v.on); got != nil {
 		t.Fatalf("chosen and matching: %q", got)
 	}
-	h.see("没有匹配的模型。")
+	h.see("No models match.")
 	v.view.query = ""
 	if got := v.view.filter(f.offered, f.names, v.on); !slices.Equal(got, []string{"vendor/m-00"}) {
 		t.Fatalf("only the chosen: %q", got)
 	}
 	n := len(keys())
-	h.click("刷新列表")
+	h.click("Refresh list")
 	h.until("fetched again", func() bool { return len(keys()) > n && !f.probing })
 }
 
@@ -867,22 +876,22 @@ func TestModelsChipMenuTestsOneModel(t *testing.T) {
 		asked = append(asked, c+":"+in.Models[0])
 		return core.CapStatus{State: "ok", LatencyMs: 321}, nil
 	}
-	h.fill("名称", "gw")
-	h.fill("地址", url)
+	h.fill("Name", "gw")
+	h.fill("Address", url)
 	h.blurKey()
 	f := m.form
 	h.until("listed", func() bool { return !f.probing && len(f.offered) == 2 })
 	if err := h.tt.RightClick("m-b"); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.tt.ChooseMenuItem("测试这个模型"); err != nil {
+	if err := h.tt.ChooseMenuItem("Test this model"); err != nil {
 		t.Fatal(err)
 	}
-	h.see("m-b · 连接正常 · 321 ms")
+	h.see("m-b · Connected · 321 ms")
 	if !slices.Equal(asked, []string{"gen:m-b"}) || !slices.Equal(f.models, []string{"m-a"}) {
 		t.Fatalf("asked %q, chosen %q: the menu tests without choosing", asked, f.models)
 	}
-	h.fill("API Key", "other")
+	h.fillKey("other")
 	h.tt.Frame()
 	if f.modelTests != nil {
 		t.Fatal("a test for the old key stayed")
@@ -893,10 +902,10 @@ func TestModelsFetchFailureShowsStatus(t *testing.T) {
 	h := withLLM(t)
 	url, _ := modelsServer(t, http.StatusInternalServerError)
 	h.newService()
-	h.fill("名称", "flaky")
-	h.fill("地址", url)
+	h.fill("Name", "flaky")
+	h.fill("Address", url)
 	h.blurKey()
-	h.see("拉取 /models 失败（500）")
+	h.see("Fetching /models failed (500)")
 }
 
 // A blur while a fetch runs, after the key changed, fetches again once the stale result is dropped.
@@ -909,12 +918,12 @@ func TestModelsFetchAgainAfterStaleDrop(t *testing.T) {
 		return core.ServiceCheck{BaseURL: in.BaseURL, Models: []string{"for-" + in.APIKey}, ListSupported: true}, nil
 	}
 	f := m.form
-	h.fill("地址", "https://api.example.com/v1")
-	h.fill("API Key", "one")
-	h.click("名称")
+	h.fill("Address", "https://api.example.com/v1")
+	h.fillKey("one")
+	h.click("Name")
 	h.until("fetching", func() bool { return f.probing })
-	h.fill("API Key", "two")
-	h.click("名称") // blur while the first fetch runs
+	h.fillKey("two")
+	h.click("Name") // blur while the first fetch runs
 	close(gate)
 	h.until("fetched for the new key", func() bool { return slices.Contains(f.offered, "for-two") && !f.probing })
 	if slices.Contains(f.offered, "for-one") {
@@ -943,7 +952,7 @@ func TestDropRefsGenOff(t *testing.T) {
 	}
 }
 
-// TestDeriveUsage: the 用途 card's status lines, alert, suggestion and
+// TestDeriveUsage: the Usage card's status lines, alert, suggestion and
 // disabled selects follow the defaults and the services' stored tests.
 func TestDeriveUsage(t *testing.T) {
 	ok := func(ms int) core.CapStatus { return core.CapStatus{State: "ok", LatencyMs: ms} }
@@ -975,64 +984,64 @@ func TestDeriveUsage(t *testing.T) {
 		smalls          []string // nil: not checked
 	}{
 		{name: "normal", st: core.Settings{DefaultModel: "openai/[MODEL A]", JudgeService: "openai"}, svcs: []core.ModelService{oai, ant},
-			gen: line{"OpenAI · 连接正常 · 812 ms", lookOK}, judge: line{"OpenAI · 连接正常 · 143 ms", lookOK},
-			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]", "Anthropic / [MODEL D]"}, judges: []string{"由生成模型兼任（较慢）", "OpenAI / gpt-6-luna"}},
+			gen: line{"OpenAI · Connected · 812 ms", lookOK}, judge: line{"OpenAI · Connected · 143 ms", lookOK},
+			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]", "Anthropic / [MODEL D]"}, judges: []string{"The generation model (slower)", "OpenAI / gpt-6-luna"}},
 		{name: "gen-only", st: core.Settings{DefaultModel: "anthropic/[MODEL D]"}, svcs: []core.ModelService{ant},
-			gen: line{"Anthropic · 未测试", lookUntested}, judge: line{"用 Anthropic / [MODEL D] 回答判断题，约慢 10 倍", lookSlow}, suggest: true,
-			genOpts: []string{"Anthropic / [MODEL D]"}, judges: []string{"由生成模型兼任（较慢）"}},
+			gen: line{"Anthropic · Untested", lookUntested}, judge: line{"Anthropic / [MODEL D] answers judge questions, about 10× slower", lookSlow}, suggest: true,
+			genOpts: []string{"Anthropic / [MODEL D]"}, judges: []string{"The generation model (slower)"}},
 		{name: "broken", st: core.Settings{DefaultModel: "openai/[MODEL A]", JudgeService: "openai"}, svcs: []core.ModelService{broken},
-			gen: line{"OpenAI · 401 · API Key 无效", lookFail}, judge: line{"OpenAI · 401 · API Key 无效", lookFail},
-			alert:   "生成用的 OpenAI 连不上（401 · API Key 无效）：总结、翻译、写信和助手暂时不可用，判断也一样。",
-			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]"}, judges: []string{"由生成模型兼任（较慢）", "OpenAI / gpt-6-luna"}},
+			gen: line{"OpenAI · 401 · Invalid API key", lookFail}, judge: line{"OpenAI · 401 · Invalid API key", lookFail},
+			alert:   "OpenAI, used for generation, can't connect (401 · Invalid API key): summaries, translation, writing and Assistant are unavailable, and so is judging.",
+			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]"}, judges: []string{"The generation model (slower)", "OpenAI / gpt-6-luna"}},
 		{name: "broken gen, small answers judge", st: core.Settings{DefaultModel: "openai/[MODEL A]", SmallModel: "anthropic/[MODEL D]"}, svcs: []core.ModelService{broken, ant},
-			gen: line{"OpenAI · 401 · API Key 无效", lookFail}, judge: line{"用 Anthropic / [MODEL D] 回答判断题，约慢 10 倍", lookSlow}, suggest: true,
-			alert:   "生成用的 OpenAI 连不上（401 · API Key 无效）：总结、翻译、写信和助手暂时不可用。",
-			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]", "Anthropic / [MODEL D]"}, judges: []string{"由生成模型兼任（较慢）", "OpenAI / gpt-6-luna"}},
+			gen: line{"OpenAI · 401 · Invalid API key", lookFail}, judge: line{"Anthropic / [MODEL D] answers judge questions, about 10× slower", lookSlow}, suggest: true,
+			alert:   "OpenAI, used for generation, can't connect (401 · Invalid API key): summaries, translation, writing and Assistant are unavailable.",
+			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]", "Anthropic / [MODEL D]"}, judges: []string{"The generation model (slower)", "OpenAI / gpt-6-luna"}},
 		{name: "broken gen, judge fine", st: core.Settings{DefaultModel: "openai/[MODEL A]", JudgeService: "typesafe"}, svcs: []core.ModelService{broken, ts},
-			gen: line{"OpenAI · 401 · API Key 无效", lookFail}, judge: line{"TypeSafe · 未测试", lookUntested},
-			alert:   "生成用的 OpenAI 连不上（401 · API Key 无效）：总结、翻译、写信和助手暂时不可用。",
-			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]"}, judges: []string{"由生成模型兼任（较慢）", "OpenAI / gpt-6-luna", "TypeSafe / jev-latest"}},
+			gen: line{"OpenAI · 401 · Invalid API key", lookFail}, judge: line{"TypeSafe · Untested", lookUntested},
+			alert:   "OpenAI, used for generation, can't connect (401 · Invalid API key): summaries, translation, writing and Assistant are unavailable.",
+			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]"}, judges: []string{"The generation model (slower)", "OpenAI / gpt-6-luna", "TypeSafe / jev-latest"}},
 		{name: "judge only: nothing generates", st: core.Settings{JudgeService: "typesafe"}, svcs: []core.ModelService{ts},
-			gen: line{"未配置，这些功能暂时不可用", lookNone}, judge: line{"未配置", lookNone}, off: true,
-			genOpts: []string{"先添加一个服务"}, judges: []string{"先添加一个服务"}},
+			gen: line{"Not set up: these features are unavailable for now", lookNone}, judge: line{"Not set up", lookNone}, off: true,
+			genOpts: []string{"Add a service first"}, judges: []string{"Add a service first"}},
 		{name: "missing default", st: core.Settings{DefaultModel: "ghost/x"}, svcs: []core.ModelService{ant},
-			gen: line{"未找到的模型：ghost/x", lookFail}, judge: line{"未配置", lookNone},
-			genOpts: []string{"未设置", "Anthropic / [MODEL D]"}, judges: []string{"由生成模型兼任（较慢）"}},
+			gen: line{"Model not found: ghost/x", lookFail}, judge: line{"Not set up", lookNone},
+			genOpts: []string{"Not set", "Anthropic / [MODEL D]"}, judges: []string{"The generation model (slower)"}},
 		{name: "missing default, judge works", st: core.Settings{DefaultModel: "ghost/x", JudgeService: "typesafe"}, svcs: []core.ModelService{ant, ts},
-			gen: line{"未找到的模型：ghost/x", lookFail}, judge: line{"TypeSafe · 未测试", lookUntested},
-			genOpts: []string{"未设置", "Anthropic / [MODEL D]"}, judges: []string{"由生成模型兼任（较慢）", "TypeSafe / jev-latest"}},
+			gen: line{"Model not found: ghost/x", lookFail}, judge: line{"TypeSafe · Untested", lookUntested},
+			genOpts: []string{"Not set", "Anthropic / [MODEL D]"}, judges: []string{"The generation model (slower)", "TypeSafe / jev-latest"}},
 		{name: "small and judge name what's gone", st: core.Settings{DefaultModel: "anthropic/[MODEL D]", SmallModel: "ghost/y", JudgeService: "ghost"}, svcs: []core.ModelService{ant},
-			gen: line{"Anthropic · 未测试", lookUntested}, judge: line{"用 Anthropic / [MODEL D] 回答判断题，约慢 10 倍", lookSlow}, suggest: true,
-			genOpts: []string{"Anthropic / [MODEL D]"}, smalls: []string{"未设置", "与默认模型相同", "Anthropic / [MODEL D]"}, judges: []string{"未设置", "由生成模型兼任（较慢）"}},
+			gen: line{"Anthropic · Untested", lookUntested}, judge: line{"Anthropic / [MODEL D] answers judge questions, about 10× slower", lookSlow}, suggest: true,
+			genOpts: []string{"Anthropic / [MODEL D]"}, smalls: []string{"Not set", "Same as the default model", "Anthropic / [MODEL D]"}, judges: []string{"Not set", "The generation model (slower)"}},
 		{name: "plugin models", st: core.Settings{DefaultModel: "plugin/lux/chat", JudgeService: "plugin/lux/j"}, svcs: []core.ModelService{ant}, plugins: lux,
 			gen: line{"lux / Chat", lookNone}, judge: line{"lux / Judge", lookNone},
-			genOpts: []string{"Anthropic / [MODEL D]", "lux / Chat"}, judges: []string{"由生成模型兼任（较慢）", "lux / Judge"}},
+			genOpts: []string{"Anthropic / [MODEL D]", "lux / Chat"}, judges: []string{"The generation model (slower)", "lux / Judge"}},
 		{name: "apple intelligence models", st: core.Settings{DefaultModel: "anthropic/[MODEL D]", SmallModel: "plugin/apple-intelligence/on-device", JudgeService: "plugin/apple-intelligence/classifier"}, svcs: []core.ModelService{ant},
 			plugins: []core.PluginModels{{Plugin: "apple-intelligence", Models: []plugins.ProviderModel{
 				{ID: "on-device", Name: "Apple Intelligence", Transport: "http", Protocol: "openai-completions", BaseURL: "http://127.0.0.1:0", Operation: "small"},
 				{ID: "classifier", Name: "Apple Intelligence", Transport: "plugin", Operation: "judge"},
 			}}},
-			gen: line{"Anthropic · 未测试", lookUntested}, judge: line{"Apple Intelligence", lookNone},
-			genOpts: []string{"Anthropic / [MODEL D]"}, judges: []string{"由生成模型兼任（较慢）", "Apple Intelligence"},
-			smalls: []string{"与默认模型相同", "Anthropic / [MODEL D]", "Apple Intelligence"}},
+			gen: line{"Anthropic · Untested", lookUntested}, judge: line{"Apple Intelligence", lookNone},
+			genOpts: []string{"Anthropic / [MODEL D]"}, judges: []string{"The generation model (slower)", "Apple Intelligence"},
+			smalls: []string{"Same as the default model", "Anthropic / [MODEL D]", "Apple Intelligence"}},
 		{name: "apple intelligence only", st: core.Settings{}, plugins: []core.PluginModels{{Plugin: "apple-intelligence", Models: []plugins.ProviderModel{
 			{ID: "on-device", Name: "Apple Intelligence", Transport: "http", Protocol: "openai-completions", BaseURL: "http://127.0.0.1:0", Operation: "small"},
 			{ID: "classifier", Name: "Apple Intelligence", Transport: "plugin", Operation: "judge"},
 		}}},
-			gen: line{"未配置，这些功能暂时不可用", lookNone}, judge: line{"未配置", lookNone},
-			genOpts: []string{"先添加一个服务"}, judges: []string{"由生成模型兼任（较慢）", "Apple Intelligence"},
-			smalls: []string{"与默认模型相同", "Apple Intelligence"}},
+			gen: line{"Not set up: these features are unavailable for now", lookNone}, judge: line{"Not set up", lookNone},
+			genOpts: []string{"Add a service first"}, judges: []string{"The generation model (slower)", "Apple Intelligence"},
+			smalls: []string{"Same as the default model", "Apple Intelligence"}},
 		{name: "broken gen, plugin judge", st: core.Settings{DefaultModel: "openai/[MODEL A]", JudgeService: "plugin/lux/j"}, svcs: []core.ModelService{broken}, plugins: lux,
-			gen: line{"OpenAI · 401 · API Key 无效", lookFail}, judge: line{"lux / Judge", lookNone},
-			alert:   "生成用的 OpenAI 连不上（401 · API Key 无效）：总结、翻译、写信和助手暂时不可用。",
-			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]", "lux / Chat"}, judges: []string{"由生成模型兼任（较慢）", "OpenAI / gpt-6-luna", "lux / Judge"}},
+			gen: line{"OpenAI · 401 · Invalid API key", lookFail}, judge: line{"lux / Judge", lookNone},
+			alert:   "OpenAI, used for generation, can't connect (401 · Invalid API key): summaries, translation, writing and Assistant are unavailable.",
+			genOpts: []string{"OpenAI / [MODEL A]", "OpenAI / [MODEL B]", "lux / Chat"}, judges: []string{"The generation model (slower)", "OpenAI / gpt-6-luna", "lux / Judge"}},
 		{name: "sole plugin stopped", st: core.Settings{DefaultModel: "plugin/lux/chat", JudgeService: "plugin/lux/j"},
-			gen: line{"插件未运行：plugin/lux/chat", lookFail}, judge: line{"插件未运行：plugin/lux/j", lookFail}, off: true,
-			genOpts: []string{"先添加一个服务"}, judges: []string{"先添加一个服务"}},
+			gen: line{"Plugin not running: plugin/lux/chat", lookFail}, judge: line{"Plugin not running: plugin/lux/j", lookFail}, off: true,
+			genOpts: []string{"Add a service first"}, judges: []string{"Add a service first"}},
 		{name: "plugin stopped", st: core.Settings{DefaultModel: "plugin/lux/chat", SmallModel: "plugin/lux/chat", JudgeService: "plugin/lux/j"}, svcs: []core.ModelService{ant},
-			gen: line{"插件未运行：plugin/lux/chat", lookFail}, judge: line{"插件未运行：plugin/lux/j", lookFail},
-			genOpts: []string{"插件未运行：plugin/lux/chat", "Anthropic / [MODEL D]"}, judges: []string{"插件未运行：plugin/lux/j", "由生成模型兼任（较慢）"},
-			smalls: []string{"插件未运行：plugin/lux/chat", "与默认模型相同", "Anthropic / [MODEL D]"}},
+			gen: line{"Plugin not running: plugin/lux/chat", lookFail}, judge: line{"Plugin not running: plugin/lux/j", lookFail},
+			genOpts: []string{"Plugin not running: plugin/lux/chat", "Anthropic / [MODEL D]"}, judges: []string{"Plugin not running: plugin/lux/j", "The generation model (slower)"},
+			smalls: []string{"Plugin not running: plugin/lux/chat", "Same as the default model", "Anthropic / [MODEL D]"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			u := deriveUsage(c.st, c.svcs, c.plugins, nil)
@@ -1087,7 +1096,7 @@ func TestDeriveUsageSmall(t *testing.T) {
 	}
 }
 
-// TestServiceRowTest: 测试连接 from a service row's menu tests it as saved,
+// TestServiceRowTest: Test connection from a service row's menu tests it as saved,
 // and core stores the status the row then shows.
 func TestServiceRowTest(t *testing.T) {
 	h := withLLM(t)
@@ -1099,7 +1108,7 @@ func TestServiceRowTest(t *testing.T) {
 	if err := h.tt.RightClick("test"); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.tt.ChooseMenuItem("测试连接"); err != nil {
+	if err := h.tt.ChooseMenuItem("Test connection"); err != nil {
 		t.Fatalf("%v; menu %q", err, h.tt.Menu())
 	}
 	h.until("status stored", func() bool {
@@ -1132,7 +1141,7 @@ func TestPluginRowTest(t *testing.T) {
 		{ID: "on-device", Name: "Apple Intelligence", Operation: "small"},
 		{ID: "classifier", Name: "Apple Intelligence", Operation: "judge"},
 	}}
-	if l := pluginLook(p, nil); l.look != lookOK || l.text != "正常" {
+	if l := pluginLook(p, nil); l.look != lookOK || l.text != "OK" {
 		t.Fatalf("untested %+v", l)
 	}
 	m.testPluginRow(p)
@@ -1147,13 +1156,13 @@ func TestPluginRowTest(t *testing.T) {
 		t.Fatalf("a failed classifier shows %+v", l)
 	}
 	delete(m.pluginStatus, pluginRef(p.Plugin, "classifier"))
-	if l := pluginLook(p, m.pluginStatus); l.look != lookOK || l.text != "连接正常 · 12 ms" {
+	if l := pluginLook(p, m.pluginStatus); l.look != lookOK || l.text != "Connected · 12 ms" {
 		t.Fatalf("passed %+v", l)
 	}
 }
 
-// TestServiceLook: the list's chip is Key 失效 on a refused key, 连接失败 on
-// another failure, 未测试 while an enabled capability is untested.
+// TestServiceLook: the list's chip is Key invalid on a refused key, Connection failed on
+// another failure, Untested while an enabled capability is untested.
 func TestServiceLook(t *testing.T) {
 	ok, auth, down := core.CapStatus{State: "ok"}, core.CapStatus{State: "fail", Code: "auth"}, core.CapStatus{State: "fail", Code: "timeout"}
 	for _, c := range []struct {
@@ -1161,13 +1170,13 @@ func TestServiceLook(t *testing.T) {
 		look  look
 		label string
 	}{
-		{core.ModelService{Kind: "openai", Status: map[string]core.CapStatus{core.CapGen: ok}}, lookOK, "正常"},
-		{core.ModelService{Kind: "openai", Status: map[string]core.CapStatus{core.CapGen: {State: "ok", LatencyMs: 317}}}, lookOK, "连接正常 · 317 ms"},
-		{core.ModelService{Kind: "openai"}, lookUntested, "未测试"},
-		{core.ModelService{Kind: "openai", JudgeFormat: "decisions", Status: map[string]core.CapStatus{core.CapGen: ok}}, lookUntested, "未测试"},
-		{core.ModelService{Kind: "openai", JudgeFormat: "decisions", Status: map[string]core.CapStatus{core.CapGen: down, core.CapJudge: auth}}, lookFail, "Key 失效"},
-		{core.ModelService{Kind: "openai", Status: map[string]core.CapStatus{core.CapGen: down}}, lookFail, "连接失败"},
-		{core.ModelService{JudgeFormat: "systemone", Status: map[string]core.CapStatus{core.CapGen: auth, core.CapJudge: ok}}, lookOK, "正常"}, // generate off: its old status doesn't count
+		{core.ModelService{Kind: "openai", Status: map[string]core.CapStatus{core.CapGen: ok}}, lookOK, "OK"},
+		{core.ModelService{Kind: "openai", Status: map[string]core.CapStatus{core.CapGen: {State: "ok", LatencyMs: 317}}}, lookOK, "Connected · 317 ms"},
+		{core.ModelService{Kind: "openai"}, lookUntested, "Untested"},
+		{core.ModelService{Kind: "openai", JudgeFormat: "decisions", Status: map[string]core.CapStatus{core.CapGen: ok}}, lookUntested, "Untested"},
+		{core.ModelService{Kind: "openai", JudgeFormat: "decisions", Status: map[string]core.CapStatus{core.CapGen: down, core.CapJudge: auth}}, lookFail, "Key invalid"},
+		{core.ModelService{Kind: "openai", Status: map[string]core.CapStatus{core.CapGen: down}}, lookFail, "Connection failed"},
+		{core.ModelService{JudgeFormat: "systemone", Status: map[string]core.CapStatus{core.CapGen: auth, core.CapJudge: ok}}, lookOK, "OK"}, // generate off: its old status doesn't count
 	} {
 		if l, label := svcLook(c.svc); l != c.look || label != c.label {
 			t.Errorf("%+v: %d %q, want %d %q", c.svc, l, label, c.look, c.label)
@@ -1185,16 +1194,16 @@ func TestModelFormRules(t *testing.T) {
 		hint          string
 	}{
 		{"ready", func(*modelForm) {}, false, false, ""},
-		{"no capability", func(f *modelForm) { f.genOn, f.judgeOn, f.baseURL = false, false, "" }, true, true, "至少开启一种能力"},
-		{"no address", func(f *modelForm) { f.baseURL, f.name = " ", "" }, true, true, "填上地址"},
-		{"no key on add", func(f *modelForm) { f.key, f.name = "", "" }, true, true, "填上 API Key 才能添加"},
+		{"no capability", func(f *modelForm) { f.genOn, f.judgeOn, f.baseURL = false, false, "" }, true, true, "Turn on at least one capability"},
+		{"no address", func(f *modelForm) { f.baseURL, f.name = " ", "" }, true, true, "Enter the address"},
+		{"no key on add", func(f *modelForm) { f.key, f.name = "", "" }, true, true, "Enter the API key to add it"},
 		{"no key on edit: the stored one", func(f *modelForm) { f.id, f.key, f.hasKey = 1, "", true }, false, false, ""},
 		{"other needs no key", func(f *modelForm) { f.provider, f.key = core.ProviderOther, "" }, false, false, ""},
-		{"no name", func(f *modelForm) { f.name = "" }, true, false, "填上名称"},
-		{"generate without a model", func(f *modelForm) { f.models = nil }, true, false, "至少选一个生成模型"},
+		{"no name", func(f *modelForm) { f.name = "" }, true, false, "Enter a name"},
+		{"generate without a model", func(f *modelForm) { f.models = nil }, true, false, "Select at least one model to generate with"},
 		{"judge only needs no model", func(f *modelForm) { f.models, f.genOn = nil, false }, false, false, ""},
-		{"a failed test doesn't block", func(f *modelForm) { f.judge = capTest{state: "fail", text: "x"} }, false, false, "有一项没通过测试，仍然可以添加，之后再改"},
-		{"failed on edit", func(f *modelForm) { f.id, f.gen = 1, capTest{state: "fail", text: "x"} }, false, false, "有一项没通过测试，仍然可以保存，之后再改"},
+		{"a failed test doesn't block", func(f *modelForm) { f.judge = capTest{state: "fail", text: "x"} }, false, false, "A test failed; you can still add it and fix it later"},
+		{"failed on edit", func(f *modelForm) { f.id, f.gen = 1, capTest{state: "fail", text: "x"} }, false, false, "A test failed; you can still save and fix it later"},
 		{"testing", func(f *modelForm) { f.gen = capTest{state: "testing"} }, false, true, ""},
 	} {
 		f := ready()
@@ -1224,17 +1233,17 @@ func TestModelFormDefaults(t *testing.T) {
 			t.Errorf("%s: judge model %q", c.p, f.judgeModel)
 		}
 		if f.canResetURL() {
-			t.Errorf("%s: 恢复默认 shows on the default address", c.p)
+			t.Errorf("%s: Reset shows on the default address", c.p)
 		}
 	}
 	f := newForm(core.ProviderAnthropic)
 	f.baseURL = "https://api.anthropic.com" // as older PhygitalMails stored it
 	if f.canResetURL() {
-		t.Error("恢复默认 shows for Anthropic's address without /v1")
+		t.Error("Reset shows for Anthropic's address without /v1")
 	}
 	f.baseURL = "https://proxy.example.com"
 	if !f.canResetURL() {
-		t.Error("no 恢复默认 for a changed address")
+		t.Error("no Reset for a changed address")
 	}
 }
 
@@ -1258,7 +1267,7 @@ func TestModelFormNameFollowsURL(t *testing.T) {
 	}
 	f.baseURL = "http://localhost:8080/v1"
 	f.follow()
-	if f.name != "本地网关" {
+	if f.name != "Local gateway" {
 		t.Fatalf("name %q", f.name)
 	}
 	f.name = "mine"
@@ -1359,13 +1368,13 @@ func TestModelFormOffWarns(t *testing.T) {
 	}
 	f.genOn, f.judgeOn = false, false
 	g, j := offWarns(f, st, svcs)
-	if g != "它是默认生成模型。关闭后，总结、翻译、写信和助手改用 Anthropic / [MODEL D]。" || j != "它是默认判断模型。关闭后，判断改由生成模型兼任，会慢一些。" {
+	if g != "It is the default generate model. Once off, summaries, translation, writing and Assistant use Anthropic / [MODEL D]." || j != "It is the default judge model. Once off, the generate model answers judge questions, more slowly." {
 		t.Fatalf("off: %q %q", g, j)
 	}
 	if got, _ := dropRefs(st, core.ModelService{ID: 1, Slug: "openai"}, svcs); got.DefaultModel != "anthropic/[MODEL D]" {
 		t.Fatalf("the save moves generation to %q, not the warning's", got.DefaultModel)
 	}
-	if g, _ := offWarns(f, st, svcs[:2]); g != "它是唯一能生成的服务，关闭后总结、翻译、写信和助手都不可用。" {
+	if g, _ := offWarns(f, st, svcs[:2]); g != "It is the only service that generates; once off, summaries, translation, writing and Assistant are unavailable." {
 		t.Fatalf("no alt: %q", g)
 	}
 	if g, j := offWarns(f, core.Settings{DefaultModel: "anthropic/[MODEL D]", JudgeService: "typesafe"}, svcs); g != "" || j != "" {
@@ -1390,13 +1399,13 @@ func TestAddKeepsDialogTest(t *testing.T) {
 		}
 		return core.CapStatus{State: "ok", LatencyMs: 812}, nil
 	}
-	h.fill("名称", "added")
-	h.fill("地址", url)
+	h.fill("Name", "added")
+	h.fill("Address", url)
 	h.typeModel("m1")
-	h.click("开启判断")
-	h.click("测试连接")
-	h.see("连接正常 · 812 ms")
-	h.click("添加")
+	h.click("Turn on judge")
+	h.click("Test connection")
+	h.see("Connected · 812 ms")
+	h.click("Add")
 	h.until("saved with its status", func() bool {
 		s, _ := h.modelService("added")
 		return s.Status[core.CapGen].LatencyMs == 812 && s.Status[core.CapJudge].Code == "auth"
@@ -1412,20 +1421,20 @@ func TestDialogTestOfOtherModelNotKept(t *testing.T) {
 	m.testService = func(context.Context, int64, core.ModelServiceInput, string) (core.CapStatus, error) {
 		return core.CapStatus{State: "ok", LatencyMs: 812}, nil
 	}
-	h.fill("名称", "added")
-	h.fill("地址", url)
+	h.fill("Name", "added")
+	h.fill("Address", url)
 	h.typeModel("m1")
-	h.click("测试连接")
-	h.see("连接正常 · 812 ms")
+	h.click("Test connection")
+	h.see("Connected · 812 ms")
 	m.form.models = []string{"m2", "m1"}
-	h.click("添加")
+	h.click("Add")
 	h.until("saved", func() bool { _, ok := h.modelService("added"); return ok })
 	if s, _ := h.modelService("added"); len(s.Status) != 0 {
 		t.Fatalf("status %+v", s.Status)
 	}
 }
 
-// TestBlockedFooterDisabled: blocked 测试连接 and 添加 are disabled (skipped
+// TestBlockedFooterDisabled: blocked Test connection and Add are disabled (skipped
 // by Tab, announced as such), not only recolored.
 func TestBlockedFooterDisabled(t *testing.T) {
 	h := withLLM(t)
@@ -1436,8 +1445,8 @@ func TestBlockedFooterDisabled(t *testing.T) {
 		for range 60 {
 			h.tt.Key(0, ui.KeyTab)
 			h.tt.Frame()
-			add = add || h.tt.Focused("添加")
-			test = test || h.tt.Focused("测试连接")
+			add = add || h.tt.Focused("Add")
+			test = test || h.tt.Focused("Test connection")
 			if add && test {
 				return
 			}
@@ -1447,8 +1456,8 @@ func TestBlockedFooterDisabled(t *testing.T) {
 	if add, test := reached(); add || test {
 		t.Fatal("a blocked footer button takes focus")
 	}
-	h.fill("名称", "added")
-	h.fill("地址", url)
+	h.fill("Name", "added")
+	h.fill("Address", url)
 	h.typeModel("m1")
 	if add, test := reached(); !add || !test {
 		t.Fatal("the ready footer buttons don't take focus")
@@ -1469,20 +1478,20 @@ func TestOAuthTileLogin(t *testing.T) {
 		saved = in
 		return core.ModelService{ID: 9, Name: in.Name, Slug: "chatgpt", Provider: in.Provider, Kind: in.Kind, Models: in.Models, Email: "alice@example.com", HasKey: true}, nil
 	}
-	h.click("添加服务")
+	h.click("Add service")
 	h.click("ChatGPT")
-	h.see("先登录再添加")
+	h.see("Sign in to add it")
 	h.click("Continue with ChatGPT")
 	h.until("the sign-in page opens", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=1")
 	})
-	h.see("已在浏览器中打开登录页")
+	h.see("The sign-in page is open in your browser")
 	fo.finish("f1", "alice@example.com")
 	h.until("signed in", func() bool {
 		return m.form != nil && m.form.email == "alice@example.com" && slices.Equal(m.form.models, []string{"gpt-x"})
 	})
 	h.see("alice@example.com")
-	h.click("添加")
+	h.click("Add")
 	h.until("saved", func() bool { return saved.OAuthFlowID == "f1" })
 	assert.Equal(t, core.ProviderChatGPT, saved.Provider)
 	assert.Equal(t, ai.KindResponses, saved.Kind)
@@ -1500,14 +1509,14 @@ func TestOAuthTileLoginDenied(t *testing.T) {
 		saved = true
 		return core.ModelService{}, nil
 	}
-	h.click("添加服务")
+	h.click("Add service")
 	h.click("ChatGPT")
 	h.click("Continue with ChatGPT")
 	h.until("the sign-in page opens", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=1")
 	})
 	fo.fail("f1", auth.ErrAccessDenied)
-	h.see("登录被拒绝或取消")
+	h.see("Sign-in was declined")
 	h.see("Continue with ChatGPT")
 	assert.Empty(t, m.form.flowID)
 	assert.False(t, saved)
@@ -1519,22 +1528,22 @@ func TestOAuthTileCloseCancels(t *testing.T) {
 	h.app.oauth = fo
 	h.openSettings("models")
 	m := h.app.pages[PageSettings].(*settingsPage).models
-	h.click("添加服务")
+	h.click("Add service")
 	h.click("ChatGPT")
 	h.click("Continue with ChatGPT")
 	h.until("the sign-in page opens", func() bool {
 		return slices.Contains(h.plat.Calls(), "OpenURL https://login.example/authorize?n=1")
 	})
-	h.click("关闭")
+	h.click("Close")
 	h.until("flow canceled", func() bool { return slices.Equal(fo.Canceled(), []string{"f1"}) })
 	h.drain()
 	h.tt.Frame()
 	assert.Nil(t, m.form)
 	assert.Empty(t, h.app.toasts)
-	assert.False(t, h.tt.HasText("出错了"))
+	assert.False(t, h.tt.HasText("Something went wrong"))
 }
 
-// svcSubtitle 是卡片第二行：订阅型服务显示邮箱，其他显示地址。
+// svcSubtitle is the card's second line: the email for a subscription service, the address for others.
 func TestServiceCardSubtitle(t *testing.T) {
 	assert.Equal(t, "alice@example.com", svcSubtitle(core.ModelService{Provider: core.ProviderChatGPT, Email: "alice@example.com", BaseURL: "https://api.openai.com/v1"}))
 	assert.Equal(t, "https://api.openai.com/v1", svcSubtitle(core.ModelService{Provider: core.ProviderOpenAI, BaseURL: "https://api.openai.com/v1"}))
@@ -1550,8 +1559,8 @@ func TestServiceCardLine(t *testing.T) {
 
 func TestHumanizeChatGPTUsage(t *testing.T) {
 	err := &ai.Error{Code: ai.CodeRateLimited, Detail: ai.DetailChatGPTUsage}
-	assert.Equal(t, "ChatGPT 套餐用量已达上限", humanize(err))
-	assert.Equal(t, "登录已失效，请重新登录", humanize(core.ErrModelReauth))
+	assert.Equal(t, "Your ChatGPT plan's usage limit is reached", humanize(err))
+	assert.Equal(t, "The sign-in is no longer valid; sign in again", humanize(core.ErrModelReauth))
 }
 
 // Local models: each plugin model with files shows its size and state, and
@@ -1575,20 +1584,23 @@ func TestModelsLocalFiles(t *testing.T) {
 				"9b": {State: core.ModelErrorState, TotalBytes: 9 * gb, Error: &core.ModelError{Code: "insufficient_memory"}},
 			}}}
 	})
-	h.see("本地模型")
-	h.see("startlux · 2.0 GB · 未下载")
-	h.see("startlux · 1.0 GB · 已下载")
-	h.see("在这台电脑上较慢") // the plugin's note, in the UI's language
-	h.see("startlux · 这台电脑的内存不够")
-	h.see("下载")
-	h.see("删除文件")
+	h.see("Local models")
+	h.see("startlux · 2.0 GB · Not downloaded")
+	h.see("startlux · 1.0 GB · Downloaded")
+	h.see("Slow here") // the plugin's note, in the UI's language
+	if h.tt.HasText("在这台电脑上较慢") {
+		t.Fatal("the zh-CN note shows in an English UI")
+	}
+	h.see("startlux · Needs more memory than this computer has")
+	h.see("Download")
+	h.see("Remove files")
 
 	cancelled := false
 	h.post(func() {
 		m.downloads = map[string]*modelDownload{"plugin/startlux/4b": {cancel: func() { cancelled = true },
 			status: core.ModelStatus{State: core.ModelDownloading, DownloadedBytes: gb, TotalBytes: 2 * gb}}}
 	})
-	h.see("startlux · 正在下载 50%，共 2.0 GB")
-	h.click("取消")
+	h.see("startlux · Downloading 50% of 2.0 GB")
+	h.click("Cancel")
 	h.until("cancelled", func() bool { return cancelled })
 }

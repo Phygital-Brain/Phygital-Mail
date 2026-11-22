@@ -22,9 +22,9 @@ When adding or widening anything a model or extension can call (an Assistant too
 
 - **A name is a promise.** A permission, role or tool name, and the description the model sees, cover everything the call can do, worst case included. A change that does more than its name says gets a new name or a split, plus an update to the allowlist's doc comment (`mcpMethods` in `rpc/roles.go`, `Permissions` in `core/plugins/manifest.go`, `askTools` in `core/assistant.go`).
 - **Decide egress up front**, and say in the PR whether the change can cause it. Egress is mail or data leaving the machine: a send, or a request to a host. It counts when it happens later without the user, so creating or changing persistent state that egresses unattended (a recipient or URL in a rule, a destination in plugin config, a send setting, a grant that skips future approvals) is egress too.
-- **Egress goes through an approval** whose card names the recipients or destination host. A built-in tool declares its hosts in `toolDesc.Egress`, so the approval and audit carry them. 本次对话都允许 (`sessionTools`) grants only tools with no destination.
+- **Egress goes through an approval** whose card names the recipients or destination host. A built-in tool declares its hosts in `toolDesc.Egress`, so the approval and audit carry them. "Allow for this conversation" (`sessionTools`) grants only tools with no destination.
 - **`full` gets every new `core.Service` method.** An exported method is callable by the user's programs unless `uiOnly` in `rpcbind/bind.go` restricts it to Phygital Mail's own interface (`RoleUI`, pinned in `rpcbind/testdata/ui_methods.txt`) or `hidden` there keeps it off the wire altogether; `rpcbind/testdata/full_methods.txt` pins the result so the choice shows in review. A method in `full` that sends or egresses writes its own audit row (ADR 0003), with an assertion in `rpcbind/server_test.go` that calls it over the Local API.
-- **Sending stays with the user.**助手and plugins write drafts; `phygital-mail mcp` sends only through `RequestMCPSend`, under the user's 通过 MCP 发送 setting.
+- **Sending stays with the user.** The Assistant and plugins write drafts; `phygital-mail mcp` sends only through `RequestMCPSend`, under the user's "Send through MCP" setting.
 
 ## IMAP server quirks
 

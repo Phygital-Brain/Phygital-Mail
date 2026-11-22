@@ -83,7 +83,7 @@ func TestSettingsIndexCoversRows(t *testing.T) {
 		if sec == "addressbook" { // an account page: searched with the accounts
 			sec = "account"
 		}
-		if sec == "general" { // 自定义's rows show only in that mode
+		if sec == "general" { // Custom's rows show only in that mode
 			p.proxy.mode, p.proxy.addr = core.ProxyCustom, "socks5://127.0.0.1:1080"
 			h.tt.Frame()
 		}
@@ -114,11 +114,11 @@ func TestSettingsSearchFilter(t *testing.T) {
 	if len(all.apps) != len(appSections) || !all.accounts {
 		t.Fatalf("empty query hides sections: %+v", all)
 	}
-	if m := p.matching("语言"); !slices.Equal(m.apps, []string{"general", "features"}) || m.accounts { // 界面语言; 阅读语言 on the AI 功能 page
-		t.Errorf("语言: %+v", m)
+	if m := p.matching("Language"); !slices.Equal(m.apps, []string{"general", "features"}) || m.accounts { // Interface language; Reading language on the AI features page
+		t.Errorf("Language: %+v", m)
 	}
-	if m := p.matching("签名"); !m.accounts || !slices.Equal(m.apps, []string{"signatures"}) {
-		t.Errorf("签名: %+v", m)
+	if m := p.matching("Signature"); !m.accounts || !slices.Equal(m.apps, []string{"signatures", "masking"}) { // masking: the Addresses help names signatures
+		t.Errorf("Signature: %+v", m)
 	}
 	if m := p.matching(acc.Email[:3]); !m.accounts {
 		t.Errorf("email prefix: %+v", m)
@@ -128,12 +128,12 @@ func TestSettingsSearchFilter(t *testing.T) {
 			t.Errorf("option %q: %+v", l, m)
 		}
 	}
-	for _, q := range []string{"已发送", "归档", "3 个月", "默认签名"} {
+	for _, q := range []string{"Sent", "Archive", "3 months", "Default signature"} {
 		if m := p.matching(q); !m.accounts {
 			t.Errorf("%s: %+v", q, m)
 		}
 	}
-	for q, sec := range map[string]string{"mcp": "mcp", "skill": "skills", "判断": "models", "插入图片": "signatures", "沙箱": "plugins", i18n.T("settings.keychain"): "masking", "扩展": "plugins", "智能": "models"} {
+	for q, sec := range map[string]string{"mcp": "mcp", "skill": "skills", "Judge": "models", "Insert image": "signatures", "sandbox": "plugins", i18n.T("settings.keychain"): "masking", "Extensions": "plugins", "Intelligence": "models"} {
 		if m := p.matching(q); !slices.Contains(m.apps, sec) {
 			t.Errorf("%s: %+v, want %s", q, m, sec)
 		}
@@ -152,7 +152,7 @@ func TestSettingsSearchEmail(t *testing.T) {
 	h.until("initial load", func() bool { return h.app.loaded && len(h.app.accounts) == 2 })
 	h.openSettings("general")
 	bob := h.app.accounts[slices.IndexFunc(h.app.accounts, func(a core.Account) bool { return a.Email == "bob@example.org" })]
-	h.click("搜索设置")
+	h.click("Search settings")
 	h.tt.Type("bob@")
 	h.tt.Frame()
 	if h.tt.HasText("alice@example.com") {

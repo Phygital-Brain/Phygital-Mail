@@ -91,7 +91,7 @@ func useRecognitionModelSources(t *testing.T, s *Service, want map[string][]byte
 	s.opts.RecognitionModelClient = http.DefaultClient
 }
 
-// turnRecognitionModelOn tries to turn 识别模型 on.
+// turnRecognitionModelOn tries to turn Recognition model on.
 func turnRecognitionModelOn(t *testing.T, s *Service) error {
 	t.Helper()
 	st, err := s.GetSettings(t.Context())
@@ -102,7 +102,7 @@ func turnRecognitionModelOn(t *testing.T, s *Service) error {
 }
 
 // The files come down, each checked, and progress counts up to all of
-// them; then 识别模型 can be turned on.
+// them; then Recognition model can be turned on.
 func TestDownloadingTheRecognitionModel(t *testing.T) {
 	e := newApprovalEnv(t)
 	files := recognitionModelContents()
@@ -131,7 +131,7 @@ func TestDownloadingTheRecognitionModel(t *testing.T) {
 }
 
 // A file that is not the one expected is discarded, from the mirror too,
-// and 识别模型 stays off.
+// and Recognition model stays off.
 func TestADownloadedRecognitionModelFileThatDoesNotMatchIsDiscarded(t *testing.T) {
 	e := newApprovalEnv(t)
 	files := recognitionModelContents()
@@ -166,7 +166,7 @@ func TestTheRecognitionModelComesFromTheMirrorWhenHuggingFaceFails(t *testing.T)
 }
 
 // A download cut off, or canceled, goes on from where it stopped; until it
-// is done, 识别模型 stays off.
+// is done, Recognition model stays off.
 func TestAnInterruptedRecognitionModelDownloadResumes(t *testing.T) {
 	e := newApprovalEnv(t)
 	files := recognitionModelContents()
@@ -194,7 +194,7 @@ func TestAnInterruptedRecognitionModelDownloadResumes(t *testing.T) {
 	require.NoError(t, turnRecognitionModelOn(t, e.s))
 }
 
-// Canceled, the download stops, 识别模型 stays off, and the next one picks up
+// Canceled, the download stops, Recognition model stays off, and the next one picks up
 // what came.
 func TestACanceledRecognitionModelDownloadStaysOffAndResumes(t *testing.T) {
 	e := newApprovalEnv(t)

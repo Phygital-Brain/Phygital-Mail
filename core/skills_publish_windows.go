@@ -8,9 +8,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// 相对已打开的根目录发布，ReplaceIfExists 保持为零，不覆盖已有目录。
+// Publish relative to the opened root. ReplaceIfExists stays zero, so an existing directory is not overwritten.
 func publishSkillDir(root *os.Root, from, to string) error {
-	// 保留 os.Root 对 NUL、CON 等 Windows 设备名称和越界路径的拒绝。
+	// Keep the os.Root refusal of Windows device names such as NUL and CON, and of paths that escape the root.
 	if _, err := root.Lstat(to); !errors.Is(err, os.ErrNotExist) {
 		if err == nil {
 			return os.ErrExist
@@ -45,7 +45,7 @@ func publishSkillDir(root *os.Root, from, to string) error {
 		ReplaceIfExists uint32
 		RootDirectory   windows.Handle
 		FileNameLength  uint32
-		FileName        [65]uint16 // Skill 标识最多 64 个 ASCII 字符。
+		FileName        [65]uint16 // A Skill ID has at most 64 ASCII characters.
 	}
 	if len(name) > len(info.FileName) {
 		return windows.ERROR_FILENAME_EXCED_RANGE
@@ -53,6 +53,6 @@ func publishSkillDir(root *os.Root, from, to string) error {
 	info.RootDirectory = windows.Handle(dir.Fd())
 	info.FileNameLength = uint32((len(name) - 1) * 2)
 	copy(info.FileName[:], name)
-	size := uint32(unsafe.Sizeof(info)) // 单字符名称也必须包含完整的固定结构头和对齐空间。
+	size := uint32(unsafe.Sizeof(info)) // Even a one-character name must include the full fixed header and alignment space.
 	return windows.NtSetInformationFile(source, &status, (*byte)(unsafe.Pointer(&info)), size, windows.FileRenameInformation)
 }

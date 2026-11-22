@@ -465,7 +465,7 @@ test("a failing closed answer thaws the page", async () => {
 
 const order = (f: ReturnType<typeof vi.fn>) => f.mock.invocationCallOrder[0];
 
-test("an empty subject titles the window 新邮件", async () => {
+test("an empty subject titles the window New mail", async () => {
   vi.mocked(api.load).mockResolvedValue({ ...state, subject: "" });
   render(<ComposePage />);
   await body();
@@ -512,7 +512,7 @@ test("send aborts on failed save", async () => {
   await waitFor(() => expect(api.titleBar).toHaveBeenLastCalledWith("你好", "未保存"));
 });
 
-test("clicking 发送 commits a typed address", async () => {
+test("clicking Send commits a typed address", async () => {
   render(<ComposePage />);
   await body();
   fireEvent.change(screen.getByRole("combobox", { name: "收件人" }), {
@@ -574,7 +574,7 @@ test("send now from the menu after a warned send later sends now, not at its tim
   );
   await userEvent.click(screen.getByRole("button", { name: "发送选项" }));
   expect(screen.getByRole("button", { name: "仍然发送" })).toBeInTheDocument();
-  vi.mocked(api.popupMenu).mockImplementationOnce(async () => "now"); // 立即发送
+  vi.mocked(api.popupMenu).mockImplementationOnce(async () => "now"); // Send now
   await userEvent.click(screen.getByRole("button", { name: "发送选项" }));
   expect(api.send).toHaveBeenLastCalledWith(7, "", 0);
 });
@@ -743,7 +743,7 @@ test("use latest after conflict", async () => {
   );
 });
 
-test("a failed read of the latest offers 重试", async () => {
+test("a failed read of the latest offers Retry", async () => {
   vi.mocked(api.latest).mockRejectedValueOnce(new Error("x"));
   vi.mocked(api.latest).mockResolvedValue({ ...state, body: "最新", revision: 30 });
   await conflictBySend();
@@ -753,14 +753,14 @@ test("a failed read of the latest offers 重试", async () => {
   expect(await body()).toHaveValue("最新");
 });
 
-test("the bottom bar holds the format toolbar, 稍后发送 and 发送 only: no discard, no note", async () => {
+test("the bottom bar holds the format toolbar, Send later and Send only: no discard, no note", async () => {
   render(<ComposePage />);
   await body();
   const bar = document.querySelector("[data-bar]") as HTMLElement;
   expect(within(bar).getByRole("button", { name: "发送" })).toBeInTheDocument();
   expect(within(bar).queryByRole("button", { name: "丢弃草稿" })).toBeNull();
   expect(bar).not.toHaveTextContent("只能写草稿");
-  // a narrow window wraps it, the toolbar first and 发送 with its options kept at the end (ml-auto)
+  // a narrow window wraps it, the toolbar first and Send with its options kept at the end (ml-auto)
   expect(bar).toHaveClass("flex-wrap");
   const send = within(bar).getByRole("button", { name: "发送" });
   const end = bar.lastElementChild as HTMLElement;

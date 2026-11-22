@@ -137,7 +137,7 @@ const pages: Record<string, { states: string[]; entry: () => Promise<unknown>; s
         "ComposePage.DecideAll": async () => changed(),
         "ComposePage.Finish": async () => changed(),
         "ComposePage.Undo": async () => changed(),
-        // warned: a plugin's warning answers 发送; conflict: the draft changed elsewhere
+        // warned: a plugin's warning answers Send; conflict: the draft changed elsewhere
         "ComposePage.Send": async () => ({
           sent: false,
           conflict: state === "conflict",
@@ -168,7 +168,7 @@ const pages: Record<string, { states: string[]; entry: () => Promise<unknown>; s
     },
   },
   assistant: {
-    // plus: the + menu open; picker: 引用邮件's search with hits; quoted: a quoted mail's chip
+    // plus: the + menu open; picker: the Quote mail search with hits; quoted: a quoted mail's chip
     states: ["conversation", "empty", "plus", "picker", "quoted", "create-skill", ...designStates],
     entry: () => import("@/assistant-page/main"),
     setup() {
@@ -319,7 +319,7 @@ const pages: Record<string, { states: string[]; entry: () => Promise<unknown>; s
   },
 };
 
-/** Opens the + menu, then (picker, quoted) 引用邮件 with a search, then (quoted) picks a hit. */
+/** Opens the + menu, then (picker, quoted) Quote mail with a search, then (quoted) picks a hit. */
 async function quote(step: string) {
   const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
   document.querySelector<HTMLElement>("button[aria-label='添加']")?.click();

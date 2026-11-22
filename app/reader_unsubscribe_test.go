@@ -40,14 +40,14 @@ func (h *harness) showNewsletter(hdr ...string) {
 func TestReaderOneClickUnsubscribe(t *testing.T) {
 	h, link, posts := unsubHarness(t, http.StatusOK)
 	h.showNewsletter("List-Unsubscribe: <"+link+">", "List-Unsubscribe-Post: List-Unsubscribe=One-Click", "List-Id: Shop deals <deals.shop.example>")
-	h.click("退订")
+	h.click("Unsubscribe")
 	h.see("127.0.0.1")
 	h.see("Shop deals")
 	if posts.Load() != 0 {
 		t.Fatal("posted before confirming")
 	}
-	h.tt.Key(0, ui.KeyEnter) // the dialog's 退订
-	h.see("已向 127.0.0.1 发送退订请求")
+	h.tt.Key(0, ui.KeyEnter) // the dialog's Unsubscribe
+	h.see("Unsubscribe request sent to 127.0.0.1")
 	if n := posts.Load(); n != 1 {
 		t.Fatalf("%d posts", n)
 	}
@@ -56,12 +56,12 @@ func TestReaderOneClickUnsubscribe(t *testing.T) {
 func TestReaderOneClickUnsubscribeFailureOpensPage(t *testing.T) {
 	h, link, _ := unsubHarness(t, http.StatusFound)
 	h.showNewsletter("List-Unsubscribe: <"+link+">", "List-Unsubscribe-Post: List-Unsubscribe=One-Click")
-	h.click("退订")
+	h.click("Unsubscribe")
 	h.tt.Key(0, ui.KeyEnter)
-	h.see("要求跳转")
-	h.click("在浏览器中打开退订页")
+	h.see("asked to redirect the request")
+	h.click("Open unsubscribe page in browser")
 	h.see("/u?t=1") // the link confirmation, as a body link's
-	h.click("打开")
+	h.click("Open")
 	if got := h.callArg("OpenURL"); got != link {
 		t.Fatalf("opened %q", got)
 	}
@@ -70,9 +70,9 @@ func TestReaderOneClickUnsubscribeFailureOpensPage(t *testing.T) {
 func TestReaderWebUnsubscribeConfirmsLink(t *testing.T) {
 	h, link, posts := unsubHarness(t, http.StatusOK)
 	h.showNewsletter("List-Unsubscribe: <" + link + ">")
-	h.click("退订")
+	h.click("Unsubscribe")
 	h.see("/u?t=1")
-	h.click("打开")
+	h.click("Open")
 	if got := h.callArg("OpenURL"); got != link || posts.Load() != 0 {
 		t.Fatalf("opened %q, %d posts", got, posts.Load())
 	}
@@ -81,14 +81,14 @@ func TestReaderWebUnsubscribeConfirmsLink(t *testing.T) {
 func TestReaderMailtoUnsubscribeOpensDraft(t *testing.T) {
 	h, _, _ := unsubHarness(t, http.StatusOK)
 	h.showNewsletter("List-Unsubscribe: <mailto:leave@shop.example?subject=unsubscribe>")
-	h.click("退订")
+	h.click("Unsubscribe")
 	d := h.draft(h.composeOpened(0))
 	if len(d.To) != 1 || d.To[0] != "leave@shop.example" || d.Subject != "unsubscribe" || d.AccountID != h.app.accounts[0].ID {
 		t.Fatalf("draft %+v", d)
 	}
 }
 
-// A thread offers 退订 by its open messages' own headers: a reply without
+// A thread offers Unsubscribe by its open messages' own headers: a reply without
 // List-Unsubscribe adds none beside the newsletter's.
 func TestReaderUnsubscribePerMessage(t *testing.T) {
 	h, _, _ := unsubHarness(t, http.StatusOK)
@@ -104,14 +104,14 @@ func TestReaderUnsubscribePerMessage(t *testing.T) {
 	h.tt.Frame()
 	h.seeBody(news.ID)
 	h.seeBody(reply.ID)
-	h.see("退订")
-	if n := h.countTexts("退订"); n != 2 { // one button: its label and its text
-		t.Fatalf("%d 退订 texts for one newsletter and one reply", n)
+	h.see("Unsubscribe")
+	if n := h.countTexts("Unsubscribe"); n != 2 { // one button: its label and its text
+		t.Fatalf("%d Unsubscribe texts for one newsletter and one reply", n)
 	}
 
 }
 
-// A thread offers 退订 once, under its subject, acting on its list's
+// A thread offers Unsubscribe once, under its subject, acting on its list's
 // newest open message, however many of the list's are open.
 func TestReaderUnsubscribeOncePerThread(t *testing.T) {
 	h, _, _ := unsubHarness(t, http.StatusOK)
@@ -132,12 +132,12 @@ func TestReaderUnsubscribeOncePerThread(t *testing.T) {
 	h.seeBody(news.ID)
 	h.seeBody(next.ID)
 	h.until("both unsubscribe headers loaded", func() bool { return r.unsubMessage() == next.ID })
-	if n := h.countTexts("退订"); n != 2 { // one button: its label and its text
-		t.Fatalf("%d 退订 texts; want one button", n)
+	if n := h.countTexts("Unsubscribe"); n != 2 { // one button: its label and its text
+		t.Fatalf("%d Unsubscribe texts; want one button", n)
 	}
 }
 
-// 退订 sits beside the sender on the message header's first line rather than
+// Unsubscribe sits beside the sender on the message header's first line rather than
 // beside the AI tools in the top header row.
 func TestReaderUnsubscribeBesideSender(t *testing.T) {
 	h, acc, _ := aiHarness(t, true, noAuto)
@@ -145,18 +145,18 @@ func TestReaderUnsubscribeBesideSender(t *testing.T) {
 		coretest.Header("List-Unsubscribe: <mailto:leave@shop.example>")))
 	h.openThread(m.ThreadID)
 	h.seeBody(m.ID)
-	h.see("退订")
-	h.see("总结")
-	unsub, ok1 := h.tt.Find("退订")
-	sum, ok2 := h.tt.Find("总结")
+	h.see("Unsubscribe")
+	h.see("Summary")
+	unsub, ok1 := h.tt.Find("Unsubscribe")
+	sum, ok2 := h.tt.Find("Summary")
 	sender, ok3 := h.tt.Find("<news@shop.example>")
 	if !ok1 || !ok2 || !ok3 {
 		t.Fatalf("missing elements: unsub=%v sum=%v sender=%v", ok1, ok2, ok3)
 	}
 	if unsub.Y <= sum.Y+sum.H {
-		t.Fatalf("退订 (%v) should sit below the AI header row (总结 %v)", unsub, sum)
+		t.Fatalf("Unsubscribe (%v) should sit below the AI header row (Summary %v)", unsub, sum)
 	}
 	if dy := unsub.Y + unsub.H/2 - (sender.Y + sender.H/2); dy < -2 || dy > 2 || unsub.X <= sender.X+sender.W {
-		t.Fatalf("退订 (%v) should sit right of sender (%v) on the same line", unsub, sender)
+		t.Fatalf("Unsubscribe (%v) should sit right of sender (%v) on the same line", unsub, sender)
 	}
 }

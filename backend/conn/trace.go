@@ -106,7 +106,7 @@ func firstLine(s string) string {
 	return s
 }
 
-// TracePrefix 标记已脱敏的 trace 行，报告移除前缀后保留其原始字节。
+// TracePrefix marks a masked trace line. The report keeps its original bytes after the prefix is removed.
 const TracePrefix = "imap> "
 
 // traceWords are the IMAP words a masked trace keeps as they are. Everything

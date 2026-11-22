@@ -14,7 +14,7 @@ import (
 	"github.com/egoist/mygo/ui"
 )
 
-// namingCustom is the naming select's 自定义… value.
+// namingCustom is the naming select's Custom… value.
 const namingCustom = "custom"
 
 // namingSample is the example mail the path preview fills the naming with.

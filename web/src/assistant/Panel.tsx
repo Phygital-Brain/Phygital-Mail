@@ -257,7 +257,7 @@ function citesOf(...ms: AssistantUIMessage[]): Citation[] {
   return out;
 }
 
-/** How long an answer worked (ms) as the steps line says it: N 秒, M 分 S 秒; "" when not known. */
+/** How long an answer worked (ms) as the steps line says it: N s, M min S s; "" when not known. */
 export const elapsed = (ms: number | undefined, t: T) => {
   if (!ms) return "";
   const s = Math.max(1, Math.round(ms / 1000));
@@ -266,7 +266,7 @@ export const elapsed = (ms: number | undefined, t: T) => {
     : t("assistant.elapsed.minutes", Math.floor(s / 60), s % 60);
 };
 
-/** What 脱敏 did to what an answer's runs sent: 已脱敏 N 处, and those sent as they are; "" for none. */
+/** What Redact did to what an answer's runs sent: redacted N places, and those sent as they are; "" for none. */
 const maskNote = (meta: AssistantMeta | undefined, t: T) => {
   const n = meta?.masked ?? 0;
   const w = meta?.warned ?? 0;
@@ -491,8 +491,8 @@ export function editableText(html: string): string {
 
 /**
  * A tool call waiting for the user (app/assistant.go card): what Assistant wants, the tool, its plugin and that
- * it waits; the call's recipients, subject and body; the hosts it sends data to; Reject, 本次对话
- * 都允许 (where offered) and Allow. A run's several calls get one header over them (Approvals).
+ * it waits; the call's recipients, subject and body; the hosts it sends data to; Reject, Allow all this
+ * conversation (where offered) and Allow. A run's several calls get one header over them (Approvals).
  */
 function ToolCard({
   a,
@@ -504,7 +504,7 @@ function ToolCard({
   a: Approval;
   busy: boolean;
   decide(accept: boolean, editedArgs?: string): void;
-  /** 本次对话都允许, where the host offers it and the call may take it. */
+  /** Allow all this conversation, where the host offers it and the call may take it. */
   session?(): void;
   t: T;
 }) {
@@ -758,8 +758,8 @@ function choicesOf(q: Question, t: T): { value: string; label: string; descripti
 
 /**
  * Questions Assistant asks (ask_user_question) waiting, one at a time (the Questionnaire): each with its
- * options, one picked or several where multiSelect, or the user's own words, or 跳过 to skip it
- * (the last one's submits); 提交 sends them all, a skipped one with no answer.
+ * options, one picked or several where multiSelect, or the user's own words, or Skip to skip it
+ * (the last one's submits); Submit sends them all, a skipped one with no answer.
  */
 function QuestionCard({
   a,
@@ -874,12 +874,12 @@ function QuestionCard({
   );
 }
 
-/** A decided approval as one line (已允许 / 已拒绝 / 没有完成 · what), a draft Assistant made as its card. */
+/** A decided approval as one line (Allowed / Rejected / not finished · what), a draft Assistant made as its card. */
 function Settled({ a, onDraft, t }: { a: Approval; onDraft?(id: number): Promise<void>; t: T }) {
   const label = toolLabel(a.tool, t);
   // the draft sent or deleted since this history was read: opening it fails, and its card goes
   const [gone, setGone] = useState(false);
-  // a question: each one with its answer, or 未回答 (skipped, or the lot skipped)
+  // a question: each one with its answer, or unanswered (skipped, or the lot skipped)
   if (isQuestion(a) && a.state !== "failed") {
     const { questions, answers } = questionArgs(a);
     const done = a.state === "done";
@@ -971,7 +971,7 @@ const plain = (s: string) =>
     .trim();
 
 /**
- * What a thought is about, as its line names it ("思考 · …"), as agents do: its latest heading
+ * What a thought is about, as its line names it ("Thinking · …"), as agents do: its latest heading
  * while it streams; once done, its first heading, else its first sentence. "" for none.
  */
 export function thoughtTitle(text: string, streaming: boolean): string {
@@ -986,7 +986,7 @@ export function thoughtTitle(text: string, streaming: boolean): string {
 }
 
 /**
- * A reasoning part: "思考中 · its latest heading" while it streams, open; "思考 · its title" once
+ * A reasoning part: "Thinking · its latest heading" while it streams, open; "Thinking · its title" once
  * done, folded (the user may open it again). The line keeps to one line; hovering shows the title.
  */
 function Thought({ text, streaming, t }: { text: string; streaming: boolean; t: T }) {
@@ -1014,8 +1014,8 @@ function Thought({ text, streaming, t }: { text: string; streaming: boolean; t: 
 }
 
 /**
- * What an answer did before its final text, as one line ("已完成，用时 42 秒"): open while the
- * answer works (处理中), folded once it is done, as agents fold their steps under their answer.
+ * What an answer did before its final text, as one line ("Done, took 42 s"): open while the
+ * answer works (Working), folded once it is done, as agents fold their steps under their answer.
  */
 function Work({ label, live, children }: { label: string; live: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(live);
@@ -1120,7 +1120,7 @@ function ToolLine({
 }
 
 /**
- * A run of calls of one tool, as one line that unfolds into a line for each: "读取了 7 封邮件" where
+ * A run of calls of one tool, as one line that unfolds into a line for each: "Read 7 mails" where
  * the tool has its count's wording, else its name ×7.
  */
 function ToolGroup({
@@ -1208,9 +1208,9 @@ function Answer({
   onDraft?(approval: number): Promise<void>;
   onLink(url: string): void;
   onCite?(id: number): void;
-  /** Adds a mail to the input's quoted mail (引用邮件). */
+  /** Adds a mail to the input's quoted mail (Quote mail). */
   onQuote(h: MailHit): void;
-  /** Asks the answer's question again in its place (重新生成), where it can be. */
+  /** Asks the answer's question again in its place (Regenerate), where it can be. */
   onAgain?(): void;
   /** What shows while the answer is live and nothing of it moves: the working line. */
   working: ReactNode;
@@ -1223,7 +1223,7 @@ function Answer({
   const text = m.parts
     .flatMap((p) => (p.type === "text" && p.text.trim() ? [p.text] : []))
     .join("\n\n");
-  // the mail its text cites, what 引用了 N 封邮件 lists: not all the mail it read
+  // the mail its text cites, what Quoted N mails lists: not all the mail it read
   const ns = citedNumbers(text);
   const cited = cites.filter((c) => ns.has(nums.get(c.messageId)?.n ?? c.n));
   // The calls under way: no result yet and none waiting on the user.
@@ -1322,7 +1322,7 @@ function Answer({
   // a decided approval with no call of this answer's parts (none expected) still shows, at the end
   const loose = settled.filter((a) => !calls.some((p) => answers(a, p.toolCallId)));
   // Something of it moves (text or thought streaming, a call spinning): no working line then, but
-  // for a body edit's call, which the line names (正在写入正文).
+  // for a body edit's call, which the line names (Writing the body).
   const moving = m.parts.some(
     (p) =>
       ((p.type === "text" || p.type === "reasoning") && p.state === "streaming") ||
@@ -1582,16 +1582,16 @@ export type PanelReview = {
   approval: number;
   summary: ReactNode;
   actions: ReactNode;
-  /** Opens or closes the card's adjustment input (调整), shown as adjusting. */
+  /** Opens or closes the card's adjustment input (Adjust), shown as adjusting. */
   onAdjust?(): void;
   adjusting?: ReactNode;
 };
 
 /**
  * Assistant's conversation and input, in either host. As the compose window's panel (layout "panel"):
- * what Assistant knows (chips), 调整 / 翻译 (`info`), the conversation, and the input. As the Assistant page
+ * what Assistant knows (chips), Adjust / Translate (`info`), the conversation, and the input. As the Assistant page
  * (layout "page"): the conversation centred, the input floating under it, each answer's cited
- * mail folded under its actions (引用了 N 封邮件), opening by onCite. Both inputs show the model
+ * mail folded under its actions (Quoted N mails), opening by onCite. Both inputs show the model
  * (`model`, its chip opening onModels); the panel's live answer says Assistant writes the body. Links
  * open through the host's onLink (after the confirmation); its failure toasts.
  * A run's end reconciles: the history read again replaces what streamed, once it has the run.
@@ -1601,7 +1601,7 @@ export type PanelReview = {
  * run (resumed by a decision) onto the last answer if that is the run's, else into an answer of
  * its own. onRunning tells whether a run streams.
  */
-/** The 翻译 menu: names in the app's language, which comes first, the rest alphabetical. */
+/** The Translate menu: names in the app's language, which comes first, the rest alphabetical. */
 function translateMenu(languages: { tag: string; name: string }[], locale: string) {
   const base = (tag: string) => tag.split(/[-_]/)[0].toLowerCase();
   let names: Intl.DisplayNames | undefined;
@@ -1668,7 +1668,7 @@ export function Panel({
   onCheckCited?(id: number): Promise<void>;
   /** Opens the draft an allowed create_draft made (its approval), where the host can. */
   onDraft?(approval: number): Promise<void>;
-  /** Takes rule proposal a to the rules editor unsaved (在编辑器里修改), where the host can. */
+  /** Takes rule proposal a to the rules editor unsaved (Edit in editor), where the host can. */
   onEditRule?(a: Approval): Promise<void>;
   transport: AssistantTransport;
   t: T;
@@ -1686,22 +1686,22 @@ export function Panel({
   /** A question the host hands over: asked once (by identity), then onAsked. */
   ask?: { text: string; hits?: MailHit[] };
   onAsked?(): void;
-  /** Searches mail for the quote picker (+ → 引用邮件, or @); without it, no quoting. */
+  /** Searches mail for the quote picker (+ → Quote mail, or @); without it, no quoting. */
   onSearch?(q: string): Promise<MailHit[]>;
-  /** Decides a with 本次对话都允许 (the Assistant page only); true once decided. */
+  /** Decides a with Allow all this conversation (the Assistant page only); true once decided. */
   onSession?(a: Approval): Promise<boolean>;
   /** Answers question a (ask_user_question), one list per question; true once answered. */
   onAnswer?(a: Approval, answers: string[][]): Promise<boolean>;
   /** The skills a question may name with / (the Assistant page): the / menu lists them. */
   skills?(): Promise<SkillChoice[]>;
-  /** Shows a new conversation (the / menu's 新对话; the Assistant page). */
+  /** Shows a new conversation (the / menu's New chat; the Assistant page). */
   onNew?(): void;
   /** Shows the input's menus (+, the model, /) as the system's; without it, web menus. */
   popup?: PopupMenu;
   /** The page's input row and its input, which the page's toasts rise above and line up with. */
   dock?: { bar: RefObject<HTMLDivElement | null>; input: RefObject<HTMLDivElement | null> };
 }) {
-  // A command's question: the skill as its menu names it (翻译成…, or the adjustment).
+  // A command's question: the skill as its menu names it (Translate to…, or the adjustment).
   const commandLabel = (c: AssistantCommand) => {
     if (c.skill === "translate-draft") {
       const l = translateMenu(info?.languages ?? [], currentLocale()).find((x) => x.tag === c.lang);
@@ -1773,7 +1773,7 @@ export function Panel({
     [info?.languages, locale],
   );
   const slashOpen = slash !== undefined;
-  // 面板保持打开期间也可能创建 Skill，每次打开菜单都重新读取。
+  // A Skill can also be created while the panel stays open, so re-read it each time the menu opens.
   useEffect(() => {
     if (!slashOpen || !skills) return;
     let active = true;
@@ -1814,7 +1814,7 @@ export function Panel({
         setUsage(h.usage); // a run that saved nothing may still have taken tokens
         if (!h.turns.some((x) => x.runs.includes(run))) {
           // A question asked in place, stopped or failed: it replaced nothing. The conversation
-          // shows as it is, the question back in the input, a failure as a toast (no 重试: what it
+          // shows as it is, the question back in the input, a failure as a toast (no Retry: what it
           // would retry is no longer shown).
           const c = chatRef.current;
           const q = c.messages.findLast((m) => m.role === "user");
@@ -2081,7 +2081,7 @@ export function Panel({
   // Decides a, or with all its run's pending calls; its cards go once decided.
   const decideAs = async (a: Approval, accept: boolean, all: boolean, editedArgs?: string) => {
     if (!onDecide || deciding.length > 0) return;
-    // 全部允许 answers no question: those stay
+    // Allow all answers no question: those stay
     const ids = all
       ? open.filter((x) => x.run === a.run && !(accept && isQuestion(x))).map((x) => x.id)
       : [a.id];
@@ -2109,7 +2109,7 @@ export function Panel({
     const shown = as.filter((a) => !decided.includes(decisionKey(a)));
     const busy = !onDecide || deciding.length > 0;
     // all of the run's calls waiting, a body edit's among them
-    // 全部允许 answers no question: questions are not counted
+    // Allow all answers no question: questions are not counted
     const pending =
       shown.length > 0 ? open.filter((x) => x.run === shown[0].run && !isQuestion(x)).length : 0;
     // the header goes over the run's first card still waiting (a body edit has none)
@@ -2237,8 +2237,8 @@ export function Panel({
       <TraceTitle>{t(writes ? "assistant.compose.working" : "assistant.thinking")}</TraceTitle>
     </TraceLine>
   );
-  // The / menu's commands: the skills a question may name, 调整 / 翻译 (the compose window), and
-  // what the conversation can do, each with what it stands at: 压缩 its usage, 思考强度 and 模型
+  // The / menu's commands: the skills a question may name, Adjust / Translate (the compose window), and
+  // what the conversation can do, each with what it stands at: Compact its usage, Thinking effort and Model
   // their choices, opened in the menu. A skill is put in the input to ask with; the rest run at once.
   const session = t("assistant.cmd.session");
   const now = (f: () => void) => () => {
@@ -2557,7 +2557,7 @@ export function Panel({
       </MessageScroller>
     </MessageScrollerProvider>
   );
-  // A question core kept unanswered (its run refused or failed): why, and 重试 asks it again.
+  // A question core kept unanswered (its run refused or failed): why, and Retry asks it again.
   const failed = chat.error ? undefined : chat.messages.at(-1)?.metadata?.failed;
   const error = (chat.error || failed) && !running && (
     <Notice
@@ -2828,7 +2828,7 @@ export function Panel({
       </div>
     );
   }
-  // 调整 / 翻译: quick actions above the input; locked, they do nothing but keep their look.
+  // Adjust / Translate: quick actions above the input; locked, they do nothing but keep their look.
   const trayButton = (Icon: typeof RiEqualizerLine, label: string) => (
     <Button variant="outline" size="sm" className="h-7 gap-1.5 px-2.5 text-xs disabled:opacity-100">
       <Icon className="size-3.5 text-muted-foreground" />
@@ -2836,7 +2836,7 @@ export function Panel({
       <RiArrowDownSLine className="size-3 text-muted-foreground" />
     </Button>
   );
-  // No model, a plugin translates: the 翻译 menu alone, the tray standing on its own.
+  // No model, a plugin translates: the Translate menu alone, the tray standing on its own.
   const only = info?.translateOnly ?? false;
   // a card filling its resizable panel (320 by default) beside the editor's
   return (

@@ -23,14 +23,14 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/core/store"
 )
 
-// Rules that write files (ADR 0030, 写文件). A 命名模板 is literal text and
+// Rules that write files (ADR 0030, Write files). A naming template is literal text and
 // {id} tokens; folder levels come only from the template's "/", since the
 // values, which come from the mail, lose their separators first.
 
-// NamingTokens are the token ids a 命名模板 may use, in the order the token field offers them.
+// NamingTokens are the token ids a naming template may use, in the order the token field offers them.
 var NamingTokens = []string{"date", "subject", "from", "domain", "year", "month", "account"}
 
-// NamingPresets are the templates the editor offers before 自定义; the first is the default.
+// NamingPresets are the templates the editor offers before Custom; the first is the default.
 var NamingPresets = []string{"{date} {subject}", "{from}/{date} {subject}", "{year}/{month}/{date} {subject}"}
 
 const (

@@ -23,7 +23,7 @@ import (
 
 // AllMailRef is the synthetic All Mail folder: Gmail's labels.list has no
 // All Mail entry, while messages.list (without spam/trash) is All Mail.
-// Keeping it as RoleAll aligns archiving, sidebar 归档 and multi-location
+// Keeping it as RoleAll aligns archiving, sidebar Archive and multi-location
 // behavior with Gmail IMAP (backend/imapbackend).
 const AllMailRef backend.FolderRef = "[Gmail]/All Mail"
 

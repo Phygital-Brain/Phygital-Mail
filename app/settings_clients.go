@@ -93,7 +93,7 @@ func (p *settingsPage) toggleClient(id string) {
 	})
 }
 
-// clientsSection is 应用: a row per AI app on this computer, its switch on
+// clientsSection is App: a row per AI app on this computer, its switch on
 // while it runs this Phygital Mail, and the config to copy for any other app.
 func (p *settingsPage) clientsSection(c *ui.Context, copied func(string)) {
 	t, th, a := theme.Of(c), c.Theme(), p.a

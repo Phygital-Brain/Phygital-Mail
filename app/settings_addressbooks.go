@@ -20,7 +20,7 @@ import (
 )
 
 // addressBooksView is the read-only CardDAV address books in Settings'
-// accounts (ADR 0040): a mail account page's 通讯录 section, and the page of
+// accounts (ADR 0040): a mail account page's Address book section, and the page of
 // an address book with no mail account (addressbook:<id>).
 type addressBooksView struct {
 	a *App
@@ -41,9 +41,9 @@ type addressBooksView struct {
 	preset     string
 	name       string
 	serverURL  string
-	setup      int    // setupAuto, setupManual or setupAdvanced: the custom dialog's 账户类型
-	serverPath string // 高级's
-	serverPort string // 高级's; "" the scheme's
+	setup      int    // setupAuto, setupManual or setupAdvanced: the custom dialog's Account type
+	serverPath string // Advanced's
+	serverPort string // Advanced's; "" the scheme's
 	username   string
 	password   string
 	showSecret bool
@@ -156,7 +156,7 @@ func (v *addressBooksView) openRemove(ab core.AddressBook) {
 	v.dialog, v.open, v.dlgID = "remove", true, ab.ID
 }
 
-// accountSection is a mail account page's 通讯录: a switch that links the
+// accountSection is a mail account page's Address book: a switch that links the
 // address book its credentials reach, then its collections and sync.
 func (v *addressBooksView) accountSection(c *ui.Context, acc core.Account) {
 	preset := core.LinkedAddressBookPreset(acc)
@@ -553,8 +553,8 @@ func (v *addressBooksView) addDialogView(c *ui.Context) {
 	a := v.a
 	t, th := theme.Of(c), c.Theme()
 	pub := auth.GoogleCardDAVOAuth().Public
-	// The kind comes from where the dialog was opened (添加账户: CardDAV 通讯录, or a
-	// provider with 邮件 unticked): iCloud, Fastmail and Gmail are chosen there.
+	// The kind comes from where the dialog was opened (Add account: CardDAV Address Book, or a
+	// provider with messages unticked): iCloud, Fastmail and Gmail are chosen there.
 	var curPreset core.AddressBookPreset
 	for _, pr := range a.svc.ListAddressBookPresets() {
 		if pr.ID == v.preset {
@@ -592,7 +592,7 @@ func (v *addressBooksView) addDialogView(c *ui.Context) {
 				})
 			}
 			custom := v.preset == core.PresetCustom
-			if custom { // 账户类型, as macOS Contacts' CardDAV account: 自动, 手动, 高级
+			if custom { // Account type, as macOS Contacts' CardDAV account: Automatically, Manual, Advanced
 				setups := []kit.Option[int]{
 					{Value: setupAuto, Label: i18n.T("settings.addressbooks.setup.auto")},
 					{Value: setupManual, Label: i18n.T("settings.addressbooks.setup.manual")},
@@ -676,8 +676,8 @@ func (v *addressBooksView) addDialogView(c *ui.Context) {
 		body, footer)
 }
 
-// The custom dialog's 账户类型, as macOS Contacts: 自动 finds the server from
-// the username's domain, 手动 takes a server, 高级 a server, path and port.
+// The custom dialog's Account type, as macOS Contacts: Automatically finds the server from
+// the username's domain, Manual takes a server, Advanced a server, path and port.
 // There is no SSL switch: CardDAV off this computer is always HTTPS.
 const (
 	setupAuto = iota

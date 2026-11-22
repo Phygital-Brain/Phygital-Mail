@@ -11,7 +11,7 @@ import (
 )
 
 // A reply a program drafted for the open thread is named in the reply bar,
-// and 查看 opens it in the compose window; the user's own reply is not named.
+// and View opens it in the compose window; the user's own reply is not named.
 func TestThreadProgramReplyOpens(t *testing.T) {
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	acc := accs[0]
@@ -25,9 +25,9 @@ func TestThreadProgramReplyOpens(t *testing.T) {
 		t.Fatal(err)
 	}
 	h.click("Question")
-	h.see("全部回复") // open, in the list's place
+	h.see("Reply all") // open, in the list's place
 	h.waitMail("the thread read again", func() bool { return true })
-	if h.tt.HasText("查看") {
+	if h.tt.HasText("View") {
 		t.Fatal("the user's own draft is named as a program's")
 	}
 
@@ -40,8 +40,8 @@ func TestThreadProgramReplyOpens(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.waitMail("the program's reply", func() bool { return h.tt.HasText("程序写好了一封回复：Yes, Friday works.") })
-	h.click("查看")
+	h.waitMail("the program's reply", func() bool { return h.tt.HasText("A program drafted a reply: Yes, Friday works.") })
+	h.click("View")
 	h.until("its compose window", func() bool { return h.opens(d.ID) == 1 })
 }
 
@@ -63,20 +63,20 @@ func programDraftsHarness(t *testing.T, html string) (*harness, core.Draft) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.folder("草稿")
+	h.folder("Drafts")
 	h.see("Friday")
 	h.click("Friday")
 	return h, d
 }
 
 // The drafts pane shows a program's draft with its label and every address,
-// and 批准并发送 queues it.
+// and Approve and send queues it.
 func TestDraftPaneProgramDraftApproves(t *testing.T) {
 	h, d := programDraftsHarness(t, "<p>Yes, Friday works.</p>")
-	h.see("由 AI 工具、脚本、插件或助手写入或修改，发送前请核对收件人和内容")
+	h.see("Written or changed by an AI tool, script, plugin or Assistant; check the recipients and text before sending")
 	h.see("carol@example.com")
 	h.see("hidden@example.net")
-	h.click("批准并发送")
+	h.click("Approve and send")
 	h.draftQueued(d.ID)
 }
 
@@ -88,7 +88,7 @@ func TestDraftPaneProgramDraftChangedRefused(t *testing.T) {
 	if _, err := h.env.Svc.SaveDraft(core.WithExternalSource(context.Background(), core.AuditMCP), d); err != nil {
 		t.Fatal(err)
 	}
-	h.click("批准并发送") // still the text shown: the reload has not run
+	h.click("Approve and send") // still the text shown: the reload has not run
 	h.see("Swapped behind the user's back.")
 	if items, err := h.env.Svc.ListOutbox(context.Background(), d.AccountID); err != nil || len(items) != 0 {
 		t.Fatalf("queued %+v, %v", items, err)
@@ -99,8 +99,8 @@ func TestDraftPaneProgramDraftChangedRefused(t *testing.T) {
 // would send text the user never saw.
 func TestDraftPaneProgramDraftTooLong(t *testing.T) {
 	h, d := programDraftsHarness(t, "<p>Yes, Friday works."+strings.Repeat("</p><p>more", richtext.DefaultLimits.MaxBlocks)+"</p>")
-	h.see("这封草稿太长，这里显示不全。请点「继续编辑」核对全文，再从那里发送。")
-	h.click("这封草稿太长，这里显示不全。请点「继续编辑」核对全文，再从那里发送。") // the send button's tip
+	h.see("This draft is too long to show in full here. Open Continue editing to check all of it and send it from there.")
+	h.click("This draft is too long to show in full here. Open Continue editing to check all of it and send it from there.") // the send button's tip
 	h.waitMail("the click to settle", func() bool { return true })
 	if items, err := h.env.Svc.ListOutbox(context.Background(), d.AccountID); err != nil || len(items) != 0 {
 		t.Fatalf("queued %+v, %v", items, err)

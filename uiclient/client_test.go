@@ -777,6 +777,11 @@ func TestReaderImagesOverSocket(t *testing.T) {
 	ctx := t.Context()
 
 	acc := env.AddAccount(t, "alice@example.com")
+	st, err := cl.GetSettings(ctx)
+	require.NoError(t, err)
+	st.RemoteImages = "auto" // the default asks first
+	_, err = cl.SetSettings(ctx, st)
+	require.NoError(t, err)
 	inlinePic := makePNG(t, 6, 6)
 	remoteURL := imgSrv.URL + "/remote.png"
 	env.Deliver(t, acc.ID, "INBOX", coretest.Msg("bob@example.com", "alice@example.com", "Images", "body",

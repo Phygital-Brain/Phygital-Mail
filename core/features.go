@@ -20,7 +20,7 @@ func (a Account) Unsupported(f backend.Feature) string {
 	return ""
 }
 
-// ActionFeatures are the 协议能力 the mail actions need (ADR 0037), by the
+// ActionFeatures are the protocol capabilities the mail actions need (ADR 0037), by the
 // action: the UI greys out one the account's server cannot do, and Assistant's
 // tool for it answers "unsupported:".
 var ActionFeatures = map[string]backend.Feature{

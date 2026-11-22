@@ -105,7 +105,7 @@ type onboarding struct {
 	again                bool  // finish starts over for another account
 	addedID              int64 // the account added
 	saveErr              error
-	noMail, noContacts   bool // unticked 邮件 or 通讯录, for a provider whose sign-in reaches both (contactsPreset)
+	noMail, noContacts   bool // unticked messages or Address book, for a provider whose sign-in reaches both (contactsPreset)
 
 	// add saves the account: the Service's, swapped by tests.
 	add func(context.Context, core.AccountInput) (core.Account, error)
@@ -187,7 +187,7 @@ func providerName(p auth.Provider) string {
 // shares Feishu's, and the address's MX picks between them.
 func listed(p auth.Provider) bool { return p.ID != "lark" }
 
-// tileName is p's name on its tile: Feishu's is 飞书/Lark.
+// tileName is p's name on its tile: Feishu's is Feishu/Lark.
 func tileName(p auth.Provider) string {
 	if p.ID == "feishu" {
 		return i18n.T("provider.feishu_lark")
@@ -195,10 +195,10 @@ func tileName(p auth.Provider) string {
 	return providerName(p)
 }
 
-// feishuOrLark reports whether p is behind the 飞书/Lark tile.
+// feishuOrLark reports whether p is behind the Feishu/Lark tile.
 func feishuOrLark(p auth.Provider) bool { return p.ID == "feishu" || p.ID == "lark" }
 
-// provName is the sign-in's provider name: 飞书/Lark from that tile until
+// provName is the sign-in's provider name: Feishu/Lark from that tile until
 // the address is found to be Feishu's.
 func (o *onboarding) provName() string {
 	if o.prov.ID == "feishu" && o.askEmail && !(o.detectedFor == o.email && o.detected.ID == "feishu") {
@@ -214,8 +214,8 @@ func providerMark(p auth.Provider) string {
 	return "@"
 }
 
-// secretName is what the provider's password is called: 授权码, 应用专用密码…,
-// or API 令牌 when JMAP signs in with one.
+// secretName is what the provider's password is called: Authorization code, App password…,
+// or API token when JMAP signs in with one.
 func (o *onboarding) secretName() string {
 	if o.apiToken() {
 		return i18n.T("onboarding.login.api_token")
@@ -267,9 +267,9 @@ func (o *onboarding) detect(email string, then func(auth.Provider)) {
 	})
 }
 
-// found records p as email's provider. From the 飞书/Lark tile, it also says
+// found records p as email's provider. From the Feishu/Lark tile, it also says
 // which of the two the sign-in is, unless the servers were edited; from the
-// 其他邮箱 tile, a non-guess match fills in the servers unless edited.
+// Other Mail tile, a non-guess match fills in the servers unless edited.
 func (o *onboarding) found(p auth.Provider, email string) {
 	o.detected, o.detectedFor = p, email
 	if o.step == stepPassword && feishuOrLark(o.prov) && feishuOrLark(p) && p.ID != o.prov.ID &&
@@ -324,7 +324,7 @@ func (o *onboarding) next() {
 func (o *onboarding) choose(p auth.Provider) {
 	manualTile := imapOf(p).Host == ""
 	if feishuOrLark(p) && o.detectedFor == o.email && feishuOrLark(o.detected) {
-		p = o.detected // the 飞书/Lark tile for an address already found
+		p = o.detected // the Feishu/Lark tile for an address already found
 	}
 	if manualTile && o.detectedFor == o.email && o.detectedSrc != auth.SourceGuess && imapOf(o.detected).Host != "" {
 		p.Entries, p.Username = auth.IMAPSMTP(imapOf(o.detected), smtpOf(o.detected), loginOf(p)), o.detected.Username
@@ -808,7 +808,7 @@ func mark(c *ui.Context, p auth.Provider, size float32) {
 	}
 	t := theme.Of(c)
 	text := providerMark(p)
-	if text == "@" { // no mark of its own (其他邮箱): a mail icon, as the CardDAV tile's
+	if text == "@" { // no mark of its own (Other Mail): a mail icon, as the CardDAV tile's
 		iconMark(c, "mail", size)
 		return
 	}
@@ -1101,8 +1101,8 @@ func (o *onboarding) contactsPreset() string {
 	return core.LinkedAddressBookPreset(core.Account{Provider: o.prov.ID})
 }
 
-// syncChoice is the sheet's 邮件 and 通讯录 boxes for a provider whose one
-// sign-in reaches both. With 邮件 unticked there is no mail account to sign
+// syncChoice is the sheet's messages and Address book boxes for a provider whose one
+// sign-in reaches both. With messages unticked there is no mail account to sign
 // in for: it shows only the way on to the address book alone (contactsOnly).
 func (o *onboarding) syncChoice(c *ui.Context) (contactsOnly bool) {
 	preset := o.contactsPreset()
@@ -1479,7 +1479,7 @@ func (o *onboarding) settingsReason(st core.CheckStep) string {
 	return i18n.T("onboarding.invalid.other")
 }
 
-// foldersText is "N 个文件夹" from the check, or "" when LIST found none.
+// foldersText is "N folders" from the check, or "" when LIST found none.
 func (o *onboarding) foldersText() string {
 	if o.report.Folders == 0 {
 		return ""

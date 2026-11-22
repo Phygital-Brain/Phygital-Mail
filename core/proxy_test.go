@@ -176,8 +176,8 @@ func TestProxyDecision(t *testing.T) {
 	}
 }
 
-// 不使用代理 connects direct although the system has a proxy; switching back
-// to 跟随系统 applies to the next connection.
+// No proxy connects direct although the system has a proxy; switching back
+// to Follow system applies to the next connection.
 func TestProxyModeOff(t *testing.T) {
 	proxy, asked := connectProxy(t)
 	s := proxiedService(t, proxy)
@@ -199,7 +199,7 @@ func TestProxyModeOff(t *testing.T) {
 	assert.NotEmpty(t, asked(), "system goes through the system proxy")
 }
 
-// customProxy saves 自定义 with proxy as the custom proxy.
+// customProxy saves Custom with proxy as the custom proxy.
 func customProxy(t *testing.T, s *core.Service, proxy *url.URL) {
 	t.Helper()
 	st, err := s.GetSettings(ctx)
@@ -209,7 +209,7 @@ func customProxy(t *testing.T, s *core.Service, proxy *url.URL) {
 	require.NoError(t, err)
 }
 
-// 自定义 sends mail through the user's HTTP or SOCKS5 proxy, not the system's,
+// Custom sends mail through the user's HTTP or SOCKS5 proxy, not the system's,
 // and asks it for the server's host name.
 func TestAccountThroughCustomProxy(t *testing.T) {
 	for _, scheme := range []string{"http", "socks5"} {
@@ -241,7 +241,7 @@ func TestLoopbackAccountSkipsCustomProxy(t *testing.T) {
 	assert.Empty(t, asked(), "a server on this computer connects direct")
 }
 
-// 自定义's bypass list sends a matching server direct; others still go
+// Custom's bypass list sends a matching server direct; others still go
 // through the custom proxy.
 func TestCustomProxyBypass(t *testing.T) {
 	s := proxiedService(t, nil)
@@ -261,7 +261,7 @@ func TestCustomProxyBypass(t *testing.T) {
 	assert.NotEmpty(t, asked(), "a server not in the list goes through the custom proxy")
 }
 
-// 自定义 with a username and password: the HTTP and SOCKS5 proxies receive
+// Custom with a username and password: the HTTP and SOCKS5 proxies receive
 // them; without them the proxy refuses.
 func TestAccountThroughCustomProxyWithCredentials(t *testing.T) {
 	for _, scheme := range []string{"http", "socks5"} {

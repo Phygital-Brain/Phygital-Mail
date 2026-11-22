@@ -34,7 +34,7 @@ function linkLength(u: string): number {
   return end;
 }
 
-// A single-line reply lead ("On … wrote:", "于 … 写道：") placed right above a quote by mail clients.
+// A single-line reply lead ("On … wrote:", or a translation such as "于 … 写道：") placed right above a quote by mail clients.
 // Uses explicit start/whitespace/comma boundaries instead of \b so Cyrillic and accented Latin match.
 const ATTR_RE =
   /(?:^|[\s,，])(?:wrote\s*:|a écrit\s*:|escribió\s*:|escreveu\s*:|ha scritto\s*:|(?:пишет|написал[аи]?)\s*:|yazdı\s*:|đã viết\s*:|(?:schrieb|schreef)(?=\s).*:)|(?:写道|寫道|書きました)\s*[:：]|(?:^|\s)작성\s*:/i;

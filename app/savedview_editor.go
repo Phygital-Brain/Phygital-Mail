@@ -21,7 +21,7 @@ import (
 const viewPreviewShown = 20
 
 // viewEditor creates or edits a view in place of the list and the
-// reader: the form, with a live preview beside it. Nothing is stored until 保存.
+// reader: the form, with a live preview beside it. Nothing is stored until Save.
 type viewEditor struct {
 	p    *mailPage
 	box  core.SavedView
@@ -82,7 +82,7 @@ func (p *mailPage) editView(b core.SavedView) {
 	p.openViewEditor(e)
 }
 
-// cloneViewDoc is d's own copy: the form writes into it until 保存.
+// cloneViewDoc is d's own copy: the form writes into it until Save.
 func cloneViewDoc(d core.SavedViewDoc) core.SavedViewDoc {
 	d.Conditions = cloneConds(d.Conditions)
 	d.Groups = slices.Clone(d.Groups)
@@ -92,13 +92,13 @@ func cloneViewDoc(d core.SavedViewDoc) core.SavedViewDoc {
 	return d
 }
 
-// snapshot is what 保存 would write, to compare.
+// snapshot is what Save would write, to compare.
 func (e *viewEditor) snapshot() string {
 	b, _ := json.Marshal(core.SavedView{Name: e.box.Name, Icon: e.box.Icon, Doc: e.box.Doc})
 	return string(b)
 }
 
-// viewUnsaved reports whether the editor has changes 保存 would write.
+// viewUnsaved reports whether the editor has changes Save would write.
 func (p *mailPage) viewUnsaved() bool {
 	return p.viewEdit != nil && p.viewEdit.snapshot() != p.viewEdit.base
 }
@@ -282,7 +282,7 @@ func (e *viewEditor) view(c *ui.Context) {
 	})
 }
 
-// form is 名称, 图标 and 账户, then 条件, 分组, 从模板创建, 例外 and the rest.
+// form is Name, Icon and Accounts, then Conditions, Grouping, Start from a template, Exceptions and the rest.
 func (e *viewEditor) form(c *ui.Context) {
 	a := e.p.a
 	t, th := theme.Of(c), c.Theme()
@@ -482,7 +482,7 @@ func (e *viewEditor) condRow(c *ui.Context, cd *core.RuleCondition) {
 		}
 	case core.FieldDate:
 		ruleSelect(c, i18n.T("settings.rules.op"), &cd.Op, []kit.Option[string]{is, {Value: core.OpNotContains, Label: i18n.T("view.op.not")}}, theme.RuleOpWidth)
-		days := cd.Value // the 最近几天 option is whatever number is there
+		days := cd.Value // the Last few days option is whatever number is there
 		var dates []kit.Option[string]
 		for _, d := range viewDateNames {
 			dates = append(dates, kit.Option[string]{Value: d, Label: i18n.T("view.date." + d)})
@@ -622,7 +622,7 @@ func (e *viewEditor) undoException(thread int64) {
 	})
 }
 
-// preview is 实时预览: what the document shows, as the list will show it.
+// preview is Preview: what the document shows, as the list will show it.
 func (e *viewEditor) preview(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	total := 0

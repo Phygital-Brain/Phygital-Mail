@@ -17,8 +17,8 @@ import (
 func TestThemeThumbLabel(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("general")
-	h.see("深色")
-	r, ok := h.tt.Find("深色")
+	h.see("Dark")
+	r, ok := h.tt.Find("Dark")
 	if !ok {
 		t.Fatal("no dark thumbnail")
 	}
@@ -34,7 +34,7 @@ func TestThemeThumbsDark(t *testing.T) {
 	st.Theme = "dark"
 	h.app.changeSettings(st)
 	h.openSettings("general")
-	for label, tok := range map[string]theme.Tokens{"浅色": theme.Light(), "深色": theme.Dark()} {
+	for label, tok := range map[string]theme.Tokens{"Light": theme.Light(), "Dark": theme.Dark()} {
 		r, ok := h.tt.Find(label)
 		if !ok {
 			t.Fatalf("no %s thumbnail", label)
@@ -46,7 +46,7 @@ func TestThemeThumbsDark(t *testing.T) {
 		}
 	}
 	// "system" is the light window on its left half, the dark one on its right.
-	r, ok := h.tt.Find("跟随系统")
+	r, ok := h.tt.Find("System")
 	if !ok {
 		t.Fatal("no system thumbnail")
 	}
@@ -69,8 +69,8 @@ func TestThemeThumbsFit(t *testing.T) {
 	h.app.changeSettings(st)
 	h.openSettings("general")
 	lab, ok1 := h.tt.Find(i18n.T("settings.theme"))
-	first, ok2 := h.tt.Find("跟随系统")
-	last, ok3 := h.tt.Find("深色")
+	first, ok2 := h.tt.Find("System")
+	last, ok3 := h.tt.Find("Dark")
 	if !ok1 || !ok2 || !ok3 {
 		t.Fatal("theme row not found")
 	}
@@ -88,15 +88,15 @@ func TestThemeThumbsFit(t *testing.T) {
 func TestSettingsGeneralCopy(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("general")
-	for _, s := range []string{"主题", "跟随系统时随系统外观切换", "登录后在后台启动 Phygital Mail"} {
+	for _, s := range []string{"Theme", "Follows system appearance when set to System", "Starts Phygital Mail in the background after login"} {
 		h.see(s)
 	}
-	if _, ok := h.tt.Find("总结、翻译和助手的回答用这种语言"); ok {
-		t.Fatal("阅读语言 is on General; it belongs to the AI 功能 page")
+	if _, ok := h.tt.Find("Summaries, translations and Assistant's answers use this language"); ok {
+		t.Fatal("Reading language is on General; it belongs to the AI features page")
 	}
 	h.openSettings("features")
-	h.see("总结、翻译和助手的回答用这种语言")
-	h.see("为收到的邮件准备几条简短的回复")
+	h.see("Summaries, translations and Assistant's answers use this language")
+	h.see("Offer a few short replies to mail you receive")
 }
 
 // TestThemeThumbFocusTip: Tab focus shows the tooltip too.
@@ -108,7 +108,7 @@ func TestThemeThumbFocusTip(t *testing.T) {
 		h.tt.Frame()
 		n := 0
 		for _, x := range h.tt.Texts() {
-			if x == "跟随系统" {
+			if x == "System" {
 				n++
 			}
 		}
@@ -126,8 +126,8 @@ func TestLanguagesByTag(t *testing.T) {
 	}
 }
 
-// TestSettingsProxyMode: 网络代理 offers both modes, says where the system
-// proxy comes from, saves the chosen mode, and a search for 代理 or proxy finds it.
+// TestSettingsProxyMode: Network proxy offers both modes, says where the system
+// proxy comes from, saves the chosen mode, and a search for Proxy or proxy finds it.
 func TestSettingsProxyMode(t *testing.T) {
 	for _, v := range []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"} {
 		t.Setenv(v, "")
@@ -135,20 +135,20 @@ func TestSettingsProxyMode(t *testing.T) {
 	h, _ := withAccount(t)
 	p := h.openSettings("general")
 	h.resize(1280, 2000) // the group sits at the page's end; ClickAt needs it in the window
-	h.see("网络代理")
-	h.see("使用系统网络设置中的代理")
+	h.see("Network proxy")
+	h.see("Uses the proxy in the system’s network settings")
 	t.Setenv("HTTPS_PROXY", "http://127.0.0.1:7890")
 	h.tt.Frame()
-	h.see("使用环境变量 HTTPS_PROXY、HTTP_PROXY 中的代理")
-	// the select shows 跟随系统, which a theme tile shows first: click it by
+	h.see("Uses the proxy in the HTTPS_PROXY and HTTP_PROXY environment variables")
+	// the select shows Follow system, which a theme tile shows first: click it by
 	// place, at the row's middle and the tiles' right edge, where controls end
-	lab, _ := h.tt.Find("代理方式")
-	src, _ := h.tt.Find("使用环境变量 HTTPS_PROXY、HTTP_PROXY 中的代理")
-	dark, _ := h.tt.Find("深色")
+	lab, _ := h.tt.Find("Proxy")
+	src, _ := h.tt.Find("Uses the proxy in the HTTPS_PROXY and HTTP_PROXY environment variables")
+	dark, _ := h.tt.Find("Dark")
 	h.tt.ClickAt(dark.X+dark.W-8, (lab.Y+src.Y+src.H)/2)
 	h.drain()
 	h.tt.Frame()
-	h.click("不使用代理")
+	h.click("No proxy")
 	h.until("proxy mode off", func() bool { return h.app.settings.ProxyMode == "off" })
 	st, err := h.env.Svc.GetSettings(context.Background())
 	if err != nil {
@@ -157,45 +157,45 @@ func TestSettingsProxyMode(t *testing.T) {
 	if st.ProxyMode != "off" {
 		t.Errorf("stored ProxyMode %q, want off", st.ProxyMode)
 	}
-	if h.tt.HasText("中的代理") {
-		t.Error("the system proxy's source shows with 不使用代理")
+	if h.tt.HasText("Uses the proxy in the") {
+		t.Error("the system proxy's source shows with No proxy")
 	}
 
-	// 自定义: its address shows, and saves once it is usable
+	// Custom: its address shows, and saves once it is usable
 	pick := func(mode string) {
-		lab, _ := h.tt.Find("代理方式")
+		lab, _ := h.tt.Find("Proxy")
 		h.tt.ClickAt(dark.X+dark.W-8, lab.Y+lab.H/2)
 		h.drain()
 		h.tt.Frame()
 		h.click(mode)
 	}
-	if h.tt.HasText("代理地址") {
-		t.Error("the custom fields show with 不使用代理")
+	if h.tt.HasText("Proxy address") {
+		t.Error("the custom fields show with No proxy")
 	}
-	pick("自定义")
-	h.see("代理地址")
-	h.see("支持 SOCKS5 和 HTTP")
-	h.fillRow("代理地址", "socks5://127.0.0.1:70000")
-	h.see("代理地址无效")
+	pick("Custom")
+	h.see("Proxy address")
+	h.see("Supports SOCKS5 and HTTP")
+	h.fillRow("Proxy address", "socks5://127.0.0.1:70000")
+	h.see("The proxy address is invalid")
 	if h.app.settings.ProxyMode != "off" {
 		t.Errorf("an invalid address saved mode %q", h.app.settings.ProxyMode)
 	}
-	h.fillRow("代理地址", "socks5://alice:x@127.0.0.1:7890")
-	h.see("代理地址无效") // credentials go in their own fields
-	h.fillRow("代理地址", "SOCKS5://127.0.0.1:7890/")
+	h.fillRow("Proxy address", "socks5://alice:x@127.0.0.1:7890")
+	h.see("The proxy address is invalid") // credentials go in their own fields
+	h.fillRow("Proxy address", "SOCKS5://127.0.0.1:7890/")
 	h.until("custom proxy saved", func() bool {
 		return h.app.settings.ProxyMode == "custom" && h.app.settings.ProxyURL == "socks5://127.0.0.1:7890"
 	})
-	if h.tt.HasText("代理地址无效") {
+	if h.tt.HasText("The proxy address is invalid") {
 		t.Error("the address error stays once it is valid")
 	}
 	// the values outlast another mode
-	pick("不使用代理")
+	pick("No proxy")
 	h.until("proxy mode off again", func() bool { return h.app.settings.ProxyMode == "off" })
-	if h.tt.HasText("代理地址") {
-		t.Error("the custom fields show with 不使用代理")
+	if h.tt.HasText("Proxy address") {
+		t.Error("the custom fields show with No proxy")
 	}
-	pick("自定义")
+	pick("Custom")
 	h.until("custom again", func() bool { return h.app.settings.ProxyMode == "custom" })
 	st, err = h.env.Svc.GetSettings(context.Background())
 	if err != nil {
@@ -204,18 +204,18 @@ func TestSettingsProxyMode(t *testing.T) {
 	if st.ProxyMode != "custom" || st.ProxyURL != "socks5://127.0.0.1:7890" {
 		t.Errorf("stored %q %q, want custom socks5://127.0.0.1:7890", st.ProxyMode, st.ProxyURL)
 	}
-	// 不使用代理的主机: comma-separated, saved as entries
-	h.see("不使用代理的主机")
-	h.fillRow("不使用代理的主机", "*.corp.example, 10.0.0.0/8 mail.lan")
+	// Bypass proxy for: comma-separated, saved as entries
+	h.see("Bypass proxy for")
+	h.fillRow("Bypass proxy for", "*.corp.example, 10.0.0.0/8 mail.lan")
 	h.until("bypass saved", func() bool {
 		return slices.Equal(h.app.settings.ProxyBypass, []string{"*.corp.example", "10.0.0.0/8", "mail.lan"})
 	})
-	pick("不使用代理")
+	pick("No proxy")
 	h.until("proxy mode off once more", func() bool { return h.app.settings.ProxyMode == "off" })
-	if h.tt.HasText("不使用代理的主机") {
-		t.Error("the bypass field shows with 不使用代理")
+	if h.tt.HasText("Bypass proxy for") {
+		t.Error("the bypass field shows with No proxy")
 	}
-	pick("自定义")
+	pick("Custom")
 	h.until("custom for the credentials", func() bool { return h.app.settings.ProxyMode == "custom" })
 
 	// the username and password save; the password goes to the keychain and never shows back
@@ -225,8 +225,8 @@ func TestSettingsProxyMode(t *testing.T) {
 		}
 		return ""
 	}
-	h.fillRow("用户名", "alice")
-	h.fillRow("密码", "pr0xy-pass")
+	h.fillRow("Username", "alice")
+	h.fillRow("Password", "pr0xy-pass")
 	t.Cleanup(func() { // what the page saved, should the wait below time out
 		if t.Failed() {
 			t.Logf("settings user %q set %v; proxy user %q; draft pass %q sent %q", h.app.settings.ProxyUser, h.app.settings.ProxyPasswordSet, proxyUser(), p.proxy.pass, p.proxy.sent)
@@ -243,19 +243,19 @@ func TestSettingsProxyMode(t *testing.T) {
 	if p.proxy.pass != "" || !h.app.settings.ProxyPasswordSet {
 		t.Errorf("the password field shows %q, kept %v; want empty, kept", p.proxy.pass, h.app.settings.ProxyPasswordSet)
 	}
-	// a saved password, shown only as the placeholder, clears with 清除
-	h.click("清除")
+	// a saved password, shown only as the placeholder, clears with Clear
+	h.click("Clear")
 	h.until("saved password cleared", func() bool { return proxyUser() == "alice" && !h.app.settings.ProxyPasswordSet })
-	if h.tt.HasText("清除") {
-		t.Error("清除 shows with no password saved")
+	if h.tt.HasText("Clear") {
+		t.Error("Clear shows with no password saved")
 	}
 	// erasing what was typed removes it
-	h.fillRow("密码", "x")
+	h.fillRow("Password", "x")
 	h.until("replaced", func() bool { return proxyUser() == "alice:x" })
 	h.tt.Command("selectAll")
 	h.tt.Key(0, ui.KeyBackspace)
 	h.until("password removed", func() bool { return proxyUser() == "alice" })
-	for _, q := range []string{"代理", "proxy"} {
+	for _, q := range []string{"Proxy", "proxy"} {
 		if m := p.matching(q); !slices.Contains(m.apps, "general") {
 			t.Errorf("%s: %+v, want general", q, m)
 		}

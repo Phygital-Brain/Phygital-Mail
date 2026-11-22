@@ -100,7 +100,7 @@ func maskHook(ctx context.Context, m *mask.Masker, onDevice bool) func(string) (
 	return func(body string) (string, error) { return m.Request(ctx, body) }
 }
 
-// Blocked is the Error of err if 脱敏 blocked its request, else nil.
+// Blocked is the Error of err if masking blocked its request, else nil.
 func Blocked(err error) *Error {
 	var b *mask.BlockedError
 	if !errors.As(err, &b) {

@@ -160,7 +160,7 @@ func (s *Service) classifyBatch(ctx context.Context) (int, error) {
 // unanswerable reports an error that would repeat for this message alone: no
 // valid answer, or the service or judge plugin rejecting the request (a
 // content filter). The message is done with its labels as they are, so one
-// message does not stop the rest; so does a message 脱敏 blocks (拦截). A
+// message does not stop the rest; so does a message masking blocks (Block). A
 // plugin judge that is unavailable or failed (ai.ErrJudgeUnavailable,
 // ai.ErrJudgePlugin) stops the round.
 func unanswerable(err error) bool {

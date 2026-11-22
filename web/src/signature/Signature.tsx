@@ -33,7 +33,7 @@ import { type Doc, type Refusal, signatureSaver } from "./saver";
 /** At most this many images (Go's core.SignatureImagesMax; Save refuses more). */
 const MAX_IMAGES = 4;
 
-/** An image block (`url` a data: URL): inserted with 插入图片 or loaded; pasted ones are dropped. */
+/** An image block (`url` a data: URL): inserted with Insert image or loaded; pasted ones are dropped. */
 function ImageElement(props: PlateElementProps) {
   return (
     <PlateElement {...props}>
@@ -118,7 +118,7 @@ const item = (
 /** The toolbar's other side: a refused save or image, then the HTML toggle (native edits the code). */
 type Mode = { alert?: string; onHTML(): void };
 
-/** The toolbar row: formats, what Go refused, and 「</> HTML」 at the end. */
+/** The toolbar row: formats, what Go refused, and the "</> HTML" button at the end. */
 function Bar({ t, mode, children }: { t: T; mode: Mode; children?: ReactNode }) {
   return (
     <>
@@ -169,7 +169,7 @@ function Disabled({ t }: { t: T }) {
 export type LinkAnswer = { url: string; ok: boolean };
 
 /**
- * 加粗, 斜体, 下划线 | 链接, 插入图片. 链接's address is asked in a native dialog (the page is too
+ * Bold, Italic, Underline | Link, Insert image. Link's address is asked in a native dialog (the page is too
  * short for one); the selection is kept for its answer. An image Go refused is said beside the
  * buttons.
  */

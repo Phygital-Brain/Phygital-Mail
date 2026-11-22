@@ -45,7 +45,7 @@ func (c *client) subscribe(ctx context.Context) (string, error) {
 	return resp.Messages[0].SubscriptionID, nil
 }
 
-// Subscription affinity (spec 多台 CAS): with several Client Access servers
+// Subscription affinity (spec: multiple CAS): with several Client Access servers
 // in front, a subscription lives on one mailbox server, and requests for it
 // reach that server only by the X-BackEndOverrideCookie the first Subscribe
 // sets. Every request of the account carries it once known.

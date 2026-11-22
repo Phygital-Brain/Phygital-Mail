@@ -1,7 +1,7 @@
 // Package imapbackend is the IMAP protocol backend (ADR 0037): it speaks IMAP,
 // with Gmail's extensions, and hands over change sets.
 //
-// Its 服务器位置 (backend.MessageRef) and folder cursors are UIDVALIDITY:UID,
+// Its server location (backend.MessageRef) and folder cursors are UIDVALIDITY:UID,
 // each zero-padded to 10 digits, so the refs of one UIDVALIDITY sort as text
 // by UID. A folder's backend.FolderRef is its name.
 package imapbackend

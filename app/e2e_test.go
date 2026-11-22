@@ -18,21 +18,21 @@ func TestE2EOnboardToReply(t *testing.T) {
 	plaintext(t)
 	h := newHarness(t)
 	h.firstRun()
-	h.click("其他邮箱")
-	h.fill("邮箱地址", "new@example.com")
+	h.click("Other Mail")
+	h.fill("Email address", "new@example.com")
 	h.manualServers()
-	h.fill("密码", "secret")
-	h.click("连接")
-	h.see("连接成功")
-	h.click("开始使用")
+	h.fill("Password", "secret")
+	h.click("Connect")
+	h.see("Connected")
+	h.click("Get started")
 	h.until("the mail page", func() bool { return h.app.route.Page == PageMail && len(h.app.accounts) == 1 })
 	acc := h.app.accounts[0]
 
 	h.env.Deliver(t, acc.ID, "INBOX", coretest.Msg("bob@example.com", acc.Email, "Question", "can you come on Friday?"))
 	h.waitMail("the delivered mail", func() bool { return h.tt.HasText("Question") })
 	h.click("Question")
-	h.see("全部回复") // the message is open, in the list's place
-	h.click("回复")
+	h.see("Reply all") // the message is open, in the list's place
+	h.click("Reply")
 	id := h.composeOpened(0)
 	if h.app.route.Page != PageMail {
 		t.Fatalf("the main window left the mail page: %+v", h.app.route)
@@ -88,11 +88,11 @@ func TestE2EQuickReplyAndDraftsList(t *testing.T) {
 	}
 
 	h.advance(time.Second)
-	h.click("后退") // to the list
-	h.folder("草稿")
+	h.click("Back") // to the list
+	h.folder("Drafts")
 	h.see("Re: Lunch")
 	h.click("Re: Lunch")
-	h.click("继续编辑")
+	h.click("Continue editing")
 	call := fmt.Sprint("OpenCompose ", id)
 	h.until("the same draft opened again", func() bool {
 		return len(slices.DeleteFunc(h.plat.Calls(), func(c string) bool { return c != call })) == 2

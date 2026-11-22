@@ -119,7 +119,7 @@ type config struct {
 	imap             []testmail.Option
 }
 
-// WithRecognitionModelSources has the Service download 识别模型's files from urls
+// WithRecognitionModelSources has the Service download the recognition model's files from urls
 // (core.Options.RecognitionModelSources), as httptest servers'.
 func WithRecognitionModelSources(urls ...string) Option {
 	return func(c *config) { c.recognitionModel = urls }
@@ -135,17 +135,17 @@ func WithSystemTranslator(t core.SystemTranslator) Option { return func(c *confi
 
 // WithConfirmWindow is the GUI's Service: a ui client is connected for the
 // whole test (core.WithUISession), so a window can confirm phygital-mail mcp's sends.
-// Without it 每次确认 refuses them, as headless with no notification.
+// Without it Confirm each time refuses them, as headless with no notification.
 func WithConfirmWindow() Option { return func(c *config) { c.confirm = true } }
 
 // WithMCPSendNotify is the backend's Service: with no ui client connected, a
-// 每次确认 request posts a notification (core.Options.NotifyMCPSend) and waits.
+// Confirm each time request posts a notification (core.Options.NotifyMCPSend) and waits.
 func WithMCPSendNotify() Option { return func(c *config) { c.notifyMCP = true } }
 
 // WithUnsubscribeClient sends one-click unsubscribes with c, as one reaching an httptest server.
 func WithUnsubscribeClient(c *http.Client) Option { return func(cfg *config) { cfg.unsub = c } }
 
-// WithRecognizer reads for 识别模型 with r (core.Options.Recognizer).
+// WithRecognizer reads for the recognition model with r (core.Options.Recognizer).
 func WithRecognizer(r mask.Recognizer) Option { return func(c *config) { c.model = r } }
 
 // WithoutUIDPlus gives every account an IMAP server without UIDPLUS: it
@@ -199,7 +199,7 @@ func New(t testing.TB, opts ...Option) *Env {
 	if cfg.notifyMCP {
 		notifyMCP = func(int64) bool { return true }
 	}
-	svc, err := core.New(context.Background(), core.Options{NotifyMCPSend: notifyMCP, EWSNet: ewsNet, DataDir: dir, AutoSync: cfg.autoSync, SystemLanguage: "zh-CN", ImageClient: imageClient,
+	svc, err := core.New(context.Background(), core.Options{NotifyMCPSend: notifyMCP, EWSNet: ewsNet, DataDir: dir, AutoSync: cfg.autoSync, SystemLanguage: "en", ImageClient: imageClient,
 		Registry: cfg.registry, AppVersion: "1.2.0", SystemTranslator: cfg.sys, UnsubscribeClient: cfg.unsub, Recognizer: cfg.model,
 		RecognitionModelSources: cfg.recognitionModel, RecognitionModelClient: &http.Client{Transport: imageClient.Transport}})
 	if err != nil {

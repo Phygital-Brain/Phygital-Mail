@@ -49,21 +49,21 @@ const (
 	ViewExceptionAdded   = "added"
 	ViewExceptionRemoved = "removed"
 
-	// ViewGroupOther is the ID of a view's 其他: its conversations in no group.
+	// ViewGroupOther is the ID of a view's Other group: its conversations in no group.
 	ViewGroupOther = "other"
 )
 
 // View limits: the document stays a list of choices, not a language.
 const (
 	MaxViewGroups    = 20
-	MaxViewWaitDays  = 29 // 回复状态 reads replyStatusDays days back
+	MaxViewWaitDays  = 29 // reply status reads replyStatusDays days back
 	MaxViewDateDays  = 3650
 	maxViewIconBytes = 64
 )
 
 // SavedViewDoc is what a view shows: conversations of Account (0:
 // every account) meeting Match of Conditions, placed in the first of Groups they
-// meet, the rest in 其他. As in a rule, no conditions is met by all.
+// meet, the rest in Other. As in a rule, no conditions is met by all.
 type SavedViewDoc struct {
 	Version    int             `json:"version"`
 	Account    int64           `json:"account,omitempty"`
@@ -102,7 +102,7 @@ type ViewRow struct {
 	Manual      bool
 }
 
-// ViewGroupPage is one page of a group or of 其他; Total counts all of it.
+// ViewGroupPage is one page of a group or of Other; Total counts all of it.
 type ViewGroupPage struct {
 	ID         string
 	Name       string
@@ -111,7 +111,7 @@ type ViewGroupPage struct {
 	NextCursor string
 }
 
-// ViewContents is a view's non-empty groups, in order, then 其他.
+// ViewContents is a view's non-empty groups, in order, then Other.
 type ViewContents struct {
 	Groups []ViewGroupPage
 }
@@ -124,7 +124,7 @@ type ViewException struct {
 }
 
 // ViewReason says why a conversation is in a view: the group it is
-// in ("" for none, or 其他), the condition it met, and whether it was added by
+// in ("" for none, or Other), the condition it met, and whether it was added by
 // hand. Condition is the zero value for a hand-added one.
 type ViewReason struct {
 	Member    bool
@@ -441,7 +441,7 @@ func (e *viewEval) fieldSQL(c RuleCondition) (string, []any, bool) {
 }
 
 // placedThread is a conversation in a view: group is its index in the
-// document's groups, -1 for 其他.
+// document's groups, -1 for Other.
 type placedThread struct {
 	id, date int64
 	group    int
@@ -481,7 +481,7 @@ func (s *Service) placed(ctx context.Context, e *viewEval, viewID int64, d Saved
 	args = append(args, addedArg)
 	where := e.inThread("1")
 	if needsStatus(d.Match, d.Conditions) {
-		// Only conversations with a 回复状态 can meet them, so all history isn't walked.
+		// Only conversations with a reply status can meet them, so all history isn't walked.
 		ids := slices.Clone(exceptions[ViewExceptionAdded])
 		for id := range e.statuses {
 			ids = append(ids, id)
@@ -509,7 +509,7 @@ func (s *Service) placed(ctx context.Context, e *viewEval, viewID int64, d Saved
 	return out, nil
 }
 
-// needsStatus is whether only a conversation with a 回复状态 can meet match of conds.
+// needsStatus is whether only a conversation with a reply status can meet match of conds.
 func needsStatus(match string, conds []RuleCondition) bool {
 	reply := func(c RuleCondition) bool {
 		if c.Group != nil {
@@ -599,7 +599,7 @@ func (s *Service) groupPage(ctx context.Context, e *viewEval, d SavedViewDoc, al
 }
 
 // fillRecipients names a conversation of only the user's mail by who it went
-// to: a row saying "Me" would tell nothing, and 待跟进 is full of them.
+// to: a row saying "Me" would tell nothing, and To follow up is full of them.
 func (s *Service) fillRecipients(ctx context.Context, e *viewEval, items []ThreadSummary) error {
 	if len(items) == 0 {
 		return nil
@@ -676,7 +676,7 @@ func (s *Service) contents(ctx context.Context, viewID, rev int64, d SavedViewDo
 	for i := 0; i <= len(d.Groups); i++ {
 		index := i
 		if i == len(d.Groups) {
-			index = -1 // 其他 comes last
+			index = -1 // Other comes last
 		}
 		g, err := s.groupPage(ctx, e, d, all, index, rev, "", limit)
 		if err != nil {
@@ -690,7 +690,7 @@ func (s *Service) contents(ctx context.Context, viewID, rev int64, d SavedViewDo
 }
 
 // ViewContents lists a view: its non-empty groups, in order, then
-// 其他, each with its total and a first page of limit conversations.
+// Other, each with its total and a first page of limit conversations.
 func (s *Service) ViewContents(ctx context.Context, id int64, limit int) (ViewContents, error) {
 	ctx, end, err := s.begin(ctx, 0)
 	if err != nil {
@@ -704,7 +704,7 @@ func (s *Service) ViewContents(ctx context.Context, id int64, limit int) (ViewCo
 	return s.contents(ctx, b.ID, b.Revision, b.Doc, limit)
 }
 
-// ViewGroupPage is the next page of one group, or of 其他 (ViewGroupOther).
+// ViewGroupPage is the next page of one group, or of Other (ViewGroupOther).
 // A cursor from before an edit to the view gives the first page.
 func (s *Service) ViewGroupPage(ctx context.Context, id int64, groupID, cursor string, limit int) (ViewGroupPage, error) {
 	ctx, end, err := s.begin(ctx, 0)
@@ -1073,7 +1073,7 @@ func (s *Service) markArchived(ctx context.Context, marks map[int64]archiveMark)
 
 // ArchiveMessages moves the messages to folderID, the archive folder of their
 // account, and marks the conversations whose newest message is among them, so
-// that 回复状态 leaves them until newer mail comes. Gmail removes INBOX only;
+// that reply status leaves them until newer mail comes. Gmail removes INBOX only;
 // folderID may be 0 when All Mail is hidden.
 func (s *Service) ArchiveMessages(ctx context.Context, ids []int64, folderID int64) (ArchiveUndo, error) {
 	ctx, end, err := s.begin(ctx, 0)
@@ -1259,10 +1259,10 @@ var (
 		"de": "Newsletter", "fr": "Newsletters", "es": "Boletines", "pt": "Newsletters", "it": "Newsletter", "ru": "Рассылки", "nl": "Nieuwsbrieven", "pl": "Newslettery", "tr": "Bültenler", "vi": "Bản tin"})
 )
 
-// toHandleLeavesOut are the labels 待处理 leaves out: nobody replies to them.
+// toHandleLeavesOut are the labels To handle leaves out: nobody replies to them.
 var toHandleLeavesOut = []string{"otp", "notice", "newsletter"}
 
-// toHandleDoc is 待处理, in lang, leaving out those of toHandleLeavesOut that exist: a view like any other.
+// toHandleDoc is To handle, in lang, leaving out those of toHandleLeavesOut that exist: a view like any other.
 func (s *Service) toHandleDoc(ctx context.Context, lang string) (SavedViewDoc, error) {
 	rows, err := s.db.Query(ctx, "SELECT slug FROM labels")
 	if err != nil {
@@ -1286,7 +1286,7 @@ func (s *Service) toHandleDoc(ctx context.Context, lang string) (SavedViewDoc, e
 	return d, nil
 }
 
-// seedSavedViews writes 待处理 once, in the UI language (the default one when
+// seedSavedViews writes To handle once, in the UI language (the default one when
 // none is known yet). From then on it is the user's: one they deleted stays gone.
 func (s *Service) seedSavedViews(ctx context.Context) error {
 	rows, err := s.db.Query(ctx, "SELECT 1 FROM meta WHERE key = 'saved_views_seeded'")

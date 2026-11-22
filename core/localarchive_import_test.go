@@ -173,7 +173,7 @@ func TestImportEMLJoinsContactsUnifiedInboxAndSearch(t *testing.T) {
 func TestImportEMLDecodesGBK(t *testing.T) {
 	s := newTestService(t)
 	acc, inbox := newArchive(t, s)
-	// 张三, 会议纪要 and 明天下午开会 in GBK.
+	// A Chinese name, subject and body in GBK.
 	body := []byte{0xc3, 0xf7, 0xcc, 0xec, 0xcf, 0xc2, 0xce, 0xe7, 0xbf, 0xaa, 0xbb, 0xe1}
 	raw := append([]byte("Message-ID: <gbk@example.com>\r\nFrom: =?GBK?B?1cXI/Q==?= <zs@example.com>\r\nTo: me@example.com\r\nSubject: =?GBK?B?u+HS6bzN0qo=?="+
 		"\r\nDate: Mon, 02 Jan 2006 15:04:05 +0800\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=GBK\r\nContent-Transfer-Encoding: 8bit\r\n\r\n"), body...)
@@ -259,10 +259,10 @@ func importOne(t *testing.T, s *core.Service, acc core.Account, inbox core.Folde
 }
 
 // billsRule saves a rule on mail whose subject has "invoice", its label
-// actions putting on a new label Bills.
+// actions putting on a new label Invoices.
 func billsRule(t *testing.T, s *core.Service, actions ...core.RuleAction) (core.Label, int64) {
 	t.Helper()
-	l, err := s.CreateLabel(ctx, core.LabelInput{Name: "Bills", Color: "gray", Icon: "folder-3"})
+	l, err := s.CreateLabel(ctx, core.LabelInput{Name: "Invoices", Color: "gray", Icon: "folder-3"})
 	require.NoError(t, err)
 	for i := range actions {
 		if actions[i].Kind == core.ActionLabel {

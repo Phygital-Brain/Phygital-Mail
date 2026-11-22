@@ -46,7 +46,7 @@ const avatarStyle = (name: string) => ({
 
 /**
  * A mail as a card: a small avatar on the sender line with the date, the subject and a snippet,
- * then 查看邮件 / 引用邮件 for the actions it is given: along its foot (in a popover), or, as a
+ * then View mail / Quote mail for the actions it is given: along its foot (in a popover), or, as a
  * card in an answer (card), framed, no wider than it needs, the actions taking the date's place
  * on its sender line on hover or focus. With messageId, the sender's avatar (phygital-mail-img://a<id>,
  * under the message's image policy) covers the initial once it loads.

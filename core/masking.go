@@ -15,16 +15,16 @@ import (
 	"github.com/egoist/mygo/plugins/sqlite"
 )
 
-// What 脱敏 does with a category's values (MaskCategory.Action): 遮住 sends
-// placeholders (the default; "" too); 仅警告 sends them as they are and
-// records them; 拦截 sends nothing of the request.
+// What masking does with a category's values (MaskCategory.Action): Mask sends
+// placeholders (the default; "" too); Warn only sends them as they are and
+// records them; Block sends nothing of the request.
 const (
 	MaskMask  = mask.Mask
 	MaskWarn  = mask.Warn
 	MaskBlock = mask.Block
 )
 
-// What found a masking record's value (MaskRecord.Source): a rule, or 识别模型.
+// What found a masking record's value (MaskRecord.Source): a rule, or the recognition model.
 const (
 	MaskSourceRule       = mask.SourceRule
 	MaskSourceRecognizer = mask.SourceRecognizer
@@ -48,7 +48,7 @@ const (
 const maskLogDays = 30
 
 // MaskRecord is a value a request to a model service or a translation
-// plugin held (脱敏记录): which request (the values of one share it; 0 for
+// plugin held (masking log): which request (the values of one share it; 0 for
 // records kept from before requests were told apart) and feature sent it,
 // its kind and category ("": the user's own), its first character and
 // length, never the value; what was done with it (MaskMask, MaskWarn or
@@ -82,7 +82,7 @@ func (s *Service) MaskingLog(ctx context.Context) ([]MaskRecord, error) {
 	return out, nil
 }
 
-// ClearMaskingLog deletes the masking log (清空记录).
+// ClearMaskingLog deletes the masking log (Clear log).
 func (s *Service) ClearMaskingLog(ctx context.Context) error {
 	ctx, end, err := s.begin(ctx, 0)
 	if err != nil {
@@ -120,7 +120,7 @@ func (s *Service) recordMasking(feature string, hits []mask.Hit) {
 }
 
 // MaskBlocked is the categories (mask's names) whose values blocked err's
-// request (拦截), nil if masking did not block it.
+// request (Block), nil if masking did not block it.
 func MaskBlocked(err error) []string {
 	var b *mask.BlockedError
 	if errors.As(err, &b) {
@@ -133,7 +133,7 @@ func MaskBlocked(err error) []string {
 	return nil
 }
 
-// The user's rules (自定义正则) as mask has them, for the UI, which reaches
+// The user's rules (custom regex) as mask has them, for the UI, which reaches
 // core only through its own package.
 type (
 	// MaskRule is one of the user's patterns, masking what it finds as its kind.
@@ -162,17 +162,17 @@ func CheckMasking(rules []MaskRule, allow []string, kept ...MaskRule) error {
 	return mask.Check(mask.Config{Rules: rules, Allow: allow}, kept...)
 }
 
-// MaskCategory is one category of 脱敏: whether it is found, and what is
+// MaskCategory is one category of masking: whether it is found, and what is
 // done with its values (MaskMask, MaskWarn or MaskBlock).
 type MaskCategory struct {
 	On     bool
 	Action string
 }
 
-// MaskCategories are 脱敏's categories, as mask names them.
+// MaskCategories are masking's categories, as mask names them.
 type MaskCategories struct {
 	Secrets, IDs, Codes, Phones, Emails, Names MaskCategory
-	// Addresses and Accounts only 识别模型 finds: off, they find nothing.
+	// Addresses and Accounts only the recognition model finds: off, they find nothing.
 	Addresses, Accounts MaskCategory
 }
 
@@ -246,7 +246,7 @@ func (s *Service) refreshKnownMaskNames(ctx context.Context) {
 	}
 }
 
-// masker is the Service's 脱敏 (docs/adr/0025-mask-at-cloud-egress.md),
+// masker is the Service's masking (docs/adr/0025-mask-at-cloud-egress.md),
 // created on first use. Its key is kept in the database: a value keeps its
 // placeholder across restarts, and the key moves with the data directory,
 // whose database holds the mail anyway.
@@ -286,8 +286,8 @@ func (s *Service) masker() (*mask.Masker, error) {
 }
 
 // maskingChanged masks as st says from the next request on, once the
-// masker exists; 识别模型 turned off lets go of it. Lost files of
-// 识别模型 that failed to come down again are tried again from then on.
+// masker exists; the recognition model turned off lets go of it. Lost files of
+// the recognition model that failed to come down again are tried again from then on.
 func (s *Service) maskingChanged(st Settings) {
 	s.maskMu.Lock()
 	defer s.maskMu.Unlock()
@@ -303,7 +303,7 @@ func (s *Service) maskingChanged(st Settings) {
 	}
 }
 
-// setMasker masks with m as st says, with r as 识别模型: a config m
+// setMasker masks with m as st says, with r as the recognition model: a config m
 // refuses leaves its last.
 func (st Settings) setMasker(m *mask.Masker, r mask.Recognizer) error {
 	m.SetOn(st.Masking)
@@ -313,7 +313,7 @@ func (st Settings) setMasker(m *mask.Masker, r mask.Recognizer) error {
 }
 
 // PreviewMasking is text as it would go to a model off this device under
-// st's 脱敏 settings, saved or not (实时预览). It stores nothing and leaves
+// st's masking settings, saved or not (live preview). It stores nothing and leaves
 // the Service's masker alone: its placeholders are a throwaway key's.
 func (s *Service) PreviewMasking(ctx context.Context, st Settings, text string) (string, error) {
 	s.maskMu.Lock()

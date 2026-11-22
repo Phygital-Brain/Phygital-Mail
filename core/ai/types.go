@@ -91,9 +91,9 @@ const (
 	// CodeIncomplete: the service ended the reply abnormally (cut off at the
 	// output limit, filtered, failed part-way); nothing of it is kept.
 	CodeIncomplete Code = "incomplete"
-	// CodeBlocked: 脱敏 sent nothing, for the request held values of the
+	// CodeBlocked: masking sent nothing, for the request held values of the
 	// categories Detail lists (mask's names, comma-separated) the user set
-	// to 拦截.
+	// to Block.
 	CodeBlocked Code = "blocked"
 )
 
@@ -161,7 +161,7 @@ type Request struct {
 	// Session, if set, keys the service's prompt cache for a conversation's runs.
 	Session string
 	// Raw: a one-off's reply comes as the model wrote it, its placeholders
-	// (脱敏) and all, for a caller that parses it (JSON) restores the values
+	// (masking) and all, for a caller that parses it (JSON) restores the values
 	// in what it parsed: a value with a quote or a line break would break it.
 	Raw bool
 }

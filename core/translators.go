@@ -331,7 +331,7 @@ func (s *Service) runPluginTranslate(ctx context.Context, end func(), plugin str
 // a script plugin's error counts as an action's does, a native one's error
 // envelope is its answer (plugins.IsNativeFailure), and a wrong number of
 // texts always counts. The plugin is a service off this device: it gets the
-// texts masked (脱敏, docs/adr/0025-mask-at-cloud-egress.md), and its
+// texts masked (masking, docs/adr/0025-mask-at-cloud-egress.md), and its
 // translations and errors are restored however it changed the placeholders.
 func (s *Service) callTranslator(ctx context.Context, plugin string, tr translator, rp *runningPlugin, b boundTranslator, req translateRequest) (translateResult, error) {
 	if !req.masked {

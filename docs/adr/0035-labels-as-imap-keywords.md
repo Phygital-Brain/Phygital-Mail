@@ -2,25 +2,25 @@
 status: proposed
 ---
 
-# 标签可按账户同步成 IMAP 关键字
+# Labels can sync to IMAP keywords per account
 
-别的客户端、脚本和分拣邮件的 agent 用 IMAP 关键字给邮件打标记，Phygital Mail 以前看不到；Phygital Mail 的标签也只在本地，它们看不到。现在每个账户有一个开关「将标签同步为 IMAP 关键词」，默认关闭。打开后，这个账户的标签和服务器上的关键字互相跟随。
+Other clients, scripts and mail-sorting agents mark mail with IMAP keywords, and Phygital Mail could not see them. Labels in Phygital Mail were also local only, so those tools could not see them. Now each account has a switch, "Sync labels as IMAP keywords", off by default. When it is on, the labels of that account and the keywords on the server follow each other.
 
-这份 ADR 修订 [0014](0014-labels-local-manual-wins.md)：标签默认仍只存在本地，打开开关的账户例外。手动优先不变。
+This ADR revises [0014](0014-labels-local-manual-wins.md). Labels still stay local by default, and accounts with the switch on are the exception. Manual wins is unchanged.
 
-- **关键字就是 slug。** 不是系统标记（`\Seen`）、不以 `$` 开头、也不是垃圾邮件标记的关键字，小写后就是标签的 slug。没有这个 slug 的标签就新建一个；名字被占用时加「 (imap)」，这个名字也被占用就不建。导入的记录来源为 `imap`。
-- **服务器到本地。** 每轮同步后、以及开关刚打开时导入。关键字被去掉，来源为 `imap` 的标签随之去掉；手动、规则和模型打的标签不被导入改动。新邮件因关键字得到标签时，像模型打的一样触发标签规则。
-- **本地到服务器。** 用户手动打上或去掉标签时，经现有的标记操作队列推送关键字。删除标签时先从服务器去掉它的关键字，否则下轮同步会把标签建回来。推送失败只记日志，标签照样生效。
-- **用户新建的标签不同步。** 它们的 slug 是 `u` 加本地 id，在每台设备上指向不同的标签，作为关键字会被别的设备认错。要同步它们，需要先有跨设备稳定的 slug。
-- **关闭只停止同步。** 已导入的标签和服务器上已有的关键字都保留。
+- **A keyword is a slug.** A keyword that is not a system flag (`\Seen`), does not start with `$`, and is not a spam flag becomes the slug of a label after lowercasing. If no label has this slug, one is created. If the name is taken, " (imap)" is added. If that name is also taken, no label is created. Imported records have the source `imap`.
+- **Server to local.** Import runs after each sync round and right when the switch is turned on. When a keyword is removed, the label with source `imap` is removed too. Labels set manually, by rules or by the model are not changed by import. When a new mail gets a label from a keyword, label rules run as if the model had set it.
+- **Local to server.** When the user sets or removes a label manually, the keyword is pushed through the existing flag operation queue. When a label is deleted, its keyword is first removed from the server. Otherwise the next sync would create the label again. A failed push is only logged, and the label still takes effect.
+- **Labels the user creates are not synced.** Their slug is `u` plus the local id, which points to a different label on each device, so another device would misread it as a keyword. To sync them, a slug that is stable across devices is needed first.
+- **Turning it off only stops sync.** Labels already imported and keywords already on the server are kept.
 
 ## Considered Options
 
-- **全局开关**：服务器是否支持自定义关键字、要不要和别的工具共享，都因账户而异。
-- **默认打开**：会改变已有用户的行为，把原本只在本地的分类写到服务器。
-- **按 `PERMANENTFLAGS` 是否含 `\*` 自动判断**：同步只用只读 SELECT，拿不到可写时的 `PERMANENTFLAGS`。不支持的服务器上推送的关键字不会留下，标签仍在本地，后果有限。
+- **A global switch**: whether a server supports custom keywords, and whether to share them with other tools, differs by account.
+- **On by default**: it would change the behavior for existing users and write categories that were local only to the server.
+- **Detect automatically from whether `PERMANENTFLAGS` contains `\*`**: sync uses only a read-only SELECT, which does not give the writable `PERMANENTFLAGS`. On a server that does not support it, the pushed keyword does not stay, the label stays local, and the impact is limited.
 
 ## Consequences
 
-- 打开开关的账户，手动打标签会写入用户自己的 IMAP 服务器，不经过新的审批。这和已读、星标的同步是同一条路径，不涉及新的主机。开关只在设置界面和用户自己的程序（`UpdateAccount`，`full`）里能改，助手、插件和 `phygital-mail mcp` 改不了。
-- 每轮同步都会读一遍账户里带标记的邮件。邮件很多时再改成只处理本轮标记变了的邮件。
+- For an account with the switch on, labeling by hand writes to the user's own IMAP server without a new approval. This is the same path as read and star sync and involves no new host. The switch can be changed only in the settings UI and in the user's own program (`UpdateAccount`, `full`). The Assistant, plugins and `phygital-mail mcp` cannot change it.
+- Each sync round reads the flagged mail in the account once. When there is a lot of mail, this should change to handle only mail whose flags changed in this round.
