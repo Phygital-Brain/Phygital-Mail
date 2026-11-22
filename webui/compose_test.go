@@ -21,13 +21,14 @@ import (
 )
 
 type fixture struct {
-	e    *coretest.Env
-	acc  core.Account
-	c    *Compose
-	win  int
-	page *ComposePage
-	pick func() ([]string, error) // what the file dialog returns
-	done []int                    // windows OnDone fired for
+	e     *coretest.Env
+	acc   core.Account
+	c     *Compose
+	win   int
+	page  *ComposePage
+	pick  func() ([]string, error) // what the file dialog returns
+	done  []int                    // composes OnDone fired for
+	pages *Pages                   // f.ctx(n) is compose page n (n ≤ fixturePages)
 
 	evMu sync.Mutex
 	evs  map[int][]AssistantEvent // AssistantStream events emitted, by window
@@ -36,17 +37,14 @@ type fixture struct {
 // newFixture is a ready Compose with one account; calls come from f.win.
 func newFixture(t *testing.T, opts ...coretest.Option) *fixture {
 	t.Helper()
-	f := &fixture{e: coretest.New(t, opts...), win: 1, c: NewCompose()}
+	f := &fixture{e: coretest.New(t, opts...), win: 1, c: NewCompose(), pages: composePages()}
 	f.acc = f.e.AddAccount(t, "alice@example.com")
 	f.c.SetService(uiService(t, f.e))
 	f.page = NewComposePage(f.c, PageDeps{
-		WinOf: func(ctx context.Context) (int, bool) {
-			w, ok := ctx.Value(winKey{}).(int)
-			return w, ok
-		},
+		Pages:     f.pages,
 		PickFiles: func(context.Context, int) ([]string, error) { return f.pick() },
 		Emit: func(tg Target, ev AssistantEvent) {
-			win := tg.Window
+			win := tg.Page
 			f.evMu.Lock()
 			defer f.evMu.Unlock()
 			if f.evs == nil {
@@ -60,6 +58,34 @@ func newFixture(t *testing.T, opts ...coretest.Option) *fixture {
 }
 
 type winKey struct{}
+
+// fixturePages is how many compose pages composePages registers.
+const fixturePages = 64
+
+// composePages is a registry whose page n, the context f.ctx(n) names, is
+// registered as a compose page of ID n, for n from 1 to fixturePages.
+func composePages() *Pages {
+	p := NewPages(func(ctx context.Context) any { return ctx.Value(winKey{}) })
+	for n := 1; n <= fixturePages; n++ {
+		if id := p.Register(n, ComposeRole); id != n {
+			panic("compose page IDs are not the keys")
+		}
+	}
+	return p
+}
+
+// fixedPage is a registry where every call comes from one compose page, of
+// ID id.
+func fixedPage(id int) *Pages {
+	p := NewPages(func(context.Context) any { return "page" })
+	for range id {
+		p.Register("page", ComposeRole)
+	}
+	return p
+}
+
+// noPage is a registry where no call comes from a registered page.
+func noPage() *Pages { return NewPages(func(context.Context) any { return nil }) }
 
 func (f *fixture) ctx(win int) context.Context {
 	return context.WithValue(context.Background(), winKey{}, win)
@@ -202,8 +228,8 @@ func TestComposeCallerWithoutDraftRefused(t *testing.T) {
 	check(2)
 	f.c.Detach(1)
 	check(1)
-	_, err := f.page.Load(context.Background()) // no caller window at all
-	assert.ErrorIs(t, err, ErrNoDraft)
+	_, err := f.page.Load(context.Background()) // no calling page at all
+	assert.ErrorIs(t, err, ErrWrongPage)
 }
 
 func TestComposeClosedHook(t *testing.T) {
@@ -221,7 +247,7 @@ func TestComposeClosedHook(t *testing.T) {
 func TestComposeNotReady(t *testing.T) {
 	c := NewCompose()
 	c.Attach(1, 1)
-	p := NewComposePage(c, PageDeps{WinOf: func(context.Context) (int, bool) { return 1, true }})
+	p := NewComposePage(c, PageDeps{Pages: fixedPage(1)})
 	_, err := p.Load(t.Context())
 	assert.ErrorIs(t, err, ErrNotReady)
 }
@@ -256,7 +282,7 @@ func TestComposeBoundSurface(t *testing.T) {
 		names = append(names, typ.Method(i).Name)
 	}
 	sort.Strings(names)
-	assert.Equal(t, []string{"AddAttachments", "Answer", "Ask", "AssistantInfo", "CheckCited", "Closed", "Decide", "DecideAll", "DecideWithArgs", "Finish", "Follow", "Latest", "Load",
+	assert.Equal(t, []string{"AddAttachments", "Answer", "Ask", "AssistantInfo", "CheckCited", "Closed", "Decide", "DecideAll", "DecideWithArgs", "Finish", "Follow", "Latest", "Leave", "Load",
 		"Models", "OpenCited", "OpenLink", "OpenModels", "PopupMenu", "RemoveAttachment", "Review", "Rewrite", "Save", "SearchContacts", "SearchMail", "Send", "SetAccount",
 		"SetModel", "Skill", "Stop", "TitleBar", "Toast", "ToastBar", "Undo"}, names)
 }
@@ -699,7 +725,7 @@ func TestComposePopupMenu(t *testing.T) {
 	}
 	var got shown
 	p := NewComposePage(NewCompose(), PageDeps{
-		WinOf: func(context.Context) (int, bool) { return 3, true },
+		Pages: fixedPage(3),
 		PopupMenu: func(win int, entries []MenuEntry, x, y int) string {
 			got = shown{win, x, y, entries}
 			return "later"
@@ -714,8 +740,8 @@ func TestComposePopupMenu(t *testing.T) {
 	_, err = p.PopupMenu(t.Context(), []MenuEntry{{ID: "x", Label: "x", Icon: "not-an-icon"}}, 0, 0)
 	assert.ErrorIs(t, err, ErrBadMenu)
 
-	p = NewComposePage(NewCompose(), PageDeps{WinOf: func(context.Context) (int, bool) { return 0, false }})
+	p = NewComposePage(NewCompose(), PageDeps{Pages: noPage()})
 	id, err = p.PopupMenu(t.Context(), entries, 0, 0)
-	assert.ErrorIs(t, err, ErrNoDraft)
+	assert.ErrorIs(t, err, ErrWrongPage)
 	assert.Equal(t, "", id)
 }

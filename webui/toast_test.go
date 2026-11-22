@@ -23,7 +23,7 @@ func TestComposeToastsGoToNative(t *testing.T) {
 	}
 	var got shown
 	p := NewComposePage(NewCompose(), PageDeps{
-		WinOf:    func(context.Context) (int, bool) { return 3, true },
+		Pages:    fixedPage(3),
 		Toast:    func(win int, kind, text string) { got.win, got.kind, got.text = win, kind, text },
 		ToastBar: func(win int, bar, field ui.Rect) { got.win, got.bar, got.field = win, bar, field },
 		TitleBar: func(win int, title, status string) { got.win, got.title, got.status = win, title, status },
@@ -49,9 +49,9 @@ func TestComposeToastsGoToNative(t *testing.T) {
 	assert.True(t, utf8.ValidString(got.text))
 	assert.LessOrEqual(t, len(got.text), maxLine+len("…"))
 
-	none := NewComposePage(NewCompose(), PageDeps{WinOf: func(context.Context) (int, bool) { return 0, false }})
-	assert.ErrorIs(t, none.Toast(ctx, "", "x"), ErrNoDraft)
-	assert.ErrorIs(t, none.TitleBar(ctx, "x", ""), ErrNoDraft)
+	none := NewComposePage(NewCompose(), PageDeps{Pages: noPage()})
+	assert.ErrorIs(t, none.Toast(ctx, "", "x"), ErrWrongPage)
+	assert.ErrorIs(t, none.TitleBar(ctx, "x", ""), ErrWrongPage)
 }
 
 // The Assistant page's toasts and composer go to native; another role's page, or a

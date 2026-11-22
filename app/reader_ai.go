@@ -399,7 +399,7 @@ func (r *reader) runMenuSkill(sk core.SkillInfo) {
 
 // runAction runs a plugin action on a message. A plugin that may send data
 // out asks first; its result shows in the result card. A draft it returns
-// opens in a compose window even when the reader has moved on since: an
+// opens in the compose even when the reader has moved on since: an
 // action is a command, so switching mail does not cancel it as it does the
 // reader's AI work.
 func (r *reader) runAction(id, title string, msgID int64, approve bool) {
@@ -445,7 +445,7 @@ func (r *reader) runAction(id, title string, msgID int64, approve bool) {
 	})
 }
 
-// quickReply opens a reply draft starting with q in a compose window, even
+// quickReply opens a reply draft starting with q in the compose, even
 // when the reader has moved on since.
 func (r *reader) quickReply(msgID int64, q core.QuickReply) {
 	a := r.p.a

@@ -134,7 +134,8 @@ func gui(ctx context.Context, dataDir, open string) int {
 		}
 		a.NotificationClicked(id) // it shows the window
 	})
-	// Compose pages reach only their own window's draft; bound before Run.
+	// Compose pages reach only their own draft, and only a page registered as
+	// webui.ComposeRole reaches one; bound before Run.
 	pages := webui.NewCompose()
 	// Embedded pages and their roles, by their *mygo.Page.
 	roles := webui.NewPages(func(ctx context.Context) any { return mygo.CallerPage(ctx) })
@@ -159,41 +160,34 @@ func gui(ctx context.Context, dataDir, open string) int {
 			a.OnUI(func() { f(a) }) // dropped once the App closed
 		}
 	}
-	var frames composeFrames // the compose windows' native layers
+	var slot composeSlot // the main window's place for the compose
 	mygo.Bind(webui.NewComposePage(pages, webui.PageDeps{
-		WinOf: func(ctx context.Context) (int, bool) {
-			if w := mygo.CallerWindow(ctx); w != nil {
-				return w.ID(), true
-			}
-			return 0, false
-		},
+		Pages:     roles,
 		PickFiles: pickFiles,
-		PopupMenu: func(winID int, entries []webui.MenuEntry, x, y int) string {
-			f := frames.get(winID)
-			if f == nil {
+		PopupMenu: func(id int, entries []webui.MenuEntry, x, y int) string {
+			f, w := slot.get(id)
+			if f == nil || w == nil {
 				return ""
 			}
-			ox, oy := f.Origin() // the page sits under the native title bar
-			return assistantPopupMenu(mygo.WindowByID(winID), entries, ox+x, oy+y)
+			ox, oy := f.Origin() // the page sits in the main window under the compose's top bar
+			return assistantPopupMenu(w, entries, ox+x, oy+y)
 		},
-		Toast: func(winID int, kind, text string) {
-			if f := frames.get(winID); f != nil {
+		Toast: func(id int, kind, text string) {
+			if f, _ := slot.get(id); f != nil {
 				f.Toast(kind, text)
 			}
 		},
-		ToastBar: func(winID int, bar, field ui.Rect) {
-			if f := frames.get(winID); f != nil {
+		ToastBar: func(id int, bar, field ui.Rect) {
+			if f, _ := slot.get(id); f != nil {
 				f.SetToastBar(bar, field)
 			}
 		},
-		TitleBar: func(winID int, title, status string) {
-			if f := frames.get(winID); f != nil {
+		TitleBar: func(id int, title, status string) {
+			if f, _ := slot.get(id); f != nil {
 				f.SetTitleBar(title, status)
 			}
-			if w := mygo.WindowByID(winID); w != nil {
-				w.SetTitle(title) // the Dock's, the Window menu's and the taskbar's: a page in a view titles nothing
-			}
 		},
+		Leave:       func(int) { windows.Leave(func() {}) }, // the App hears it gone (HideCompose)
 		Emit:        emit,
 		OpenURL:     mygo.Shell.OpenExternal,
 		OpenCompose: openCompose,
@@ -303,15 +297,15 @@ func gui(ctx context.Context, dataDir, open string) int {
 		})
 	}
 	mygo.Bind(webui.NewSignaturePage(sig))
-	var cas cascade
-	composeView := func(f *app.ComposeFrame) func(*ui.Context) {
-		return func(c *ui.Context) {
-			if a != nil { // a compose window opens from the App, which is there by then
-				a.ComposeView(f)(c)
-			}
-		}
-	}
-	windows = webui.NewWindows(pages, func(int64) webui.Window { return newComposeWindow(windows, &cas, &frames, composeView) }, askUnsaved)
+	// The compose shows in the main window, one at a time (One): opening
+	// another, leaving it and quitting each close it through Windows' flush.
+	windows = webui.NewWindows(pages, func(draftID int64) webui.Window {
+		return newInlineCompose(&slot, roles, draftID,
+			func(f *app.ComposeFrame, id int64) { onApp(func(a *app.App) { a.ShowCompose(f, id) }) },
+			func(f *app.ComposeFrame) { onApp(func(a *app.App) { a.HideCompose(f) }) },
+			windows.Closed)
+	}, askUnsaved)
+	windows.One = true
 	mygo.App.WhenReady(func() {
 		lang := "en"
 		if preferred := mygo.App.PreferredLanguages(); len(preferred) > 0 {
@@ -360,8 +354,8 @@ func gui(ctx context.Context, dataDir, open string) int {
 
 			opts := windowOptions(runtime.GOOS)
 			bench.configureWindow(&opts)
-			quitAsked := false // a quit closes the compose windows: their going is not the window's close
-			var mc *mainClose  // set below, before any compose window opens
+			quitAsked := false // a quit closes the compose: its going is not the window's close
+			var mc *mainClose  // set below, before any compose opens
 			plat = &platform{
 				dataDir:   dataDir,
 				svc:       client,
@@ -383,7 +377,7 @@ func gui(ctx context.Context, dataDir, open string) int {
 				defer cancel()
 				err := client.SetComposeOpen(rctx, windows.OpenDrafts())
 				if err != nil {
-					log.Printf("reporting the compose windows: %v", err)
+					log.Printf("reporting the open compose: %v", err)
 				}
 				return err
 			}
@@ -415,9 +409,11 @@ func gui(ctx context.Context, dataDir, open string) int {
 				})
 				go reportOrRetry()
 			}
+			plat.onUI = a.OnUI
 			opts.Content = bench.view(a)
 			win = mygo.NewWindow(opts)
 			plat.win = win
+			slot.setWindow(win)
 			// The Assistant page is registered before it loads (loadAfterSetup):
 			// its first call finds its role.
 			if v, err := win.NewWebView(mygo.WebViewOptions{Transparent: true}); err != nil {
@@ -547,9 +543,9 @@ func gui(ctx context.Context, dataDir, open string) int {
 
 			// Closing the window while the App keeps running in the background
 			// hides it; hidden for hiddenExitAfter, the interface exits, the
-			// backend staying, once no compose window is open; otherwise closing
+			// backend staying, once no compose is open; otherwise closing
 			// quits (mainCloseAction, mainClose). Every quit goes through
-			// quitHook: first the compose windows close, each flushing its page,
+			// quitHook: first the compose closes, flushing its page,
 			// then nq waits for the main window's writes (a failed or slow one
 			// asks first) and quits again. Hiding needs no save.
 			closeApp := func() { // the App drops events from here on: the backend starts another interface for its requests
@@ -564,7 +560,13 @@ func gui(ctx context.Context, dataDir, open string) int {
 					return // the quit's last step closes it
 				}
 				e.PreventDefault()
-				mc.close()
+				if windows.Count() == 0 {
+					mc.close()
+					return
+				}
+				// The compose in the window closes first, flushing its page (a
+				// failed save asks; keeping it keeps the window open).
+				windows.Leave(func() { a.OnUI(mc.close) })
 			})
 			hook := quitHook(windows, nq.onQuit, nq.reset, func() { a.OnUI(func() { quitAsked = false; a.QuitCancelled() }) })
 			mygo.App.OnBeforeQuit(func(e *mygo.QuitEvent) { quitAsked = true; hook(e) })
@@ -631,7 +633,7 @@ func backendOnlyAtLogin(atLogin bool, st core.Settings, err error) bool {
 	return atLogin && err == nil && !st.LaunchAtLogin
 }
 
-// quitApp quits again once the compose windows closed; tests swap it.
+// quitApp quits again once the compose closed; tests swap it.
 var quitApp = quitAgain
 
 // relaunching is whether the quit under way came from mygo.App.Relaunch, as
@@ -666,7 +668,7 @@ func calledByRelaunch() bool {
 }
 
 // quitHook is the one OnBeforeQuit listener: mygo runs every listener even
-// after one prevented the quit. With compose windows open it prevents the
+// after one prevented the quit. With a compose open it prevents the
 // quit, calls reset (the native flush must run after them, again if it ran)
 // and closes them, each flushing its page; once all have gone it quits
 // again, or calls kept when the user kept one. With none it runs native.

@@ -559,3 +559,206 @@ func TestWindowsOnChangeAfterEmptyDelete(t *testing.T) {
 	f.ws.Closed(f.made[0].id)
 	assert.Equal(t, []bool{true}, gone, "told after the empty draft was deleted")
 }
+
+// newOneFixture is winFixture with One: the compose shown in the main
+// window, at most one at a time.
+func newOneFixture(t *testing.T) *winFixture {
+	f := newWinFixture(t)
+	f.ws.One = true
+	return f
+}
+
+// Opening draft B while A is open first closes A as its back button would:
+// A's page flushes, A is saved and released, then B opens.
+func TestWindowsOneOpenSecondClosesFirstSaved(t *testing.T) {
+	f := newOneFixture(t)
+	a, b := f.draft(t, "new", 0), f.draft(t, "new", 0)
+	f.ws.Open(a.ID)
+	w := f.made[0]
+	st, err := f.page.Load(f.ctx(w.id))
+	require.NoError(t, err)
+
+	f.ws.Open(b.ID)
+	require.Len(t, f.made, 1, "B waits for A")
+	assert.EqualValues(t, 1, w.emitted.Load(), "A's page is asked to flush")
+	assert.False(t, f.ws.IsOpen(b.ID))
+	_, err = f.page.Save(f.ctx(w.id), ComposeEdit{Body: "<p>A 的最后一句</p>", Revision: st.Revision})
+	require.NoError(t, err)
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), true))
+
+	assert.True(t, w.destroyed())
+	require.Len(t, f.made, 2, "B opens once A went")
+	assert.True(t, f.ws.IsOpen(b.ID))
+	assert.False(t, f.ws.IsOpen(a.ID))
+	assert.Equal(t, 1, f.ws.Count())
+	assert.Zero(t, f.asked.Load())
+	stored := f.stored(t, a.ID)
+	ed, _, _ := splitOf(stored.HTML)
+	assert.Equal(t, "<p>A 的最后一句</p>", ed)
+	_, err = f.page.Load(f.ctx(f.made[1].id))
+	require.NoError(t, err, "B's page reaches B")
+}
+
+// When A's last input cannot be saved the user is asked; keeping A keeps it
+// open and B does not open (an empty B, made for it, is deleted).
+func TestWindowsOneOpenSecondSaveFailsUserKeeps(t *testing.T) {
+	f := newOneFixture(t)
+	a, b := f.draft(t, "new", 0), f.draft(t, "new", 0)
+	f.ws.Open(a.ID)
+	w := f.made[0]
+	f.ws.Open(b.ID)
+	f.answer.Store(false) // 返回
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), false))
+	assert.EqualValues(t, 1, f.asked.Load())
+	assert.False(t, w.destroyed(), "A stays")
+	require.Len(t, f.made, 1, "B does not open")
+	assert.True(t, f.ws.IsOpen(a.ID))
+	assert.False(t, f.ws.IsOpen(b.ID))
+	_, err := f.e.Svc.GetDraft(t.Context(), b.ID)
+	assert.Error(t, err, "the empty B nothing showed is deleted")
+	_, err = f.e.Svc.GetDraft(t.Context(), a.ID)
+	require.NoError(t, err, "A is kept")
+
+	// A later close is a close of its own: nothing waits to open.
+	f.answer.Store(true)
+	f.ws.Leave(func() {})
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), false))
+	assert.True(t, w.destroyed())
+	assert.Len(t, f.made, 1)
+}
+
+// A B that is not empty is kept when it does not open.
+func TestWindowsOneDroppedDraftWithTextKept(t *testing.T) {
+	f := newOneFixture(t)
+	a := f.draft(t, "new", 0)
+	b := f.setEditable(t, f.draft(t, "new", 0), "<p>写了一半</p>")
+	f.ws.Open(a.ID)
+	w := f.made[0]
+	f.ws.Open(b.ID)
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), false)) // 返回
+	_, err := f.e.Svc.GetDraft(t.Context(), b.ID)
+	require.NoError(t, err)
+}
+
+// Leaving (back, Escape, ⌘[, the rail, another page) flushes and saves,
+// then goes on; with nothing open it goes on at once.
+func TestWindowsOneLeaveFlushesThenGoesOn(t *testing.T) {
+	f := newOneFixture(t)
+	went := 0
+	f.ws.Leave(func() { went++ })
+	assert.Equal(t, 1, went, "nothing open: at once")
+
+	d := f.draft(t, "new", 0)
+	f.ws.Open(d.ID)
+	w := f.made[0]
+	st, err := f.page.Load(f.ctx(w.id))
+	require.NoError(t, err)
+	f.ws.Leave(func() { went++ })
+	f.ws.Leave(func() { went++ }) // a second Escape while it flushes joins
+	assert.EqualValues(t, 1, w.emitted.Load())
+	assert.Equal(t, 1, went, "not before the page answered")
+	_, err = f.page.Save(f.ctx(w.id), ComposeEdit{Body: "<p>离开前</p>", Revision: st.Revision})
+	require.NoError(t, err)
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), true))
+	assert.True(t, w.destroyed())
+	assert.Equal(t, 3, went)
+	assert.Zero(t, f.ws.Count())
+	ed, _, _ := splitOf(f.stored(t, d.ID).HTML)
+	assert.Equal(t, "<p>离开前</p>", ed)
+}
+
+// An empty new draft left by back is deleted, as a closed window's was.
+func TestWindowsOneLeaveDeletesEmptyDraft(t *testing.T) {
+	f := newOneFixture(t)
+	d := f.draft(t, "new", 0)
+	f.ws.Open(d.ID)
+	w := f.made[0]
+	went := false
+	f.ws.Leave(func() { went = true })
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), true))
+	assert.True(t, went)
+	_, err := f.e.Svc.GetDraft(t.Context(), d.ID)
+	assert.Error(t, err)
+}
+
+// A failed save on leaving asks; 返回 stays and the leave never happens.
+func TestWindowsOneLeaveSaveFailsUserKeeps(t *testing.T) {
+	f := newOneFixture(t)
+	f.ws.Open(f.draft(t, "new", 0).ID)
+	w := f.made[0]
+	went := false
+	f.ws.Leave(func() { went = true })
+	f.elapse() // the page never answers: asked after 5 s
+	assert.EqualValues(t, 1, f.asked.Load())
+	assert.False(t, w.destroyed())
+	assert.False(t, went)
+	assert.Equal(t, 1, f.ws.Count())
+}
+
+// Quitting with the compose open runs the same protocol, and a quit while a
+// leave is flushing joins it: both go on once it has gone.
+func TestWindowsOneQuitWhileLeaving(t *testing.T) {
+	f := newOneFixture(t)
+	d := f.draft(t, "new", 0)
+	f.ws.Open(d.ID)
+	w := f.made[0]
+	st, err := f.page.Load(f.ctx(w.id))
+	require.NoError(t, err)
+	went := false
+	f.ws.Leave(func() { went = true })
+	var quit []bool
+	f.ws.CloseAll(func(ok bool) { quit = append(quit, ok) })
+	f.ws.CloseAll(func(ok bool) { quit = append(quit, ok) }) // a second quit: one done
+	assert.EqualValues(t, 1, w.emitted.Load(), "one flush")
+	_, err = f.page.Save(f.ctx(w.id), ComposeEdit{Body: "<p>退出前</p>", Revision: st.Revision})
+	require.NoError(t, err)
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), true))
+	assert.True(t, went)
+	assert.Equal(t, []bool{true}, quit)
+	ed, _, _ := splitOf(f.stored(t, d.ID).HTML)
+	assert.Equal(t, "<p>退出前</p>", ed)
+}
+
+// The last of several drafts asked for while one closes is the one that
+// opens; the ones passed over are dropped (deleted only if empty).
+func TestWindowsOneLastOpenWins(t *testing.T) {
+	f := newOneFixture(t)
+	a, b, c := f.draft(t, "new", 0), f.draft(t, "new", 0), f.draft(t, "new", 0)
+	f.ws.Open(a.ID)
+	w := f.made[0]
+	f.ws.Open(b.ID)
+	f.ws.Open(c.ID)
+	assert.EqualValues(t, 1, w.emitted.Load())
+	require.NoError(t, f.page.Closed(f.ctx(w.id), w.closing(), true))
+	require.Len(t, f.made, 2)
+	assert.True(t, f.ws.IsOpen(c.ID))
+	_, err := f.e.Svc.GetDraft(t.Context(), b.ID)
+	assert.Error(t, err, "the empty B passed over is deleted")
+}
+
+// startWin is a fakeWin whose page loads on Start: it records whether its
+// draft was attached by then.
+type startWin struct {
+	*fakeWin
+	c        *Compose
+	attached bool
+}
+
+func (w *startWin) Start() {
+	_, _, err := w.c.get(w.id)
+	w.attached = err == nil
+}
+
+// A Window that loads its page on Start is started after its draft is
+// attached, so the page's first Load finds it.
+func TestWindowsStartAfterAttach(t *testing.T) {
+	f := newWinFixture(t)
+	var sw *startWin
+	f.ws.newWindow = func(int64) Window {
+		sw = &startWin{fakeWin: &fakeWin{id: 1, ws: f.ws}, c: f.c}
+		return sw
+	}
+	f.ws.Open(f.draft(t, "new", 0).ID)
+	require.NotNil(t, sw)
+	assert.True(t, sw.attached)
+}

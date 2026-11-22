@@ -19,7 +19,7 @@ import (
 
 // draftsView lists the account's local drafts in the inbox's row layout. A
 // click chooses one for the pane beside; a double click, Enter or 继续编辑
-// opens it in a compose window; its menu deletes it.
+// opens it in the compose; its menu deletes it.
 func (p *mailPage) draftsView(c *ui.Context) {
 	t := theme.Of(c)
 	th := c.Theme()

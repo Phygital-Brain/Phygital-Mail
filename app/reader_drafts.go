@@ -13,7 +13,7 @@ import (
 )
 
 // programReply is a reply a program drafted for the open thread (ADR 0043):
-// the reply bar names it, and 查看 opens it in the compose window, where the
+// the reply bar names it, and 查看 opens it in the compose, where the
 // user checks it all and sends it as any draft.
 type programReply struct {
 	id      int64

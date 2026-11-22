@@ -299,7 +299,7 @@ func (a *App) undoSend(e outboxEntry) {
 	})
 }
 
-// OpenDraft opens draft id in a compose window, unless it is in the outbox,
+// OpenDraft opens draft id in the compose, unless it is in the outbox,
 // read-only: then it says so. A draft it cannot read opens, to say why there.
 func (a *App) OpenDraft(id int64) {
 	inOutbox := false

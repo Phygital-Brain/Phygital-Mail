@@ -38,12 +38,13 @@ func TestE2EOnboardToReply(t *testing.T) {
 		t.Fatalf("the main window left the mail page: %+v", h.app.route)
 	}
 
-	// The compose window's page, as the platform would bind it for id.
-	const win = 7
+	// The compose page, as the platform would register and bind it for id.
+	pages := webui.NewPages(func(context.Context) any { return "compose page" })
+	win := pages.Register("compose page", webui.ComposeRole)
 	c := webui.NewCompose()
 	c.SetService(h.env.Svc)
 	c.Attach(win, id)
-	page := webui.NewComposePage(c, webui.PageDeps{WinOf: func(context.Context) (int, bool) { return win, true }})
+	page := webui.NewComposePage(c, webui.PageDeps{Pages: pages})
 	ctx := context.Background()
 	st, err := page.Load(ctx)
 	if err != nil {

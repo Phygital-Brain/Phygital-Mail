@@ -101,7 +101,7 @@ type Approval struct {
 	SessionAllow bool `json:"sessionAllow"`
 	// Draft is the draft an allowed create_draft made, while it exists (0: none).
 	Draft int64 `json:"draft"`
-	// DraftEdit: it edits the conversation's draft (shown in the compose window).
+	// DraftEdit: it edits the conversation's draft (shown in the compose).
 	DraftEdit bool `json:"draftEdit"`
 	// Form is the form an MCP server asks the user to fill, JSON text (absent
 	// for none): its server, message, questions and, once answered, answers.

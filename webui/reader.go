@@ -539,7 +539,7 @@ func (p *ReaderPage) Height(ctx context.Context, px int) error {
 }
 
 // OpenLink opens a link of the body (its data-href) natively: an http or
-// https one after the confirmation, a mailto one in a compose window. Any
+// https one after the confirmation, a mailto one in the compose. Any
 // other is ErrBadLink.
 func (p *ReaderPage) OpenLink(ctx context.Context, link string) error {
 	key, _, _, err := p.r.callerKey(ctx)

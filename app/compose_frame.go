@@ -1,19 +1,21 @@
 package app
 
 import (
+	"context"
 	"sync"
 
+	"github.com/Phygital-Brain/phygital-mail/core"
 	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
 	"github.com/Phygital-Brain/phygital-mail/internal/kit"
 	"github.com/Phygital-Brain/phygital-mail/internal/theme"
 	"github.com/egoist/mygo/ui"
 )
 
-// ComposeFrame is a compose window's native layer around its page: the title
-// bar with the draft's subject and save status, which drags the window clear
-// of its controls; the page's web view under it; and, over both, the toasts
-// the page asks for, above its send bar. Its setters run on any goroutine and
-// ask the window to draw again; App.ComposeView draws it on the UI thread.
+// ComposeFrame is the native layer around a compose page shown in the main
+// window (design "Write"): the top bar with the save status, the page's web
+// view under it and, over both, the toasts the page asks for, above its send
+// bar. Its setters run on any goroutine and ask the window to draw again;
+// App.ComposeView draws it on the UI thread.
 type ComposeFrame struct {
 	view       ui.NativeWebView
 	invalidate func()
@@ -37,8 +39,8 @@ func (f *ComposeFrame) set(fn func()) {
 	f.invalidate()
 }
 
-// SetTitleBar shows title (the subject, or 新邮件) and status (the save
-// state) in the title bar.
+// SetTitleBar keeps title (the subject, or 新邮件) and shows status (the save
+// state) in the top bar.
 func (f *ComposeFrame) SetTitleBar(title, status string) {
 	f.set(func() { f.title, f.status = title, status })
 }
@@ -63,30 +65,110 @@ func (f *ComposeFrame) Origin() (x, y int) {
 	return int(f.origin.X), int(f.origin.Y)
 }
 
-// ComposeView draws f: a compose window's title bar on the window's
-// material, its page under it, and its toasts over both.
-func (a *App) ComposeView(f *ComposeFrame) func(*ui.Context) {
-	return func(c *ui.Context) {
-		theme.Apply(c, theme.FromSettings(a.settings, c.Theme().Dark))
-		kit.NewFrame(c)
-		t, th := theme.Of(c), c.Theme()
-		f.mu.Lock()
-		title, status, toasts, bar, field := f.title, f.status, f.toasts, f.bar, f.field
-		f.toasts = nil
-		f.mu.Unlock()
-		for _, ts := range toasts {
-			c.AddToast(ts)
+// inlineCompose is the compose the main window shows in place of its
+// content: its frame, its draft and that draft's mode ("reply", "forward",
+// "new"…, read once it shows), which names the top bar.
+type inlineCompose struct {
+	frame *ComposeFrame
+	draft int64
+	mode  string
+}
+
+// ShowCompose shows f, draft draftID's compose, in place of the main
+// window's content, over whatever page the route shows; leaving it shows
+// that page again, as it was. UI thread (the platform posts it).
+func (a *App) ShowCompose(f *ComposeFrame, draftID int64) {
+	ic := &inlineCompose{frame: f, draft: draftID}
+	a.compose = ic
+	a.palette.open = false
+	var d core.Draft
+	a.do(func(ctx context.Context) (err error) {
+		d, err = a.svc.GetDraft(ctx, draftID)
+		return err
+	}, func(err error) {
+		if err == nil {
+			ic.mode = d.Mode
 		}
-		barH, _ := chromeMetrics(c.TitleBar().Height, t)
-		ui.Column(c).Fill().Children(func() {
-			ui.Row(c).Height(barH).FillWidth().Shrink(0).AlignItems(ui.Center).Gap(th.Space(2)).Background(a.windowFill(t)).
-				Padding(0, c.TitleBar().Right+th.Space(4), 0, c.TitleBar().Left+th.Space(5)).DragWindow().Children(func() {
-				if splitChrome() {
-					ui.Icon(c, logo).Size(theme.Icon, theme.Icon).TextColor(t.Foreground)
-				}
-				kit.Text(c, title, t.Text.Sm).FontWeight(500).SingleLine().Shrink(1)
-				kit.Text(c, status, t.Text.Xs).TextColor(t.Muted).SingleLine().Shrink(0)
-			})
+	})
+}
+
+// HideCompose takes f away once its compose has closed (UI thread): the page
+// under it shows again, and the keyboard goes back to the native content as
+// the page's web view goes.
+func (a *App) HideCompose(f *ComposeFrame) {
+	if a.compose != nil && a.compose.frame == f {
+		a.compose = nil
+	}
+}
+
+// leaveCompose closes the compose shown, if one is, and runs then once it has
+// gone (Platform.CloseCompose: its page flushes; a failed save asks, and
+// keeping it runs nothing). It reports whether one was shown.
+func (a *App) leaveCompose(then func()) bool {
+	if a.compose == nil {
+		return false
+	}
+	a.plat.CloseCompose(then)
+	return true
+}
+
+// closeCompose is the compose's back and close buttons, Escape and ⌘[: back
+// to where the user was.
+func (a *App) closeCompose() { a.leaveCompose(func() {}) }
+
+// composeTitle is the top bar's title: what the draft answers, else 新邮件.
+func (ic *inlineCompose) title() string {
+	switch ic.mode {
+	case "reply":
+		return i18n.T("reader.reply")
+	case "reply_all":
+		return i18n.T("reader.reply_all")
+	case "forward":
+		return i18n.T("reader.forward")
+	}
+	return i18n.T("compose.new")
+}
+
+// ComposeView draws the compose shown (design "Write"): a 76 high top bar
+// with back, the title, the save status chip and close, then the page's web
+// view in a column at most ReaderMaxWidth wide, centred; its toasts go to the
+// window's toast host, above the page's send bar.
+func (a *App) ComposeView(c *ui.Context) {
+	ic := a.compose
+	if ic == nil {
+		return
+	}
+	f := ic.frame
+	t := theme.Of(c)
+	if !a.palette.open && c.Shortcut(0, ui.KeyEscape) { // ⌘[ is the shell's (App.View)
+		a.closeCompose()
+	}
+	f.mu.Lock()
+	status, toasts, bar, field := f.status, f.toasts, f.bar, f.field
+	f.toasts = nil
+	f.mu.Unlock()
+	for _, ts := range toasts {
+		c.AddToast(ts)
+	}
+	tile := kit.TileOpts{Size: theme.TileSize, Radius: theme.ControlRadius, Icon: theme.BarIcon}
+	a.mail.bar(c).Children(func() {
+		back := tile
+		back.Field = true
+		kit.TileButton(c, "arrow-left", i18n.T("shell.back"), back).OnClick(a.closeCompose)
+		kit.Text(c, ic.title(), t.Text.Base).FontWeight(600).SingleLine().Shrink(1)
+		ui.Spacer(c)
+		if status != "" { // 草稿已保存 · 11:42, from the page
+			kit.BadgeWith(c, status, kit.BadgeOpts{Muted: true}).Shrink(1)
+		}
+		kit.TileButton(c, "x", i18n.T("common.close"), tile).OnClick(a.closeCompose)
+	})
+	ui.Column(c).Grow(1).MinHeight(0).FillWidth().Margin(0, 0, theme.RailMargin, 0).Children(func() {
+		col := ui.Column(c).Grow(1).MinHeight(0).FillWidth().MaxWidth(theme.ReaderMaxWidth).AlignSelf(ui.Center)
+		col.Children(func() {
+			if f.view == nil { // the page's web view could not be made: back still leaves
+				ui.Column(c).Grow(1)
+				return
+			}
 			view := kit.WebView(c, f.view).Grow(1).FillWidth()
 			if b := view.Bounds(); b.W > 0 {
 				f.mu.Lock()
@@ -99,23 +181,5 @@ func (a *App) ComposeView(f *ComposeFrame) func(*ui.Context) {
 					ui.Rect{X: o.X + field.X, Y: o.Y + field.Y, W: field.W, H: field.H})
 			}
 		})
-		kit.ToastHost(c, i18n.T("toast.close"))
-		root := a.windowFill(t)
-		if a.vibrancy {
-			root = ui.Transparent // the page tints its own part of the material (compose.html?material)
-		}
-		c.Root().Background(root) // last, as View: overlays reset it
-	}
-}
-
-// windowFill is a window's own color under its pages: clear over the
-// material, and lighter in the light appearance, the blur still showing.
-func (a *App) windowFill(t theme.Tokens) ui.Color {
-	switch {
-	case !a.vibrancy:
-		return t.Window
-	case t.Dark:
-		return ui.Transparent
-	}
-	return t.Window.Alpha(theme.MaterialTint)
+	})
 }

@@ -43,13 +43,16 @@ func toast(kind, text string) (string, error) {
 }
 
 // Toast shows text as a toast of kind ("", "success", "warning" or "error")
-// in the calling compose window, drawn by native over the page.
+// over the calling compose page, drawn by native.
 func (p *ComposePage) Toast(ctx context.Context, kind, text string) error {
-	win, ok := p.d.WinOf(ctx)
-	if !ok || p.d.Toast == nil {
+	win, err := p.caller(ctx)
+	if err != nil {
+		return err
+	}
+	if p.d.Toast == nil {
 		return ErrNoDraft
 	}
-	text, err := toast(kind, text)
+	text, err = toast(kind, text)
 	if err != nil {
 		return err
 	}
@@ -61,8 +64,11 @@ func (p *ComposePage) Toast(ctx context.Context, kind, text string) error {
 // in CSS pixels from the page's top-left: native's toasts rise 8 above bar,
 // level with field's right edge. Empty rectangles put them in the corner.
 func (p *ComposePage) ToastBar(ctx context.Context, bar, field ui.Rect) error {
-	win, ok := p.d.WinOf(ctx)
-	if !ok || p.d.ToastBar == nil {
+	win, err := p.caller(ctx)
+	if err != nil {
+		return err
+	}
+	if p.d.ToastBar == nil {
 		return ErrNoDraft
 	}
 	p.d.ToastBar(win, bar, field)
@@ -70,10 +76,13 @@ func (p *ComposePage) ToastBar(ctx context.Context, bar, field ui.Rect) error {
 }
 
 // TitleBar shows title (the subject, or 新邮件) and status (the save state)
-// in the calling compose window's title bar, which native draws.
+// in the calling compose's top bar, which native draws.
 func (p *ComposePage) TitleBar(ctx context.Context, title, status string) error {
-	win, ok := p.d.WinOf(ctx)
-	if !ok || p.d.TitleBar == nil {
+	win, err := p.caller(ctx)
+	if err != nil {
+		return err
+	}
+	if p.d.TitleBar == nil {
 		return ErrNoDraft
 	}
 	p.d.TitleBar(win, cut(title), cut(status))

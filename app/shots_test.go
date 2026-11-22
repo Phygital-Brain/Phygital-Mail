@@ -583,6 +583,22 @@ func TestShots(t *testing.T) {
 		s.see("正在撰写窗口里编辑")
 		shot(s.harness, "MainDrafts")
 	})
+	t.Run("MainWrite", func(t *testing.T) { // the design's Write: a reply in the main window, in the list's place (the page itself is a web view: blank here)
+		s := shotMail(t, noAuto)
+		ctx := context.Background()
+		page, err := s.env.Svc.Search(ctx, s.you.ID, "Q4 partnership proposal", 1)
+		if err != nil || len(page) == 0 {
+			t.Fatalf("search %v, %v", page, err)
+		}
+		d, err := s.env.Svc.NewDraft(ctx, s.you.ID, "reply", page[0].ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := s.showInline(d.ID)
+		in.frame.SetTitleBar(d.Subject, i18n.Tf("mail.draft.saved", "11:42"))
+		s.see(i18n.T("reader.reply"))
+		shot(s.harness, "MainWrite")
+	})
 	t.Run("MainProgramDraft", func(t *testing.T) { // a reply phygital-mail mcp wrote, named in its thread's reply bar (ADR 0043; no artboard)
 		s := shotMail(t, noAuto)
 		ctx := context.Background()

@@ -550,7 +550,10 @@ type fakePlatform struct {
 	onNewView func(message int64)     // runs inside NewBodyView, as the event loop may run there
 	viewErr   error                   // NewBodyView's error
 
-	composing map[int64]bool // the drafts whose compose window is open (ComposeOpen)
+	composing map[int64]bool // the drafts whose compose is open (ComposeOpen)
+	// closeCompose, when set, is CloseCompose after its record: the inline
+	// compose's close, as the platform's flush and question would end it.
+	closeCompose func(then func())
 
 	svc *core.Service // what the fake signature page saves to
 	sig *fakeSigView  // the signature page, once made
@@ -867,6 +870,15 @@ func (p *fakePlatform) setComposeOpen(id int64, on bool) {
 	}
 	p.composing[id] = on
 }
-func (p *fakePlatform) OpenCompose(draftID int64)        { p.record("OpenCompose", draftID) }
+func (p *fakePlatform) OpenCompose(draftID int64) { p.record("OpenCompose", draftID) }
+func (p *fakePlatform) CloseCompose(then func()) {
+	p.record("CloseCompose")
+	p.mu.Lock()
+	f := p.closeCompose
+	p.mu.Unlock()
+	if f != nil {
+		f(then)
+	}
+}
 func (p *fakePlatform) SettingsChanged(st core.Settings) { p.record("SettingsChanged", st.Theme) }
 func (p *fakePlatform) DraftDeleted(id int64)            { p.record("DraftDeleted", id) }

@@ -39,7 +39,7 @@ func (a *App) OpenLink(link string) {
 }
 
 // mailto starts a new draft from account acc (0: the default one) as the
-// link fills it (core.NewMailtoDraft), and opens it in a compose window.
+// link fills it (core.NewMailtoDraft), and opens it in the compose.
 func (a *App) mailto(link string, acc int64) {
 	if acc == 0 {
 		acc = a.defaultAccount()

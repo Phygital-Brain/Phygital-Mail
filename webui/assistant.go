@@ -158,11 +158,11 @@ func (c *Compose) follow(win int, s *session, svc Service, conv int64, emit func
 	if old != nil {
 		old.end()
 	}
-	go f.pump(Target{Window: win}, ch, emit)
+	go f.pump(Target{Page: win}, ch, emit)
 	return f, nil
 }
 
-// followWith makes window win follow conversation conv on ch, a
+// followWith makes compose win follow conversation conv on ch, a
 // subscription stop ends (followConversation), in place of what it
 // followed.
 func (c *Compose) followWith(win int, s *session, conv int64, ch <-chan core.AssistantEvent, stop func(), emit func(Target, AssistantEvent)) error {
@@ -179,11 +179,11 @@ func (c *Compose) followWith(win int, s *session, conv int64, ch <-chan core.Ass
 	if old != nil {
 		old.end()
 	}
-	go f.pump(Target{Window: win}, ch, emit)
+	go f.pump(Target{Page: win}, ch, emit)
 	return nil
 }
 
-// followRun makes window win follow run's own events ch, of conversation
+// followRun makes compose win follow run's own events ch, of conversation
 // conv, in place of what it followed: RewriteSelection makes its
 // conversation, so nothing could subscribe to it before the run. A
 // decision or Follow later subscribes to the conversation.
@@ -200,11 +200,11 @@ func (c *Compose) followRun(win int, s *session, conv int64, ch <-chan core.Assi
 	if old != nil {
 		old.end()
 	}
-	go f.pump(Target{Window: win}, ch, emit)
+	go f.pump(Target{Page: win}, ch, emit)
 	return nil
 }
 
-// unfollow ends window win's subscription.
+// unfollow ends compose win's subscription.
 func (c *Compose) unfollow(win int) {
 	c.mu.Lock()
 	f := c.follows[win]
@@ -806,7 +806,7 @@ func (p *ComposePage) OpenModels(ctx context.Context) error {
 
 // OpenLink opens a link from Assistant's answer: an http or https one in the
 // browser; a mailto one as a new draft it fills, from the calling
-// window's account, in a compose window. Any other is ErrBadLink.
+// window's account, in the compose. Any other is ErrBadLink.
 func (p *ComposePage) OpenLink(ctx context.Context, link string) error {
 	_, svc, s, err := p.open(ctx)
 	if err != nil {

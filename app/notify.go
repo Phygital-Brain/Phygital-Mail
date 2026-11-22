@@ -129,7 +129,7 @@ func (a *App) Open(what string) {
 	}
 }
 
-// Compose starts a new draft in a compose window, as the sidebar's button does.
+// Compose starts a new draft in the compose, as the sidebar's button does.
 func (a *App) Compose() { a.mail.compose() }
 
 // syncNow syncs the account now. Until it returns the account is busy

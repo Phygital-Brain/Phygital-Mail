@@ -256,7 +256,8 @@ func TestComposeOpenLink(t *testing.T) {
 	assert.Equal(t, "退订", d.Subject)
 	assert.Contains(t, d.HTML, "a<br/>b")
 	assert.Equal(t, f.acc.ID, d.AccountID)
-	assert.ErrorIs(t, f.page.OpenLink(context.Background(), "https://x.org"), ErrNoDraft, "a window with no draft")
+	assert.ErrorIs(t, f.page.OpenLink(context.Background(), "https://x.org"), ErrWrongPage, "no compose page")
+	assert.ErrorIs(t, f.page.OpenLink(f.ctx(9), "https://x.org"), ErrNoDraft, "a compose page with no draft")
 }
 
 func TestReviewSubjectOps(t *testing.T) {

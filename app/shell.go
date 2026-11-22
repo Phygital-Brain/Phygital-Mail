@@ -64,7 +64,7 @@ func (a *App) page() pageView { return a.pages[a.route.Page] }
 // navigate goes to r, after the current route in the history; the routes
 // ahead are dropped.
 func (a *App) navigate(r Route) {
-	if a.mail.askToLeave(func() { a.navigate(r) }) {
+	if a.leaveCompose(func() { a.navigate(r) }) || a.mail.askToLeave(func() { a.navigate(r) }) {
 		return
 	}
 	if r == a.route {
@@ -76,7 +76,7 @@ func (a *App) navigate(r Route) {
 }
 
 func (a *App) back() {
-	if a.mail.askToLeave(a.back) {
+	if a.leaveCompose(a.back) || a.mail.askToLeave(a.back) {
 		return
 	}
 	if n := len(a.history); n > 0 {
@@ -90,7 +90,7 @@ func (a *App) back() {
 }
 
 func (a *App) forward() {
-	if a.mail.askToLeave(a.forward) {
+	if a.leaveCompose(a.forward) || a.mail.askToLeave(a.forward) {
 		return
 	}
 	if n := len(a.ahead); n > 0 {
@@ -277,7 +277,11 @@ func (a *App) View(c *ui.Context) {
 	kit.NewFrame(c)
 
 	if c.Shortcut(ui.Cmd, ui.KeyBracketLeft) {
-		a.back()
+		if a.compose != nil && a.loaded {
+			a.closeCompose() // back out of the compose only, to where the user was
+		} else {
+			a.back()
+		}
 	}
 	if c.Shortcut(ui.Cmd, ui.KeyBracketRight) {
 		a.forward()
@@ -303,6 +307,12 @@ func (a *App) View(c *ui.Context) {
 		ui.Row(c).Grow(1).AlignItems(ui.Stretch).Children(func() {
 			a.rail(c)
 			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				if a.compose != nil { // in place of every page's content; leaving shows it again
+					panel := ui.Column(c).Grow(1).MinWidth(0)
+					kit.ToastAnchor(c, panel)
+					panel.Children(func() { a.ComposeView(c) })
+					return
+				}
 				if a.route.Page == PageMail {
 					a.mailBody(c)
 					return

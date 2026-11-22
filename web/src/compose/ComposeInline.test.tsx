@@ -1,0 +1,140 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
+import { ComposePage } from "./ComposePage";
+
+const h = vi.hoisted(() => ({
+  closing: undefined as undefined | ((gen: number) => void),
+  theme: undefined as undefined | ((t: unknown) => void),
+}));
+vi.mock("@/shared/material", () => ({ material: false, inline: true }));
+vi.mock("@/mygo", () => ({
+  ComposePage: {
+    load: vi.fn(),
+    save: vi.fn(),
+    closed: vi.fn(),
+    latest: vi.fn(),
+    setAccount: vi.fn(),
+    addAttachments: vi.fn(),
+    removeAttachment: vi.fn(),
+    send: vi.fn(),
+    popupMenu: vi.fn(),
+    setModel: vi.fn(),
+    titleBar: vi.fn(),
+    toast: vi.fn(),
+    toastBar: vi.fn(),
+    leave: vi.fn(),
+  },
+  events: {
+    closing: {
+      on: (f: (gen: number) => void) => {
+        h.closing = f;
+        return () => {};
+      },
+    },
+    theme: {
+      on: (f: (t: unknown) => void) => {
+        h.theme = f;
+        return () => {};
+      },
+    },
+  },
+}));
+// Plate has its own tests; here the body is a textarea that, like Plate, reads `initial` at mount
+// and takes no input while read-only.
+vi.mock("./editor/Editor", async () => {
+  const { useImperativeHandle, useState } = await import("react");
+  return {
+    Editor(p: {
+      initial: string;
+      readOnly: boolean;
+      onChange(html: string): void;
+      t(k: string): string;
+      attach?: React.ReactNode;
+      ref?: React.Ref<{ setValue(html: string): void }>;
+    }) {
+      const [v, setV] = useState(p.initial);
+      useImperativeHandle(p.ref, () => ({ setValue: setV }), []);
+      return (
+        <div>
+          {p.attach}
+          <textarea
+            aria-label={p.t("compose.body")}
+            value={v}
+            readOnly={p.readOnly}
+            onChange={(e) => {
+              if (p.readOnly) return;
+              setV(e.target.value);
+              p.onChange(e.target.value);
+            }}
+          />
+        </div>
+      );
+    },
+  };
+});
+
+import { ComposePage as api, type ComposeState as ComposeStateT } from "@/mygo";
+
+const theme = { mode: "light", light: {}, dark: {}, fontSize: 14, bodyFontSize: 14 };
+const state = {
+  draftId: 1,
+  accounts: [
+    { id: 1, email: "me@x.com" },
+    { id: 2, email: "work@x.com" },
+  ],
+  from: 1,
+  to: ["a@x.com"],
+  cc: [],
+  bcc: [],
+  replyTo: "",
+  subject: "你好",
+  body: "正文",
+  quote: "> 原文",
+  signatureHtml: "<p>-- me</p>",
+  attachments: [],
+  revision: 7,
+  updatedAt: new Date(2026, 9, 10, 9, 5).getTime(),
+  theme,
+  locale: "zh-Hans",
+  fromProgram: false,
+  assistant: { enabled: false, translateOnly: false, skills: [], languages: [], chips: [], model: "" },
+};
+const noWarnings = { sent: false, conflict: false, warnings: [], digest: "", blocked: null };
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.mocked(api.load).mockResolvedValue(state);
+  vi.mocked(api.save).mockResolvedValue({ revision: 8, conflict: false });
+  vi.mocked(api.closed).mockResolvedValue();
+  vi.mocked(api.send).mockResolvedValue({ ...noWarnings, sent: true });
+  for (const f of [api.titleBar, api.toast, api.toastBar, api.leave]) vi.mocked(f).mockResolvedValue();
+});
+
+const body = () => screen.findByRole("textbox", { name: "正文" });
+
+// Inside the main window (compose.html?inline) the page leaves its background clear, and Escape and
+// ⌘[ leave the compose through the host (ComposePage.Leave), which flushes the page first.
+test("inline: clear background, Escape and ⌘[ leave", async () => {
+  render(<ComposePage />);
+  await body();
+  expect(screen.getByRole("main")).toHaveClass("bg-transparent");
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(api.leave).toHaveBeenCalledTimes(1);
+  fireEvent.keyDown(window, { key: "[", metaKey: true });
+  expect(api.leave).toHaveBeenCalledTimes(2);
+});
+
+test("inline: an Escape something on the page used, or one under a dialog, stays on the page", async () => {
+  render(<ComposePage />);
+  const b = await body();
+  b.addEventListener("keydown", (e) => e.preventDefault(), { once: true });
+  fireEvent.keyDown(b, { key: "Escape" });
+  expect(api.leave).not.toHaveBeenCalled();
+  const dialog = document.createElement("div");
+  dialog.setAttribute("role", "dialog");
+  document.body.append(dialog);
+  fireEvent.keyDown(window, { key: "Escape" });
+  dialog.remove();
+  expect(api.leave).not.toHaveBeenCalled();
+});

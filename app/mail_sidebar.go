@@ -304,7 +304,7 @@ func boolAt[K comparable](m map[K]*bool, k K, def bool) *bool {
 }
 
 // compose starts a new draft from the view's account, else the default
-// one, and opens it in a compose window.
+// one, and opens it in the compose.
 func (p *mailPage) compose() {
 	p.newDraft(func(d core.Draft) { p.a.plat.OpenCompose(d.ID) })
 }

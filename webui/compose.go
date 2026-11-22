@@ -15,8 +15,8 @@ import (
 )
 
 var (
-	// ErrNoDraft is returned to a window that has no draft attached.
-	ErrNoDraft = errors.New("this window has no draft")
+	// ErrNoDraft is returned to a compose page that has no draft attached.
+	ErrNoDraft = errors.New("this page has no draft")
 	// ErrNotReady is returned before the data is open.
 	ErrNotReady = errors.New("the data is not open yet")
 	// ErrNoRevision is returned for a save without the revision it edits;
@@ -29,9 +29,9 @@ var (
 // saveHook, when set, runs in Save while it holds the session (tests).
 var saveHook func()
 
-// session is one window's draft and the parts of its body the page does not edit.
+// session is one compose's draft and the parts of its body the page does not edit.
 type session struct {
-	mu               sync.Mutex // serializes the window's calls and its release
+	mu               sync.Mutex // serializes the page's calls and its release
 	draftID          int64
 	quote, signature string // HTML, kept as loaded
 	loaded           bool
@@ -46,19 +46,19 @@ func (s *session) adopt(d core.Draft) (editable string) {
 	return editable
 }
 
-// Compose keeps each compose window's session: its draft and the parts of
-// the draft the page does not edit. It is not bound: pages reach it only
-// through ComposePage.
+// Compose keeps each compose's session, by its ID (the compose page's ID in
+// the Pages registry): its draft and the parts of the draft the page does not
+// edit. It is not bound: pages reach it only through ComposePage.
 type Compose struct {
 	mu       sync.Mutex
 	svc      Service
 	sessions map[int]*session
-	follows  map[int]*follow // each window's Assistant subscription
+	follows  map[int]*follow // each compose page's Assistant subscription
 	closed   func(winID, gen int, saved bool)
 	done     func(winID int)
 }
 
-// NewCompose is a Compose with no windows; SetService opens it up.
+// NewCompose is a Compose with no sessions; SetService opens it up.
 func NewCompose() *Compose { return &Compose{sessions: map[int]*session{}, follows: map[int]*follow{}} }
 
 // SetService gives Compose the service, once the data is open.
@@ -68,14 +68,14 @@ func (c *Compose) SetService(svc Service) {
 	c.mu.Unlock()
 }
 
-// Attach ties draftID to window winID, as the window opens.
+// Attach ties draftID to compose winID, as it opens.
 func (c *Compose) Attach(winID int, draftID int64) {
 	c.mu.Lock()
 	c.sessions[winID] = &session{draftID: draftID}
 	c.mu.Unlock()
 }
 
-// Detach forgets window winID's draft: new calls from it get ErrNoDraft; one
+// Detach forgets compose winID's draft: new calls from it get ErrNoDraft; one
 // already in progress finishes. Its Assistant events stop.
 func (c *Compose) Detach(winID int) {
 	c.mu.Lock()
@@ -84,7 +84,7 @@ func (c *Compose) Detach(winID int) {
 	c.unfollow(winID)
 }
 
-// Release lets go of closed window winID: new calls from it get ErrNoDraft,
+// Release lets go of closed compose winID: new calls from it get ErrNoDraft,
 // the call in progress finishes first, then its draft is deleted if it is
 // empty (core DeleteDraftIfEmpty, on the revision checked). Its Assistant events
 // stop; a run goes on.
@@ -110,8 +110,30 @@ func (c *Compose) Release(winID int) {
 		_, err = svc.DeleteDraftIfEmpty(ctx, d.ID, d.Revision)
 	}
 	if err != nil {
-		log.Printf("releasing compose window %d: %v", winID, err)
+		log.Printf("releasing compose %d: %v", winID, err)
 	}
+}
+
+// dropUnopened deletes draft id if it is empty: it was to open once the open
+// compose had gone, and the user kept that one, so nothing ever showed it.
+// It reports whether it deleted it.
+func (c *Compose) dropUnopened(id int64) bool {
+	c.mu.Lock()
+	svc := c.svc
+	c.mu.Unlock()
+	if svc == nil {
+		return false
+	}
+	ctx := context.Background()
+	d, err := svc.GetDraft(ctx, id)
+	if err != nil {
+		return false
+	}
+	deleted, err := svc.DeleteDraftIfEmpty(ctx, d.ID, d.Revision)
+	if err != nil {
+		log.Printf("dropping draft %d not opened: %v", id, err)
+	}
+	return err == nil && deleted
 }
 
 // exists reports whether draft id is still stored.
@@ -135,8 +157,8 @@ func (c *Compose) OnClosed(fn func(winID, gen int, saved bool)) {
 	c.mu.Unlock()
 }
 
-// OnDone sets the hook told that window winID's draft was sent or
-// discarded: the window can close without asking.
+// OnDone sets the hook told that compose winID's draft was sent or
+// discarded: it can close without asking.
 func (c *Compose) OnDone(fn func(winID int)) {
 	c.mu.Lock()
 	c.done = fn
@@ -166,36 +188,45 @@ func (c *Compose) get(winID int) (Service, *session, error) {
 	return c.svc, s, nil
 }
 
-// PageDeps is what ComposePage needs from the platform.
+// ComposeRole is the role a compose page is registered as (Pages.Register):
+// only such a page may call ComposePage, and its page ID names its session.
+const ComposeRole = "compose"
+
+// PageDeps is what ComposePage needs from the platform. winID below is a
+// compose's ID: its page's ID in Pages.
 type PageDeps struct {
-	// WinOf names the calling window (mygo.CallerWindow(ctx).ID() in production).
-	WinOf func(context.Context) (int, bool)
-	// PickFiles asks for files to attach, in a dialog on window winID; none
-	// picked is no error.
+	// Pages names the calling page: a page not registered as ComposeRole gets
+	// ErrWrongPage from every method, whatever window it is in.
+	Pages *Pages
+	// PickFiles asks for files to attach, in a dialog on compose winID's
+	// window; none picked is no error.
 	PickFiles func(ctx context.Context, winID int) ([]string, error)
-	// PopupMenu shows entries as a native menu at x, y of window winID's
+	// PopupMenu shows entries as a native menu at x, y of compose winID's
 	// page and returns the ID chosen, "" for none.
 	PopupMenu func(winID int, entries []MenuEntry, x, y int) string
 	// Emit sends an Assistant event to a window or page (AssistantStream.Emit or
 	// EmitPage in production).
 	Emit func(t Target, ev AssistantEvent)
 	// OpenURL opens an http(s) link in the browser; OpenCompose opens draft
-	// id in a compose window.
+	// id in the compose.
 	OpenURL     func(url string) error
 	OpenCompose func(draftID int64)
 	// OpenModels opens the model settings in the main window; OpenMessage
 	// message id in its reader.
 	OpenModels  func()
 	OpenMessage func(id int64)
-	// Toast, ToastBar and TitleBar hand window winID's toasts, where its send
+	// Toast, ToastBar and TitleBar hand compose winID's toasts, where its send
 	// bar is, and its title bar's text to native, which draws them.
 	Toast    func(winID int, kind, text string)
 	ToastBar func(winID int, bar, field ui.Rect)
 	TitleBar func(winID int, title, status string)
+	// Leave leaves compose winID as its back button does: it closes once its
+	// page has flushed (Windows.Leave).
+	Leave func(winID int)
 }
 
 // ComposePage is what compose pages call (mygo.Bind); every method acts on
-// the calling window's draft only.
+// the calling compose page's draft only, and refuses any other page.
 type ComposePage struct {
 	c *Compose
 	d PageDeps
@@ -206,11 +237,22 @@ func NewComposePage(c *Compose, d PageDeps) *ComposePage {
 	return &ComposePage{c: c, d: d}
 }
 
-// open is the calling window and its session, locked: the caller unlocks it.
+// caller is the calling compose page's ID: ErrWrongPage for a page not
+// registered as ComposeRole (a reader, the Assistant page, the signature page
+// of the same window), or no page at all.
+func (p *ComposePage) caller(ctx context.Context) (int, error) {
+	if p.d.Pages == nil {
+		return 0, ErrWrongPage
+	}
+	return p.d.Pages.Caller(ctx, ComposeRole)
+}
+
+// open is the calling compose page's ID and its session, locked: the caller
+// unlocks it. Only a page registered as ComposeRole gets one.
 func (p *ComposePage) open(ctx context.Context) (int, Service, *session, error) {
-	id, ok := p.d.WinOf(ctx)
-	if !ok {
-		return 0, nil, nil, ErrNoDraft
+	id, err := p.caller(ctx)
+	if err != nil {
+		return 0, nil, nil, err
 	}
 	svc, s, err := p.c.get(id)
 	if err != nil {
@@ -224,7 +266,7 @@ func (p *ComposePage) open(ctx context.Context) (int, Service, *session, error) 
 	return id, svc, s, nil
 }
 
-// Load is the calling window's draft, with the accounts, the theme and the
+// Load is the calling page's draft, with the accounts, the theme and the
 // page's copy.
 func (p *ComposePage) Load(ctx context.Context) (ComposeState, error) {
 	_, svc, s, err := p.open(ctx)
@@ -269,7 +311,7 @@ func (p *ComposePage) Load(ctx context.Context) (ComposeState, error) {
 // quote and signature become the ones saves keep.
 func (p *ComposePage) Latest(ctx context.Context) (ComposeState, error) { return p.Load(ctx) }
 
-// Save stores the edit in the calling window's draft, keeping its quote and
+// Save stores the edit in the calling page's draft, keeping its quote and
 // signature. A draft changed elsewhere is a Conflict, not an error.
 func (p *ComposePage) Save(ctx context.Context, e ComposeEdit) (SaveResult, error) {
 	_, svc, s, err := p.open(ctx)
@@ -329,7 +371,7 @@ func (p *ComposePage) SetAccount(ctx context.Context, id, revision int64) (Chang
 	return changeOf(ctx, svc, d)
 }
 
-// AddAttachments asks for files in a dialog on the calling window and adds
+// AddAttachments asks for files in a dialog on the calling page's window and adds
 // each to its draft, if the draft is at revision (else Conflict, without the
 // dialog). A file over the limit or failing is reported, not an error; a
 // write from elsewhere stops the adding with Conflict, the files added so
@@ -337,7 +379,7 @@ func (p *ComposePage) SetAccount(ctx context.Context, id, revision int64) (Chang
 //
 // The dialog runs without the session lock: Release does not wait for it
 // (AppKit gives no promise a sheet on a closed window ever ends), and once
-// the window is released the files are dropped (ErrNoDraft).
+// the compose is released the files are dropped (ErrNoDraft).
 func (p *ComposePage) AddAttachments(ctx context.Context, revision int64) (AttachResult, error) {
 	res := AttachResult{TooLarge: []string{}, Failed: []string{}}
 	win, svc, s, err := p.open(ctx)
@@ -418,10 +460,10 @@ func (p *ComposePage) RemoveAttachment(ctx context.Context, id, revision int64) 
 	return ch, err
 }
 
-// Send sends exactly revision of the calling window's draft, else Conflict.
+// Send sends exactly revision of the calling page's draft, else Conflict.
 // digest, from an earlier SendResult's warnings, sends despite them. at, in
 // unix milliseconds, sends it later, then (core.Service.SendLater); 0 now.
-// Once sent, the window closes (OnDone).
+// Once sent, the compose closes (OnDone).
 func (p *ComposePage) Send(ctx context.Context, revision int64, digest string, at int64) (SendResult, error) {
 	win, svc, s, err := p.open(ctx)
 	if err != nil {
@@ -460,12 +502,15 @@ func (p *ComposePage) Send(ctx context.Context, revision int64, digest string, a
 }
 
 // PopupMenu shows entries as a native menu at x, y, CSS pixels from the
-// top-left of the calling window's page, and returns the ID of the entry
+// top-left of the calling compose page, and returns the ID of the entry
 // chosen, "" for none: the menus of the page's own controls, in the limits
 // the Assistant page's are (AssistantPage.PopupMenu).
 func (p *ComposePage) PopupMenu(ctx context.Context, entries []MenuEntry, x, y int) (string, error) {
-	win, ok := p.d.WinOf(ctx)
-	if !ok || p.d.PopupMenu == nil {
+	win, err := p.caller(ctx)
+	if err != nil {
+		return "", err
+	}
+	if p.d.PopupMenu == nil {
 		return "", ErrNoDraft
 	}
 	left := maxMenuEntries
@@ -478,12 +523,12 @@ func (p *ComposePage) PopupMenu(ctx context.Context, entries []MenuEntry, x, y i
 // Closed is the page's final flush for the close attempt gen, the payload
 // of the Closing event it answers: saved reports whether it succeeded.
 func (p *ComposePage) Closed(ctx context.Context, gen int, saved bool) error {
-	id, ok := p.d.WinOf(ctx)
-	if !ok {
-		return ErrNoDraft
+	id, err := p.caller(ctx)
+	if err != nil {
+		return err
 	}
 	p.c.mu.Lock()
-	_, ok = p.c.sessions[id]
+	_, ok := p.c.sessions[id]
 	fn := p.c.closed
 	p.c.mu.Unlock()
 	if !ok {
@@ -491,6 +536,26 @@ func (p *ComposePage) Closed(ctx context.Context, gen int, saved bool) error {
 	}
 	if fn != nil {
 		fn(id, gen, saved)
+	}
+	return nil
+}
+
+// Leave asks to leave the calling page's compose, as its back button does
+// (Escape, ⌘[ in the page): it closes once the page has flushed, through the
+// same close as every other way out.
+func (p *ComposePage) Leave(ctx context.Context) error {
+	id, err := p.caller(ctx)
+	if err != nil {
+		return err
+	}
+	p.c.mu.Lock()
+	_, ok := p.c.sessions[id]
+	p.c.mu.Unlock()
+	if !ok {
+		return ErrNoDraft
+	}
+	if p.d.Leave != nil {
+		p.d.Leave(id)
 	}
 	return nil
 }

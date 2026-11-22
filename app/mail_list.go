@@ -1491,7 +1491,7 @@ func (p *mailPage) canReply(it mailItem) bool {
 	return true
 }
 
-// draft starts a reply, reply-all or forward of it and opens it in a compose window.
+// draft starts a reply, reply-all or forward of it and opens it in the compose.
 // ruleFrom opens the rules editor on a rule for mail like it (a thread's
 // first message).
 func (p *mailPage) ruleFrom(it mailItem) {

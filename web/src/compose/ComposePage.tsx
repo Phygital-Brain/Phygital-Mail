@@ -22,7 +22,8 @@ import {
   type AssistantHistory,
 } from "@/mygo";
 import { type T, timeZone, useT } from "@/shared/i18n";
-import { material } from "@/shared/material";
+import { inline, material } from "@/shared/material";
+import { forwardShortcuts } from "@/shared/shortcuts";
 import { applyTheme, type Theme } from "@/shared/theme";
 import { formRound, Panel as AssistantPanel, assistantError } from "@/assistant/Panel";
 import { useResume } from "@/assistant/resume";
@@ -84,6 +85,7 @@ export function ComposePage() {
   const gate = useRef<CloseGate>({ frozen: false, closings: 0 });
   const load = useRef<() => void>(() => {});
   const dock = useRef<Dock>({ bar: { current: null }, send: { current: null } });
+  useLeaveKeys();
 
   useEffect(() => {
     const g = gate.current;
@@ -167,10 +169,45 @@ export function ComposePage() {
   );
 }
 
+/** The page's own background: clear inside the main window, else the window's (or its material's tint). */
+const pageBackground = inline ? "bg-transparent" : material ? "bg-window-material" : "bg-window";
+
+/** Overlays whose own Escape closes them: while one is open, Escape is theirs. */
+const overlays = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';
+
+/**
+ * In the main window, Escape and ⌘[ (Ctrl+[) leave the compose as its back button does: the host
+ * flushes the page through its close (the closing event) before taking it away. Escape only when
+ * nothing on the page used it (an address list, a dialog, the review, the Assistant panel's own).
+ */
+function useLeaveKeys() {
+  useEffect(() => {
+    if (!inline) return;
+    const leave = () => api.leave().catch(() => {});
+    const offNav = forwardShortcuts(async (dir) => {
+      if (dir < 0) await leave();
+    });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      const target = e.target as Element | null;
+      if (target?.closest?.("#assistant")) return;
+      if (document.querySelector(overlays)) return;
+      e.preventDefault();
+      void leave();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      offNav();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
+}
+
 function Failed({ error, retry }: { error: string; retry: () => void }) {
   const t = useT();
   return (
-    <main className={cn("flex h-screen flex-col", material ? "bg-window-material" : "bg-window")}>
+    <main className={cn("flex h-screen flex-col", pageBackground)}>
       <div className="flex items-center gap-2 px-5 py-3 text-muted-foreground text-xs">
         <span>{errorText(error, t)}</span>
         <Button variant="ghost" size="icon-sm" aria-label={t("common.retry")} onClick={retry}>
@@ -255,7 +292,10 @@ function AdjustInput({
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             send();
-          } else if (e.key === "Escape") onCancel();
+          } else if (e.key === "Escape") {
+            e.preventDefault(); // closes this, not the compose
+            onCancel();
+          }
         }}
       />
       <div className="flex justify-end gap-1.5">
@@ -831,7 +871,7 @@ function Compose({
   return (
     <main
       aria-label={title}
-      className={cn("flex h-screen flex-col", material ? "bg-window-material" : "bg-window")}
+      className={cn("flex h-screen flex-col", pageBackground)}
       onCompositionStart={() => {
         let end = () => {};
         const ended = new Promise<void>((r) => (end = r));

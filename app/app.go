@@ -52,13 +52,21 @@ type Platform interface {
 	TypeIcon(ext string, size int) ([]byte, error)
 	// DataDir is the data directory; custom: it is not the default one.
 	DataDir() (dir string, custom bool)
-	// OpenCompose shows draftID in a compose window of its own.
+	// OpenCompose shows draftID's compose in the main window, in place of
+	// its content (App.ShowCompose). One shows at a time: another open
+	// closes first, flushing its page, and draftID's does not show when the
+	// user keeps that one.
 	OpenCompose(draftID int64)
-	// ComposeOpen reports whether draftID's compose window is open or opening.
+	// CloseCompose closes the compose shown, through the same flush and
+	// question as a quit, and runs then on the UI thread once it has gone
+	// (App.HideCompose has run); at once with none shown; never when the
+	// user keeps it.
+	CloseCompose(then func())
+	// ComposeOpen reports whether draftID's compose is open or opening.
 	// The platform tells the App when that changes: ComposeWindowsChanged.
 	ComposeOpen(draftID int64) bool
-	// DraftDeleted is told draft id was deleted here: its compose window,
-	// if one is open, closes.
+	// DraftDeleted is told draft id was deleted here: its compose, if one is
+	// open, closes.
 	DraftDeleted(id int64)
 	// SettingsChanged is told the settings after every change.
 	SettingsChanged(st core.Settings)
@@ -252,7 +260,8 @@ type App struct {
 	inboxUnread int                                                       // the inboxes' unread total
 	appUnread   int                                                       // what the app icon shows; -1 before the first update
 
-	history, ahead []Route // navigation: routes behind and, after back, ahead
+	history, ahead []Route        // navigation: routes behind and, after back, ahead
+	compose        *inlineCompose // the compose shown in place of the content; nil for none
 	dev            bool
 	pages          map[Page]pageView
 	sidebarHidden  bool
@@ -667,7 +676,7 @@ func (a *App) SetForeground(on bool) {
 // callbacks from elsewhere (the Assistant page's).
 func (a *App) OnUI(f func()) { a.onUI(f) }
 
-// ComposeWindowsChanged is told a compose window opened or went (on the UI
+// ComposeWindowsChanged is told a compose opened or went (on the UI
 // thread): the drafts list is read again, and the pane follows its draft.
 func (a *App) ComposeWindowsChanged() {
 	if _, ok := draftsOf(a.mail.folders, a.mail.view); ok {

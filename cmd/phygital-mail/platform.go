@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -44,7 +43,8 @@ type backendService interface {
 type platform struct {
 	win            *mygo.Window
 	tray           *mygo.Tray
-	windows        *webui.Windows // the compose windows
+	windows        *webui.Windows // the compose, in the main window (One)
+	onUI           func(func())   // App.OnUI
 	assistant      *webui.Assistant
 	roles          *webui.Pages                 // the embedded pages' roles
 	reader         *webui.Reader                // the reader pages' messages
@@ -299,6 +299,9 @@ func (p *platform) SetLanguage(uiLang, sysLang string) {
 	}
 }
 func (p *platform) OpenCompose(draftID int64) { p.windows.Open(draftID) }
+func (p *platform) CloseCompose(then func()) {
+	p.windows.Leave(func() { p.onUI(then) })
+}
 func (p *platform) DraftDeleted(id int64)     { p.windows.CloseDraft(id) }
 func (p *platform) ComposeOpen(id int64) bool { return p.windows.IsOpen(id) }
 
@@ -534,7 +537,7 @@ const (
 // mainCloseAction is what closing the main window does: with keep
 // (App.KeepInBackground) off, the quit; on, the window hides or minimizes
 // (closeMinimizes) until it stayed so for hiddenExitAfter (expired), then the
-// interface exits once none of its compose windows is open.
+// interface exits once no compose is open.
 func mainCloseAction(keep, expired bool, compose int, goos string, hasTray bool) closeAction {
 	switch {
 	case !keep:
@@ -542,7 +545,7 @@ func mainCloseAction(keep, expired bool, compose int, goos string, hasTray bool)
 	case expired && compose == 0:
 		return closeExit
 	case expired:
-		return closeHide // already hidden; decided again once the last compose window closes
+		return closeHide // already hidden; decided again once the compose closes
 	case closeMinimizes(goos, hasTray):
 		return closeMinimize
 	}
@@ -631,70 +634,14 @@ func trayIcon(box trayBox) ([]byte, error) {
 	return b.Bytes(), err
 }
 
-// composeWindowOptions is a compose window on goos: the compose page of the
-// frontend, the dev server's under `go tool mygo dev`, else web/dist's. It
-// matches the main window's custom title bar chrome on every platform so
-// Windows and Linux do not stack a native title bar and menu strip above
-// ComposeView's own header bar; Title still names it in the Window menu.
-func composeWindowOptions(goos string) mygo.WindowOptions {
-	o := mygo.WindowOptions{URL: "/compose.html", Width: 860, Height: 720, MinWidth: 640, MinHeight: 480,
-		StateKey: "compose", Title: i18n.T("compose.new"), TitleBarStyle: mygo.TitleBarHiddenInset}
-	switch goos {
-	case "darwin":
-		// The main window's material; ?material tells the page to tint it rather than cover it.
-		o.URL, o.Vibrancy = "/compose.html?material", mygo.VibrancySidebar
-		o.Transparent = true
-		o.TitleBarStyle = mygo.TitleBarHidden
-		o.TrafficLightPosition = &mygo.Point{X: trafficLightInset, Y: (theme.TopBarHeight - trafficLightSize) / 2}
-	case "windows":
-		o.URL, o.Vibrancy, o.TitleBarHeight = "/compose.html?material", mygo.VibrancyMica, 40
-	}
-	return o
-}
-
-// placed is a window with a position on the screen.
-type placed interface {
-	Position() (x, y int)
-	SetPosition(x, y int)
-}
-
-// cascade places each new compose window (24, 24) past the last one still
-// open, so it does not hide it; the first goes where its saved state says.
-type cascade struct {
-	mu   sync.Mutex
-	open []placed
-}
-
-// place moves w past the last open window and counts it open.
-func (c *cascade) place(w placed) {
-	// ponytail: no check that the offset stays on the screen; clamp to the display if windows pile off it.
-	c.mu.Lock()
-	var last placed
-	if n := len(c.open); n > 0 {
-		last = c.open[n-1]
-	}
-	c.open = append(c.open, w)
-	c.mu.Unlock()
-	if last != nil {
-		x, y := last.Position()
-		w.SetPosition(x+24, y+24)
-	}
-}
-
-// closed forgets w.
-func (c *cascade) closed(w placed) {
-	c.mu.Lock()
-	c.open = slices.DeleteFunc(c.open, func(o placed) bool { return o == w })
-	c.mu.Unlock()
-}
-
-// pickFiles asks for files to attach in a dialog on window winID; a window
-// that is gone gets an error, never a dialog of its own.
-func pickFiles(_ context.Context, winID int) ([]string, error) {
-	w := mygo.WindowByID(winID)
+// pickFiles asks for files to attach in a dialog on the calling page's
+// window (the main window the compose page is in); a window that is gone
+// gets an error, never a dialog of its own.
+func pickFiles(ctx context.Context, _ int) ([]string, error) {
+	w := mygo.CallerWindow(ctx)
 	// ponytail: the window can still go between this check and the panel
 	// showing, and then mygo shows it app-modal; harmless, since the files are
-	// dropped (ErrNoDraft) once the window is released. Needs a mygo
+	// dropped (ErrNoDraft) once the compose is released. Needs a mygo
 	// Dialog.Open that fails when its parent is gone.
 	if w == nil || w.IsDestroyed() {
 		return nil, errors.New("no window to attach the file dialog to")
@@ -717,91 +664,162 @@ func pickImage(ctx context.Context) (string, error) {
 	return paths[0], nil
 }
 
-// composeWindow is webui.Window on mygo.
-type composeWindow struct{ w *mygo.Window }
+// composeURL is the compose page shown in the main window: ?inline tells it
+// to leave its background clear, the window's own showing (the Aurora
+// backdrop), as the reader's body does.
+const composeURL = "/compose.html?inline"
 
-func (c composeWindow) ID() int { return c.w.ID() }
-func (c composeWindow) Focus() {
-	if c.w.IsMinimized() {
-		c.w.Restore()
+// composeSlot is the main window's place for the compose (webui.Windows
+// with One): the window, set once it exists, and the compose shown there,
+// by its ID, with its native frame.
+type composeSlot struct {
+	mu    sync.Mutex
+	win   *mygo.Window
+	id    int
+	frame *app.ComposeFrame
+}
+
+// setWindow is the main window, once made.
+func (s *composeSlot) setWindow(w *mygo.Window) {
+	s.mu.Lock()
+	s.win = w
+	s.mu.Unlock()
+}
+
+func (s *composeSlot) window() *mygo.Window {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.win
+}
+
+// get is compose id's frame and its window while it is the one shown; nil
+// otherwise (one closed, or never there).
+func (s *composeSlot) get(id int) (*app.ComposeFrame, *mygo.Window) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.frame == nil || s.id != id {
+		return nil, nil
 	}
-	c.w.Show()
-	c.w.Focus()
+	return s.frame, s.win
 }
-func (c composeWindow) Destroy() { c.w.Destroy() }
-func (c composeWindow) EmitClosing(gen int) {
-	if err := webui.Closing.Emit(c.w, gen); err != nil {
-		log.Printf("closing compose window %d: %v", c.w.ID(), err)
+
+func (s *composeSlot) set(id int, f *app.ComposeFrame) {
+	s.mu.Lock()
+	s.id, s.frame = id, f
+	s.mu.Unlock()
+}
+
+// clear forgets compose id, if it is the one shown.
+func (s *composeSlot) clear(id int) {
+	s.mu.Lock()
+	if s.id == id {
+		s.id, s.frame = 0, nil
 	}
+	s.mu.Unlock()
 }
 
-// composeFrames are the open compose windows' native layers, by window ID.
-type composeFrames struct {
-	mu sync.Mutex
-	m  map[int]*app.ComposeFrame
+// inlineCompose is webui.Window for a compose page shown in the main window,
+// in place of its content: a web view of win, registered as
+// webui.ComposeRole (its page ID is the compose's ID, so ComposePage tells it
+// from the window's other pages), kept on its entry (lockPage), and its
+// native frame, which the App draws (App.ShowCompose, App.ComposeView).
+type inlineCompose struct {
+	id    int
+	key   any // its key in roles: the page, or a stand-in when no view could be made
+	win   *mygo.Window
+	view  *mygo.WebView // nil when it could not be made: the place shows nothing
+	frame *app.ComposeFrame
+	roles *webui.Pages
+	slot  *composeSlot
+	hide  func(*app.ComposeFrame) // App.HideCompose, posted to its UI thread
+	gone  func(id int)            // webui.Windows.Closed
+	once  sync.Once
 }
 
-func (fs *composeFrames) get(win int) *app.ComposeFrame {
-	fs.mu.Lock()
-	defer fs.mu.Unlock()
-	return fs.m[win]
-}
-
-func (fs *composeFrames) set(win int, f *app.ComposeFrame) {
-	fs.mu.Lock()
-	defer fs.mu.Unlock()
-	if fs.m == nil {
-		fs.m = map[int]*app.ComposeFrame{}
-	}
-	if f == nil {
-		delete(fs.m, win)
-	} else {
-		fs.m[win] = f
-	}
-}
-
-// newComposeWindow opens a compose window, placed by cas, whose closing goes through ws:
-// closing is always prevented and asked of ws, and the page never leaves
-// its entry nor opens windows. Native draws the window: its title bar, the
-// page's web view under it and the toasts over it (app.ComposeFrame, by view);
-// frames keeps the frame while the window is open.
-func newComposeWindow(ws *webui.Windows, cas *cascade, frames *composeFrames, view func(*app.ComposeFrame) func(*ui.Context)) webui.Window {
-	opts := composeWindowOptions(runtime.GOOS)
-	entry := opts.URL
-	// Set after NewWindow, which called off the main thread returns while the
-	// main thread draws the window already: an atomic, not a plain variable.
-	var draw atomic.Pointer[func(*ui.Context)]
-	opts.URL, opts.Content = "", ui.View(func(c *ui.Context) {
-		if d := draw.Load(); d != nil {
-			(*d)(c)
+// newInlineCompose makes draft draftID's compose in slot's window: its web
+// view, its role and its frame, shown by show (App.ShowCompose, posted). The
+// page loads on Start, once Windows has attached the draft. Its closing goes
+// through Windows, whose Closed gone is; hide takes the frame away again.
+func newInlineCompose(slot *composeSlot, roles *webui.Pages, draftID int64,
+	show func(*app.ComposeFrame, int64), hide func(*app.ComposeFrame), gone func(id int)) webui.Window {
+	c := &inlineCompose{win: slot.window(), roles: roles, slot: slot, hide: hide, gone: gone}
+	var view ui.NativeWebView
+	if c.win != nil {
+		v, err := c.win.NewWebView(mygo.WebViewOptions{Transparent: true})
+		if err != nil {
+			log.Printf("the compose page: %v", err) // its place stays blank; back still leaves it
+		} else {
+			c.view, view = v, v
 		}
-	})
-	w := mygo.NewWindow(opts)
-	cas.place(w)
-	if v, err := w.NewWebView(mygo.WebViewOptions{Transparent: true}); err != nil {
-		log.Printf("the compose page: %v", err) // the window stays blank
-	} else {
-		f := app.NewComposeFrame(v, w.Invalidate)
-		frames.set(w.ID(), f)
-		d := view(f)
-		draw.Store(&d)
-		lockPage(v.Page())
-		if err := v.Page().LoadURL(entry); err != nil {
-			log.Printf("the compose page: %v", err)
-		}
-		v.Focus()
-		w.Invalidate()
 	}
-	w.OnClose(func(e *mygo.CloseEvent) {
-		e.PreventDefault()
-		ws.RequestClose(w.ID())
+	if c.view != nil {
+		page := c.view.Page()
+		lockPage(page)
+		c.key = page
+	} else {
+		c.key = new(int)
+	}
+	c.id = roles.Register(c.key, webui.ComposeRole)
+	invalidate := func() {}
+	if c.win != nil {
+		invalidate = c.win.Invalidate
+	}
+	c.frame = app.NewComposeFrame(view, invalidate)
+	slot.set(c.id, c.frame)
+	show(c.frame, draftID)
+	return c
+}
+
+func (c *inlineCompose) ID() int { return c.id }
+
+// Start loads the page, shows the main window and gives the page the
+// keyboard: the page focuses To for a new mail, the body for a reply.
+func (c *inlineCompose) Start() {
+	if c.view == nil {
+		return
+	}
+	if err := c.view.Page().LoadURL(composeURL); err != nil {
+		log.Printf("the compose page: %v", err)
+	}
+	c.Focus()
+}
+
+// Focus shows the main window, in front, and gives the page the keyboard.
+func (c *inlineCompose) Focus() {
+	if c.win != nil {
+		if c.win.IsMinimized() {
+			c.win.Restore()
+		}
+		c.win.Show()
+		c.win.Focus()
+	}
+	if c.view != nil {
+		c.view.Focus()
+	}
+}
+
+func (c *inlineCompose) EmitClosing(gen int) {
+	if c.view == nil {
+		return // no page to answer: Windows asks after its wait
+	}
+	if err := webui.Closing.EmitPage(c.view.Page(), gen); err != nil {
+		log.Printf("closing compose %d: %v", c.id, err)
+	}
+}
+
+// Destroy takes the compose away, once: its page loses its role (new calls
+// get ErrWrongPage), the App stops drawing its frame, its web view goes (the
+// keyboard back to the native content), and Windows hears it went.
+func (c *inlineCompose) Destroy() {
+	c.once.Do(func() {
+		c.roles.Unregister(c.key)
+		c.slot.clear(c.id)
+		c.hide(c.frame)
+		if c.view != nil {
+			c.view.Destroy()
+		}
+		c.gone(c.id)
 	})
-	w.OnClosed(func() {
-		frames.set(w.ID(), nil)
-		cas.closed(w)
-		ws.Closed(w.ID())
-	})
-	return composeWindow{w}
 }
 
 // lockPage keeps p on its entry document and from opening windows (without
@@ -830,12 +848,12 @@ func sameDocument(entry, next string) bool {
 		strings.EqualFold(e.Scheme, n.Scheme) && strings.EqualFold(e.Host, n.Host) && e.Path == n.Path
 }
 
-// askUnsaved asks over w whether to close it with its last input unsaved:
-// 「有修改没有保存」, 关闭 or 返回; true is 关闭.
+// askUnsaved asks over the main window whether to close compose w with its
+// last input unsaved: 「有修改没有保存」, 关闭 or 返回; true is 关闭.
 func askUnsaved(w webui.Window) bool {
 	var parent *mygo.Window
-	if c, ok := w.(composeWindow); ok {
-		parent = c.w
+	if c, ok := w.(*inlineCompose); ok {
+		parent = c.win
 	}
 	r, err := mygo.Dialog.Message(mygo.MessageOptions{Parent: parent, Type: mygo.MessageWarning,
 		Message: i18n.T("close.unsaved.title"), Buttons: []string{i18n.T("common.close"), i18n.T("close.unsaved.back")},

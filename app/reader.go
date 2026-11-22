@@ -685,7 +685,7 @@ func (r *reader) act(op string) {
 }
 
 // draft starts a reply, reply-all or forward (see draftSource) and opens it
-// in a compose window, even when the reader has moved on since: the window
+// in the compose, even when the reader has moved on since: the window
 // does not cover it.
 func (r *reader) draft(mode string) {
 	if m, ok := draftSource(r.msgs, r.thread.ReplyTarget, mode); ok {
@@ -704,7 +704,7 @@ func draftSource(msgs []core.MessageSummary, target int64, mode string) (core.Me
 }
 
 // draft starts a reply, reply-all or forward of m from account acc (0 to
-// look it up by m's folder) and opens it in a compose window. A local
+// look it up by m's folder) and opens it in the compose. A local
 // archive's mail is answered from the default account that sends (core picks
 // it): the compose window's From picks another.
 func (a *App) draft(m core.MessageSummary, acc int64, mode string) {
@@ -2413,7 +2413,7 @@ func (a *App) BodyHeight(view ui.NativeWebView, message int64, px int) {
 }
 
 // BodyLink opens a link of a body's page as one of the native reader's:
-// http(s) after the confirmation, mailto in a compose window.
+// http(s) after the confirmation, mailto in the compose.
 func (a *App) BodyLink(view ui.NativeWebView, link string) {
 	if a.readerOf(view).current(view) {
 		a.openLink(link)

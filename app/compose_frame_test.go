@@ -1,11 +1,15 @@
 package app
 
 import (
+	"context"
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
+	"github.com/Phygital-Brain/phygital-mail/core"
+	"github.com/Phygital-Brain/phygital-mail/core/coretest"
 	"github.com/Phygital-Brain/phygital-mail/internal/kit"
 	"github.com/Phygital-Brain/phygital-mail/internal/theme"
 	"github.com/egoist/mygo/ui"
@@ -15,42 +19,90 @@ import (
 // and calls nothing on it.
 type stubView struct{ ui.NativeWebView }
 
-// A compose window's native layer: the title bar names the draft and its save
-// state above the page, and the page's toasts rise 8 above its send bar, level
-// with the bar's input, in the window's coordinates (under the title bar).
-func TestComposeFrame(t *testing.T) {
-	h := newHarness(t)
-	drawn := 0
-	f := NewComposeFrame(stubView{}, func() { drawn++ })
-	tt := ui.NewTester(h.app.ComposeView(f), 860, 720)
-	f.SetTitleBar("Re: Q4 partnership proposal", "草稿已保存 · 11:42")
-	tt.Frame()
-	title, ok := tt.Find("Re: Q4 partnership proposal")
-	if !ok || !tt.HasText("草稿已保存 · 11:42") {
-		t.Fatalf("no title bar: %q", tt.Texts())
+// inline stands for the platform's inline compose: OpenCompose's frame
+// shows at once; CloseCompose hides it and goes on, as the page's flush
+// answering saved would, unless keep (the user kept it after a failed save).
+type inline struct {
+	h      *harness
+	frame  *ComposeFrame
+	keep   bool
+	closes int
+}
+
+// showInline shows draft id's compose as the platform would, and makes
+// CloseCompose end as the protocol does.
+func (h *harness) showInline(id int64) *inline {
+	h.t.Helper()
+	in := &inline{h: h, frame: NewComposeFrame(stubView{}, func() {})}
+	h.plat.mu.Lock()
+	h.plat.closeCompose = func(then func()) {
+		in.closes++
+		if in.keep {
+			return
+		}
+		f := in.frame
+		h.post(func() { h.app.HideCompose(f) }) // Destroy, then the release, then then
+		h.post(then)
 	}
+	h.plat.mu.Unlock()
+	h.app.ShowCompose(in.frame, id)
+	h.drain()
+	h.tt.Frame()
+	return in
+}
+
+func (h *harness) newDraft(mode string) core.Draft {
+	h.t.Helper()
+	accs, err := h.env.Svc.ListAccounts(context.Background())
+	if err != nil || len(accs) == 0 {
+		h.t.Fatal("no account", err)
+	}
+	d, err := h.env.Svc.NewDraft(context.Background(), accs[0].ID, mode, 0)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	return d
+}
+
+// The compose shows in the main window in place of the list (design
+// "Write"): its top bar names it 新邮件 and shows the save status, the page
+// sits under the bar in the content column, and its toasts rise 8 above its
+// send bar, level with the bar's input, in the window's coordinates.
+func TestComposeInlineFrame(t *testing.T) {
+	h, _ := mailHarness(t, nil, "alice@example.com")
+	route := h.app.route
+	in := h.showInline(h.newDraft("new").ID)
+	f := in.frame
+	f.SetTitleBar("Re: Q4 partnership proposal", "草稿已保存 · 11:42")
+	h.see("新邮件")
+	h.see("草稿已保存 · 11:42")
+	if h.tt.HasText("写邮件") {
+		t.Fatalf("the list still shows beside the compose: %q", h.tt.Texts())
+	}
+	title, _ := h.tt.Find("新邮件")
 	ox, oy := f.Origin()
-	if float32(oy) < title.Y+title.H || ox != 0 {
-		t.Fatalf("the page at (%d, %d) is not under the title bar %v", ox, oy, title)
+	if float32(oy) < title.Y+title.H || float32(oy) < theme.TopBar {
+		t.Fatalf("the page at (%d, %d) is not under the top bar %v", ox, oy, title)
+	}
+	if h.app.route != route {
+		t.Fatalf("showing the compose navigated to %+v", h.app.route)
 	}
 
 	bar, field := ui.Rect{X: 8, Y: 600, W: 844, H: 112}, ui.Rect{X: 620, Y: 660, W: 220, H: 32}
 	f.SetToastBar(bar, field)
 	f.Toast(kit.ToastError, "出错了：boom")
 	for range 3 {
-		tt.Frame()
+		h.tt.Frame()
 	}
-	tt.Advance(2 * theme.MotionBase)
-	msg, ok := tt.Find("出错了：boom")
+	h.tt.Advance(2 * theme.MotionBase)
+	h.tt.Frame()
+	msg, ok := h.tt.Find("出错了：boom")
 	if !ok {
-		t.Fatalf("no toast: %q", tt.Texts())
+		t.Fatalf("no toast: %q", h.tt.Texts())
 	}
 	right, top := float32(ox)+field.X+field.W, float32(oy)+bar.Y-8 // the design's 8 above the bar
 	if msg.Y+msg.H > top || msg.X+msg.W > right || msg.X < right-theme.ToastWidth {
 		t.Errorf("toast text at %v, want it in the 360 wide toast ending at x %v, above y %v", msg, right, top)
-	}
-	if drawn < 3 {
-		t.Errorf("the setters asked for %d frames, want one each", drawn)
 	}
 	if dir := os.Getenv("PHYGITAL_MAIL_SHOTS"); dir != "" {
 		out, err := os.Create(filepath.Join(dir, "ComposeFrame.png"))
@@ -58,8 +110,103 @@ func TestComposeFrame(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer out.Close()
-		if err := png.Encode(out, tt.Image()); err != nil {
+		if err := png.Encode(out, h.tt.Image()); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// A reply's top bar says 回复, once the draft's mode is read.
+func TestComposeInlineReplyTitle(t *testing.T) {
+	h, accs := mailHarness(t, nil, "alice@example.com")
+	h.env.Deliver(t, accs[0].ID, "INBOX", coretest.Msg("bob@example.com", accs[0].Email, "plan", "the plan"))
+	page, err := h.env.Svc.ListMessages(context.Background(), core.View{Unified: "inbox"}, "", 10)
+	if err != nil || len(page.Items) == 0 {
+		t.Fatal("no message", err)
+	}
+	d, err := h.env.Svc.NewDraft(context.Background(), accs[0].ID, "reply", page.Items[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.showInline(d.ID)
+	h.see("回复")
+	if h.tt.HasText("新邮件") {
+		t.Fatalf("a reply titled 新邮件: %q", h.tt.Texts())
+	}
+}
+
+// Back, the close button, Escape and ⌘[ each leave through CloseCompose
+// (the flush, then the close) and show the list again, the route unchanged:
+// ⌘[ leaves the compose only, it does not go back in the history too.
+func TestComposeInlineLeaves(t *testing.T) {
+	h, _ := mailHarness(t, nil, "alice@example.com")
+	route := h.app.route
+	for _, how := range []string{"后退", "关闭", "Escape", "Cmd+["} {
+		in := h.showInline(h.newDraft("new").ID)
+		h.see("新邮件")
+		switch how {
+		case "Escape":
+			h.tt.Key(0, ui.KeyEscape)
+		case "Cmd+[":
+			h.tt.Key(ui.Cmd, ui.KeyBracketLeft)
+		default:
+			h.click(how)
+		}
+		h.until("the list after "+how, func() bool { return h.app.compose == nil && h.tt.HasText("写邮件") })
+		if in.closes != 1 {
+			t.Fatalf("%s closed through CloseCompose %d times", how, in.closes)
+		}
+		if h.app.route != route {
+			t.Fatalf("%s left to %+v", how, h.app.route)
+		}
+	}
+}
+
+// Another page (the rail) waits for the compose to close, then opens; when
+// the user keeps the compose (its save failed), nothing moves.
+func TestComposeInlineRailWaitsForClose(t *testing.T) {
+	h, _ := mailHarness(t, nil, "alice@example.com")
+	route := h.app.route
+	in := h.showInline(h.newDraft("new").ID)
+	in.keep = true
+	h.click("联系人")
+	if in.closes != 1 {
+		t.Fatalf("the rail closed through CloseCompose %d times", in.closes)
+	}
+	h.advance(0)
+	if h.app.compose == nil || h.app.route != route {
+		t.Fatalf("kept compose, yet compose %v, route %+v", h.app.compose, h.app.route)
+	}
+	in.keep = false
+	h.click("联系人")
+	h.until("the contacts", func() bool { return h.app.compose == nil && h.app.route.Page == PageContacts })
+	if in.closes != 2 {
+		t.Fatalf("closes %d", in.closes)
+	}
+	h.click("邮件")
+	h.until("the mail", func() bool { return h.app.route.Page == PageMail })
+}
+
+// The drafts list knows a draft open in the inline compose as being edited
+// (its chip and the pane's notice, behind the compose); once it closes and
+// the platform says so, the list reads it as saved again.
+func TestComposeInlineDraftNoticeState(t *testing.T) {
+	h, ds := draftsHarness(t, "Draft hello")
+	id := ds[0].ID
+	h.plat.setComposeOpen(id, true)
+	h.app.ComposeWindowsChanged()
+	h.showInline(id)
+	h.until("the draft read as edited", func() bool { return h.app.mail.draftView[id].editing })
+	if h.tt.HasText("编辑中") {
+		t.Fatalf("the drafts list shows beside the compose: %q", h.tt.Texts())
+	}
+	h.tt.Key(0, ui.KeyEscape)
+	h.plat.setComposeOpen(id, false)
+	h.app.ComposeWindowsChanged()
+	h.until("the list, the draft saved", func() bool {
+		return h.app.compose == nil && !h.app.mail.draftView[id].editing && h.tt.HasText("Draft hello") && !h.tt.HasText("编辑中")
+	})
+	if !slices.Contains(h.plat.Calls(), "CloseCompose") {
+		t.Fatal("Escape did not close the compose")
 	}
 }

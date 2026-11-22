@@ -1,13 +1,20 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
+	"sync/atomic"
 	"testing"
+	"time"
 
-	"github.com/Phygital-Brain/phygital-mail/internal/theme"
+	"github.com/Phygital-Brain/phygital-mail/app"
+	"github.com/Phygital-Brain/phygital-mail/core/coretest"
+	"github.com/Phygital-Brain/phygital-mail/webui"
 	"github.com/egoist/mygo"
 )
 
-// fakeWindows is the compose windows as the quit hook sees them.
+// fakeWindows is the compose as the quit hook sees it.
 type fakeWindows struct {
 	n  int
 	ok bool // what CloseAll reports
@@ -131,68 +138,183 @@ func TestComposeWindowNavigation(t *testing.T) {
 	}
 }
 
-func TestComposeWindowOptions(t *testing.T) {
-	for _, goos := range []string{"darwin", "windows", "linux"} {
-		o := composeWindowOptions(goos)
-		url := "/compose.html"
-		switch goos {
-		case "darwin":
-			url += "?material" // the main window's material, which the page tints
-			if o.Vibrancy != mygo.VibrancySidebar {
-				t.Errorf("darwin: vibrancy %q, want the main window's", o.Vibrancy)
-			}
-		case "windows":
-			url += "?material"
-			if o.Vibrancy != mygo.VibrancyMica || o.TitleBarHeight != 40 {
-				t.Errorf("windows: vibrancy %q barH %d, want mica 40", o.Vibrancy, o.TitleBarHeight)
-			}
-		}
-		if o.URL != url || o.Width != 860 || o.Height != 720 || o.MinWidth != 640 || o.MinHeight != 480 || o.StateKey != "compose" || o.Title != "新邮件" {
-			t.Fatalf("%s: options %+v", goos, o)
-		}
-		want := mygo.TitleBarHiddenInset // matches main window so Windows/Linux draw native caption buttons without a duplicate title bar or menu strip
-		if goos == "darwin" {
-			want = mygo.TitleBarHidden // the traffic lights over the page's top bar
-			if p := o.TrafficLightPosition; p == nil || p.X != trafficLightInset || p.Y != (theme.TopBarHeight-trafficLightSize)/2 {
-				t.Errorf("darwin: traffic lights at %+v, want centered in the top bar as the main window's", p)
-			}
-		}
-		if o.TitleBarStyle != want {
-			t.Errorf("%s: title bar %q, want %q", goos, o.TitleBarStyle, want)
-		}
+// The compose page is the main window's: its slot hands a frame only to the
+// compose shown, never to one closed before it (a late toast or title).
+func TestComposeSlot(t *testing.T) {
+	var s composeSlot
+	if f, _ := s.get(0); f != nil {
+		t.Fatal("a frame with none shown")
+	}
+	a, b := app.NewComposeFrame(nil, func() {}), app.NewComposeFrame(nil, func() {})
+	s.set(3, a)
+	if f, _ := s.get(3); f != a {
+		t.Fatal("compose 3 has no frame")
+	}
+	s.set(4, b) // the next compose, opened once 3 went
+	s.clear(3)  // 3's Destroy, late
+	if f, _ := s.get(4); f != b {
+		t.Fatal("a late clear of 3 took 4's frame")
+	}
+	if f, _ := s.get(3); f != nil {
+		t.Fatal("3 still reaches a frame")
+	}
+	s.clear(4)
+	if f, _ := s.get(4); f != nil {
+		t.Fatal("4 cleared, still a frame")
 	}
 }
 
-// fakePlaced is a window with a position.
-type fakePlaced struct{ x, y int }
+type pageCtxKey struct{}
 
-func (w *fakePlaced) Position() (int, int) { return w.x, w.y }
-func (w *fakePlaced) SetPosition(x, y int) { w.x, w.y = x, y }
+// fakeInline is inlineCompose without mygo: its page is registered as a
+// compose page on creation and unregistered on Destroy, which tells Windows.
+type fakeInline struct {
+	id      int
+	key     string
+	roles   *webui.Pages
+	ws      *webui.Windows
+	closing chan int // EmitClosing's gens
+	gone    atomic.Bool
+}
 
-func TestComposeWindowCascade(t *testing.T) {
-	var c cascade
-	first := &fakePlaced{100, 80} // where the saved state put it
-	c.place(first)
-	if *first != (fakePlaced{100, 80}) {
-		t.Fatalf("the first window moved to %+v", *first)
+func (w *fakeInline) ID() int             { return w.id }
+func (w *fakeInline) Focus()              {}
+func (w *fakeInline) EmitClosing(gen int) { w.closing <- gen }
+func (w *fakeInline) Destroy() {
+	if w.gone.CompareAndSwap(false, true) {
+		w.roles.Unregister(w.key)
+		w.ws.Closed(w.id)
 	}
-	second := &fakePlaced{100, 80}
-	c.place(second)
-	if *second != (fakePlaced{124, 104}) {
-		t.Fatalf("second at %+v", *second)
+}
+
+// inlineFixture is the GUI's compose wiring with the window faked: Windows
+// with One, the role registry, and the bound ComposePage.
+type inlineFixture struct {
+	c     *webui.Compose
+	ws    *webui.Windows
+	page  *webui.ComposePage
+	made  []*fakeInline
+	keep  atomic.Bool // what the unsaved question answers: true is 返回
+	asked atomic.Int32
+}
+
+func newInlineFixture(t *testing.T) *inlineFixture {
+	f := &inlineFixture{}
+	roles := webui.NewPages(func(ctx context.Context) any { return ctx.Value(pageCtxKey{}) })
+	c := webui.NewCompose()
+	f.c = c
+	f.page = webui.NewComposePage(c, webui.PageDeps{Pages: roles})
+	f.ws = webui.NewWindows(c, func(int64) webui.Window {
+		key := fmt.Sprintf("page %d", len(f.made)+1)
+		w := &fakeInline{key: key, roles: roles, ws: f.ws, closing: make(chan int, 4)}
+		w.id = roles.Register(key, webui.ComposeRole)
+		f.made = append(f.made, w)
+		return w
+	}, func(webui.Window) bool {
+		f.asked.Add(1)
+		return !f.keep.Load()
+	})
+	f.ws.One = true
+	return f
+}
+
+// answer is compose w's page answering its last Closing.
+func (f *inlineFixture) answer(t *testing.T, w *fakeInline, saved bool) {
+	t.Helper()
+	select {
+	case gen := <-w.closing:
+		ctx := context.WithValue(context.Background(), pageCtxKey{}, w.key)
+		if err := f.page.Closed(ctx, gen, saved); err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the page was never asked to flush")
 	}
-	second.SetPosition(300, 200) // the user moves it
-	third := &fakePlaced{100, 80}
-	c.place(third)
-	if *third != (fakePlaced{324, 224}) {
-		t.Fatalf("third at %+v, want past the last open one", *third)
+}
+
+// Quitting with the compose open in the main window prevents the quit,
+// asks its page to flush, and quits once it answered saved and went; a
+// failed save asks, and keeping it keeps the App.
+func TestQuitHookInlineComposeFlushesFirst(t *testing.T) {
+	quits := make(chan struct{}, 2)
+	old := quitApp
+	quitApp = func() { quits <- struct{}{} }
+	t.Cleanup(func() { quitApp = old })
+	f := newInlineFixture(t)
+	natives, kept := 0, make(chan struct{}, 2)
+	hook := quitHook(f.ws, func(*mygo.QuitEvent) { natives++ }, func() {}, func() { kept <- struct{}{} })
+
+	f.ws.Open(1)
+	w := f.made[0]
+	f.keep.Store(true)
+	e := &mygo.QuitEvent{}
+	hook(e)
+	if !e.DefaultPrevented() || natives != 0 {
+		t.Fatalf("prevented %v, native %d", e.DefaultPrevented(), natives)
 	}
-	c.closed(third)
-	c.closed(second)
-	fourth := &fakePlaced{100, 80}
-	c.place(fourth)
-	if *fourth != (fakePlaced{124, 104}) {
-		t.Fatalf("fourth at %+v, want past the first, the last still open", *fourth)
+	f.answer(t, w, false)
+	select {
+	case <-kept:
+	case <-time.After(5 * time.Second):
+		t.Fatal("keeping the compose did not cancel the quit")
+	}
+	if f.asked.Load() != 1 || w.gone.Load() || f.ws.Count() != 1 {
+		t.Fatalf("asked %d, gone %v, count %d", f.asked.Load(), w.gone.Load(), f.ws.Count())
+	}
+
+	f.keep.Store(false)
+	e = &mygo.QuitEvent{}
+	hook(e)
+	f.answer(t, w, true)
+	select {
+	case <-quits:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the quit did not go on once the compose went")
+	}
+	if !w.gone.Load() || f.ws.Count() != 0 || f.asked.Load() != 1 {
+		t.Fatalf("gone %v, count %d, asked %d", w.gone.Load(), f.ws.Count(), f.asked.Load())
+	}
+	hook(&mygo.QuitEvent{}) // the quit again: no compose, the native part
+	if natives != 1 {
+		t.Fatalf("native %d", natives)
+	}
+}
+
+// Opening a second draft while one shows closes the first through its page's
+// flush, then shows the second; the first's page then reaches nothing.
+func TestInlineComposeSecondDraftAfterFirstWent(t *testing.T) {
+	f := newInlineFixture(t)
+	env := coretest.New(t)
+	acc := env.AddAccount(t, "alice@example.com")
+	f.c.SetService(env.Svc)
+	var ids []int64
+	for range 2 {
+		d, err := env.Svc.NewDraft(t.Context(), acc.ID, "new", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, d.ID)
+	}
+	f.ws.Open(ids[0])
+	a := f.made[0]
+	f.ws.Open(ids[1])
+	if len(f.made) != 1 {
+		t.Fatal("the second opened beside the first")
+	}
+	f.answer(t, a, true)
+	deadline := time.Now().Add(5 * time.Second)
+	for !f.ws.IsOpen(ids[1]) {
+		if time.Now().After(deadline) {
+			t.Fatal("the second never opened")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if !a.gone.Load() || f.ws.IsOpen(ids[0]) || len(f.made) != 2 {
+		t.Fatalf("first gone %v, open %v, made %d", a.gone.Load(), f.ws.IsOpen(ids[0]), len(f.made))
+	}
+	ctx := context.WithValue(context.Background(), pageCtxKey{}, a.key)
+	if err := f.page.Closed(ctx, 1, true); !errors.Is(err, webui.ErrWrongPage) {
+		t.Fatalf("the first's page after it went: %v", err)
 	}
 }
 

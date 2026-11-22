@@ -1,4 +1,4 @@
-// Package webui owns the web UI's Go side: compose windows, their bound
+// Package webui owns the web UI's Go side: the compose, its bound
 // service and the theme variables.
 package webui
 
