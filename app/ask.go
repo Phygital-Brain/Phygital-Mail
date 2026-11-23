@@ -135,6 +135,7 @@ func (p *askPage) Content(c *ui.Context) {
 		kit.Panel(c, panelRadius(c)).Grow(1).Children(func() { p.noModel(c) })
 		return
 	}
+	p.a.makeAssistantView()
 	if v := p.a.assistantView; v != nil {
 		view := kit.WebView(c, v).Grow(1) // transparent: the page draws its own panels
 		if b := view.Bounds(); b.W > 0 {
@@ -253,6 +254,29 @@ func (a *App) ConversationCreated(id, version int64) {
 // Call it before Start.
 func (a *App) SetAssistantPage(view ui.NativeWebView, open, created func(conv int64) (version int64)) {
 	a.assistantView, a.assistantOpen, a.assistantCreated = view, open, created
+}
+
+// SetAssistantMaker is SetAssistantPage made on first use: the page (a web
+// process of its own) starts the first time the Assistant page shows, not
+// with the app, so a session that never opens it never pays its memory.
+// make returns nil when the page could not be made.
+func (a *App) SetAssistantMaker(make func() ui.NativeWebView, open, created func(conv int64) (version int64)) {
+	a.assistantMake, a.assistantOpen, a.assistantCreated = make, open, created
+}
+
+// makeAssistantView starts the Assistant page once, posted: making a web
+// view may run the event loop, which a frame being built must not.
+func (a *App) makeAssistantView() {
+	if a.assistantView != nil || a.assistantMake == nil {
+		return
+	}
+	make := a.assistantMake
+	a.assistantMake = nil
+	a.OnUI(func() {
+		if v := make(); v != nil {
+			a.assistantView = v
+		}
+	})
 }
 
 // SetAssistantAsk gives the App the hand-off of a question, quoting mail, to the

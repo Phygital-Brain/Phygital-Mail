@@ -426,22 +426,31 @@ func gui(ctx context.Context, dataDir, open string) int {
 			plat.win = win
 			slot.setWindow(win)
 			// The Assistant page is registered before it loads (loadAfterSetup):
-			// its first call finds its role.
-			if v, err := win.NewWebView(mygo.WebViewOptions{Transparent: true}); err != nil {
-				log.Printf("the Assistant page: %v", err) // the Ask page shows no content
-			} else if err := loadAfterSetup(func() {
-				lockPage(v.Page())
-				roles.Register(v.Page(), "assistant")
-			}, func() error { return v.Page().LoadURL(assistantURL(opts.Vibrancy != mygo.VibrancyNone)) }, func() {
-				roles.Unregister(v.Page())
-				v.Destroy()
-			}); err != nil {
-				log.Printf("the Assistant page: %v", err)
-			} else {
+			// its first call finds its role. It is made the first time the
+			// Assistant page shows (SetAssistantMaker), not at start: its web
+			// process costs memory a session without the Assistant never needs.
+			vibrant := opts.Vibrancy != mygo.VibrancyNone
+			makeAssistant := func() ui.NativeWebView {
+				v, err := win.NewWebView(mygo.WebViewOptions{Transparent: true})
+				if err != nil {
+					log.Printf("the Assistant page: %v", err) // the Ask page shows no content
+					return nil
+				}
+				if err := loadAfterSetup(func() {
+					lockPage(v.Page())
+					roles.Register(v.Page(), "assistant")
+				}, func() error { return v.Page().LoadURL(assistantURL(vibrant)) }, func() {
+					roles.Unregister(v.Page())
+					v.Destroy()
+				}); err != nil {
+					log.Printf("the Assistant page: %v", err)
+					return nil
+				}
 				assistantView, assistantOrigin = v, a.AssistantOrigin
-				a.SetAssistantPage(v, assistant.SetConversation, assistant.SetCreated)
-				a.SetAssistantAsk(assistant.Handoff)
+				return v
 			}
+			a.SetAssistantMaker(makeAssistant, assistant.SetConversation, assistant.SetCreated)
+			a.SetAssistantAsk(assistant.Handoff)
 			mc = &mainClose{
 				action: func(expired bool) closeAction {
 					return mainCloseAction(a.KeepInBackground(), expired, windows.Count(), runtime.GOOS, a.TrayIconShown())

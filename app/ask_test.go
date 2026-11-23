@@ -220,3 +220,33 @@ func TestAskAssistantOrigin(t *testing.T) {
 		t.Fatalf("origin x = %d, want the sidebar's width", x)
 	}
 }
+
+// The Assistant page's web process starts the first time the page shows,
+// once, not with the app.
+func TestAssistantPageMadeOnFirstUse(t *testing.T) {
+	h, _, _ := aiHarness(t, true, noAuto)
+	view, opens, made := &fakeAssistantView{}, &assistantOpens{}, 0
+	h.app.SetAssistantMaker(func() ui.NativeWebView { made++; return view }, opens.open, opens.open)
+	h.tt.Frame()
+	h.drain()
+	if made != 0 {
+		t.Fatal("the Assistant page was made before it showed")
+	}
+	h.app.navigate(Route{Page: PageAssistant})
+	h.tt.Frame()
+	h.drain()
+	h.tt.Frame()
+	if made != 1 {
+		t.Fatalf("made %d times, want once", made)
+	}
+	if got := h.tt.WebViewAt(1000, 400); got != view {
+		t.Fatalf("the content shows %v, want the Assistant page", got)
+	}
+	h.app.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}})
+	h.app.navigate(Route{Page: PageAssistant})
+	h.tt.Frame()
+	h.drain()
+	if made != 1 {
+		t.Fatalf("made %d times, want once", made)
+	}
+}

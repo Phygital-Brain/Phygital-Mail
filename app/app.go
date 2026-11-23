@@ -325,6 +325,7 @@ type App struct {
 	closeAnyway func() // closes after all
 
 	assistantView    ui.NativeWebView                                  // the Assistant page; nil before SetAssistantPage
+	assistantMake    func() ui.NativeWebView                           // makes assistantView on first use (SetAssistantMaker)
 	assistantOpen    func(conv int64) (version int64)                  // tells the Assistant page the route's conversation
 	assistantCreated func(conv int64) (version int64)                  // the same, for the conversation its Ask made
 	assistantAsk     func(query string, quoted ...core.MessageSummary) // hands a question, quoting mail, to the Assistant page, which asks it
