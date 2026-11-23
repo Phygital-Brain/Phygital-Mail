@@ -107,7 +107,18 @@ func parse(fs *flag.FlagSet, args []string) (code int, ok bool) {
 // if dir is empty.
 func dataDirOr(dir string) (string, error) {
 	if dir != "" {
-		return filepath.Abs(dir)
+		abs, err := filepath.Abs(dir)
+		if err != nil {
+			return "", err
+		}
+		// The locked folder's mount path, given by hand (the backend the
+		// window starts, a copied MCP config): open the locked folder first,
+		// or the data would be written, unencrypted, into the empty folder
+		// under it.
+		if def, err := productionDataPath(); err == nil && filepath.Clean(def) == abs {
+			return productionDataDir()
+		}
+		return abs, nil
 	}
 	return defaultDataDir()
 }

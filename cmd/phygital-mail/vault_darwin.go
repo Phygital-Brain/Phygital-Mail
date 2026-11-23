@@ -54,6 +54,15 @@ func lockedDataDir(base string) (string, error) {
 	return vault.dir, vault.err
 }
 
+// lockedDataPath is where lockedDataDir puts the data directory for base,
+// without opening the locked folder or reading the Keychain.
+func lockedDataPath(base string) string {
+	if !inMain || !inAppBundle() {
+		return base
+	}
+	return filepath.Join(base, vaultMountName)
+}
+
 // inAppBundle: this process runs from inside a built .app (the app itself or
 // its command-line tool), not a test binary or a build-time helper.
 func inAppBundle() bool {
@@ -126,6 +135,9 @@ func closeVault() {
 	if vault.dir == "" || !isMountPoint(vault.dir) {
 		return
 	}
+	// Waited for, though it costs about half a second of quitting: a
+	// detach still running after this process exits would let a quick
+	// reopen find the folder mounted, then lose it under the open database.
 	_ = exec.Command(hdiutilPath, "detach", vault.dir, "-quiet").Run()
 }
 
