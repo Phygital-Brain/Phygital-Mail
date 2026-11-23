@@ -45,7 +45,7 @@ Later, you add accounts from the **Add account** button in the app (see [Account
 
 The main window has three parts.
 
-- **The icon rail.** A narrow column on the left. From top to bottom it has **Mail** (All Inboxes, shown as the app logo), **Sent**, **Starred**, **Contacts** and **Assistant**. At the bottom are a **Theme** toggle (light or dark) and **Settings**.
+- **The icon rail.** A narrow column on the left. From top to bottom it has **Mail** (All Inboxes, shown as the app logo), **Sent**, **Starred**, **Contacts** and **Assistant**. At the bottom is **Settings**. You choose light or dark in **Settings › General › Appearance**.
 - **The mail list.** Next to the rail. A menu under the title lets you switch between **All Inboxes**, each account's inbox, **Folders**, **Views**, **Labels** and **Other folders**. At the bottom of that menu are **Add account** and **Sync all now**.
 - **The reader.** It shows the message you pick. The message body is a web page inside the window. The list, rail and settings are native Mac drawing.
 

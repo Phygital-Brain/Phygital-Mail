@@ -94,7 +94,7 @@ var (
 		`<circle cx="12" cy="30" r="3.6" fill="currentColor"/><circle cx="52" cy="30" r="3.6" fill="currentColor"/></svg>`))
 )
 
-// rail is the floating icon rail: the logo, the pages, then the theme switch
+// rail is the floating icon rail: the logo (Mail), the pages, then Settings
 // and Settings.
 func (a *App) rail(c *ui.Context) {
 	t := theme.Of(c)
@@ -149,16 +149,7 @@ func (a *App) rail(c *ui.Context) {
 		if a.dev {
 			btn("kit", "component", "Kit", func() { a.navigate(Route{Page: PageKit}) })
 		}
-		icon, next := "sun", "light" // a sun while dark: it switches to the light, a moon the other way
-		if !t.Dark {
-			icon, next = "moon", "dark"
-		}
-		label := i18n.T("settings.theme") // not Light or Dark: Settings' own pictures are named so
-		btn("", icon, label, func() {
-			st := a.settings
-			st.Theme = next
-			a.changeSettings(st)
-		})
+		// The theme is chosen in Settings › General › Appearance (the owner's choice): no switch on the rail.
 		btn("settings", "sliders-horizontal", i18n.T("shell.nav.settings"), func() { a.navigate(Route{Page: PageSettings}) })
 	})
 }
