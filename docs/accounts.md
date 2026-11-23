@@ -147,7 +147,7 @@ Google warns "Google hasn't verified this app" the first time. Click **Advanced*
 
 JMAP is a newer mail protocol. It is experimental in this app.
 
-1. Open **Settings**, then **Labs**. Turn on **JMAP accounts**.
+1. Open **Settings**, then **Beta**. Turn on **JMAP accounts**.
 2. Add the account, open **Set up servers manually**, and pick **JMAP (experimental)** under **Receiving protocol**.
 3. Enter the **Session URL**. The app looks at `/.well-known/jmap` on the host if you leave it as the default. Mail is received and sent through it.
 4. Under **Sign in with**, pick **Password** or **API token**. Fastmail uses an API token.
@@ -159,7 +159,7 @@ The check also tests sending. If it says "Sending over JMAP isn't allowed", use 
 
 POP3 is an old protocol for servers that offer nothing else. It is experimental.
 
-1. Open **Settings**, then **Labs**. Turn on **POP3 accounts**.
+1. Open **Settings**, then **Beta**. Turn on **POP3 accounts**.
 2. Add the account, open **Set up servers manually**, pick **POP3 (experimental)**.
 3. Enter **POP3 server**, **POP3 port** and **POP3 encryption**. The default is port 995 with SSL/TLS, or 110 with STARTTLS. Fill the SMTP fields for sending.
 4. Press **Connect**.
@@ -170,7 +170,7 @@ Mail stays on the server. Deleting, archiving, read and starred apply on this co
 
 EWS suits an on-premises Microsoft Exchange server. The settings text says only on-premises Exchange 2016 and later are supported. It is experimental. Exchange Online (Microsoft 365) is not covered by that text, so it is not tested.
 
-1. Open **Settings**, then **Labs**. Turn on **Exchange (EWS) accounts**.
+1. Open **Settings**, then **Beta**. Turn on **Exchange (EWS) accounts**.
 2. Add the account and pick **Exchange (EWS)** under **Receiving protocol**.
 3. Enter your **Login name**. You can use `DOMAIN\user` or your UPN, for example `user@corp.example`.
 4. The app finds the server with Autodiscover. To type the address yourself, press **Advanced: enter the EWS URL** and use the **EWS URL** field. It usually ends in `/EWS/Exchange.asmx`.
@@ -184,7 +184,7 @@ If EWS fails, the app suggests DavMail with an IMAP account instead.
 
 Graph sends and receives Outlook mail over HTTPS, without IMAP or SMTP. It is experimental and works for personal Outlook accounts.
 
-1. Open **Settings**, then **Labs**. Turn on **Microsoft Graph (Outlook) accounts**.
+1. Open **Settings**, then **Beta**. Turn on **Microsoft Graph (Outlook) accounts**.
 2. Add your Outlook address.
 3. Pick **Microsoft Graph** next to **IMAP** under **Receiving protocol**, then press **Sign in in the browser**.
 
@@ -192,7 +192,7 @@ Graph sends and receives Outlook mail over HTTPS, without IMAP or SMTP. It is ex
 
 The Gmail API reads and sends Gmail over Google's web API. It is experimental.
 
-1. Open **Settings**, then **Labs**. Turn on **Gmail API accounts**.
+1. Open **Settings**, then **Beta**. Turn on **Gmail API accounts**.
 2. Add your Gmail address, open the **Sign in with browser** tab and pick **Gmail API** under **Receiving protocol**.
 3. Create your own Google Cloud OAuth client as described above. In the Cloud console, also search for and enable the Gmail API under **APIs & Services**, **Library**.
 4. Import the JSON file and press **Sign in in the browser**.
@@ -277,7 +277,7 @@ Removing clears this computer's mail cache, drafts and Keychain credentials for 
 
 ## What next
 
-- [Settings](settings.md): the **Labs** switches and other pages.
+- [Settings](settings.md): the **Beta** switches and other pages.
 - [Troubleshooting](troubleshooting.md): when a sync or sign-in keeps failing.
 - [Where your data lives](where-your-data-lives.md): what is stored for each account.
 - [The docs index](README.md)

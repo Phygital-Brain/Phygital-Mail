@@ -2183,7 +2183,7 @@
   "feature_reason_jmap_folders_pending": "Zarządzanie folderami przez JMAP nie jest jeszcze dostępne.",
   "feature_reason_jmap_no_submission": "Serwer (lub ten token API) nie zezwala na wysyłanie wiadomości przez JMAP.",
   "feature_reason_jmap_no_all_mail": "JMAP nie ma folderu Wszystkie wiadomości: archiwizacja przenosi wiadomości do skrzynki Archiwum.",
-  "settings_labs": "Laboratorium",
+  "settings_labs": "Beta",
   "settings_labs_sub": "Funkcje wciąż w fazie prób. Mogą się zmienić lub zniknąć.",
   "settings_experimental_jmap": "Konta JMAP",
   "settings_experimental_jmap_help": "Dodaje opcję JMAP przy dodawaniu konta, dla serwerów takich jak Stalwart, Fastmail i Cyrus. Funkcja jest eksperymentalna i w przyszłości może przestać przyjmować nowe konta. Po wyłączeniu dodane już konta JMAP nadal działają.",

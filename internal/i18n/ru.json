@@ -2183,7 +2183,7 @@
   "feature_reason_jmap_folders_pending": "Управление папками через JMAP пока недоступно.",
   "feature_reason_jmap_no_submission": "Сервер (или этот API-токен) не разрешает отправку почты по JMAP.",
   "feature_reason_jmap_no_all_mail": "В JMAP нет «Всей почты»: при архивации письма перемещаются в ящик «Архив».",
-  "settings_labs": "Лаборатория",
+  "settings_labs": "Бета",
   "settings_labs_sub": "Функции на этапе испытаний. Они могут измениться или исчезнуть.",
   "settings_experimental_jmap": "Учётные записи JMAP",
   "settings_experimental_jmap_help": "Позволяет выбрать JMAP при добавлении учётной записи — для серверов вроде Stalwart, Fastmail и Cyrus. Функция экспериментальная: позже добавление новых учётных записей может прекратиться. Если выключить, уже добавленные учётные записи JMAP продолжат работать.",

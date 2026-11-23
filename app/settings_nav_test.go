@@ -55,7 +55,7 @@ func TestSettingsSidebarGroups(t *testing.T) {
 	h, _ := withAccount(t)
 	h.resize(1440, 1600)
 	h.openSettings("about")
-	want := []string{"Accounts", "App", "General", "Signatures", "Labels", "Rules", "Intelligence & extensions", "Models", "AI features", "Skills", "MCP", "Plugins", "AI apps", "Privacy & security", "Privacy masking", "Sender Security", "Remote images", "Blocked Senders", "Labs", "About"}
+	want := []string{"Accounts", "App", "General", "Signatures", "Labels", "Rules", "Intelligence & extensions", "Models", "AI features", "Skills", "MCP", "Plugins", "AI apps", "Privacy & security", "Privacy masking", "Sender Security", "Remote images", "Blocked Senders", "Beta", "About"}
 	texts := h.tt.Texts()
 	at := 0
 	for _, w := range want {
@@ -161,7 +161,7 @@ func TestSettingsSearchFindsFormerTabs(t *testing.T) {
 	h.click("Search settings")
 	h.tt.Type("Local API")
 	h.tt.Frame()
-	if h.tt.HasText("Labs") {
+	if h.tt.HasText("Beta") {
 		t.Errorf("the sidebar lists a page that does not match: %q", h.tt.Texts())
 	}
 	h.tt.Key(0, ui.KeyEnter)

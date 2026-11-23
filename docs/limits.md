@@ -37,7 +37,7 @@ This page is for anyone who wants to know what Phygital Mail does not do, and wh
 - **POP3 accounts are experimental, and deleting or archiving applies only on this computer.** Mail stays on the server.
 - **Exchange (EWS) works only with on-premises Exchange 2016 and later, and it is experimental.** For other cases the app suggests DavMail.
 - **Gmail API works only with your own Google Cloud OAuth client, and it is experimental.** App passwords and Thunderbird's public client do not work with it.
-- **JMAP and Microsoft Graph accounts are experimental.** You turn them on in **Labs**.
+- **JMAP and Microsoft Graph accounts are experimental.** You turn them on in **Beta**.
 - **Purging junk and trash needs UIDPLUS on the server.** Without it the app purges nothing and says so.
 - **Labels stay on this computer by default.** They reach the server only when you turn on **Sync labels as IMAP keywords**, and the server must allow custom keywords.
 - **There is no sync between your own devices.** The design exists (ADR 0039) but has no code.

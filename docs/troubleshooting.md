@@ -114,7 +114,7 @@ On a Mac, the app keeps all its data in one encrypted disk image. A random key o
 
 **JMAP, Exchange, POP3, Graph or Gmail API is not in the list.**
 
-- Why: these are experimental and off by default. Fix: turn them on in **Labs**.
+- Why: these are experimental and off by default. Fix: turn them on in **Beta**.
 
 ## Sync and new mail
 

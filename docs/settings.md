@@ -20,7 +20,7 @@ This page is for anyone who wants to know what each setting does and what it is 
 - [Sender Security](#sender-security)
 - [Remote images](#remote-images)
 - [Blocked Senders](#blocked-senders)
-- [Labs](#labs)
+- [Beta](#beta)
 - [About](#about)
 - [Environment variables](#environment-variables)
 - [Command-line flags](#command-line-flags)
@@ -32,7 +32,7 @@ You change settings in the Settings window. Open it from the icon rail in the ma
 1. **App**: **General**, **Signatures**, **Labels**, **Rules**.
 2. **Intelligence & extensions**: **Models**, **AI features**, **Skills**, **MCP**, **Plugins**, **AI apps**.
 3. **Privacy & security**: **Privacy masking**, **Sender Security**, **Remote images**, **Blocked Senders**.
-4. No group title: **Labs**, **About**.
+4. No group title: **Beta**, **About**.
 
 The sections below follow this order. The sidebar has a **Search settings** field. Type a word and the sidebar keeps only the pages and accounts that match.
 
@@ -278,7 +278,7 @@ A remote image is a picture a mail loads from a web server. The app fetches them
 |---|---|---|
 | Blocked list | Empty | Incoming messages from blocked senders move to Junk automatically. Click **Unblock** to remove one. At most 1,000 senders. |
 
-## Labs
+## Beta
 
 Features still being tried out. They may change or go away. Each is a switch and all start off. When you turn one off, accounts of that kind that you already added keep working.
 

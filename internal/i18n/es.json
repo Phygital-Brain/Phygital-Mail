@@ -2183,7 +2183,7 @@
   "feature_reason_jmap_folders_pending": "Gestionar carpetas por JMAP aún no está disponible.",
   "feature_reason_jmap_no_submission": "El servidor (o este token de API) no permite enviar correo por JMAP.",
   "feature_reason_jmap_no_all_mail": "JMAP no tiene «Todos»: archivar mueve el correo al buzón Archivo.",
-  "settings_labs": "Laboratorio",
+  "settings_labs": "Beta",
   "settings_labs_sub": "Funciones en prueba. Pueden cambiar o desaparecer.",
   "settings_experimental_jmap": "Cuentas JMAP",
   "settings_experimental_jmap_help": "Ofrece JMAP al añadir una cuenta, para servidores como Stalwart, Fastmail y Cyrus. Es experimental y más adelante podría dejar de admitir cuentas nuevas. Si lo desactivas, las cuentas JMAP ya añadidas siguen funcionando.",

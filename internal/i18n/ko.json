@@ -2183,7 +2183,7 @@
   "feature_reason_jmap_folders_pending": "JMAP으로 폴더를 관리하는 기능은 아직 없습니다.",
   "feature_reason_jmap_no_submission": "서버(또는 이 API 토큰)에서 JMAP 메일 발신을 허용하지 않습니다.",
   "feature_reason_jmap_no_all_mail": "JMAP에는 전체 메일이 없습니다. 보관하면 메일이 보관함 편지함으로 이동합니다.",
-  "settings_labs": "실험실",
+  "settings_labs": "베타",
   "settings_labs_sub": "시험 중인 기능입니다. 나중에 바뀌거나 없어질 수 있습니다.",
   "settings_experimental_jmap": "JMAP 계정",
   "settings_experimental_jmap_help": "계정을 추가할 때 JMAP을 선택할 수 있습니다(Stalwart, Fastmail, Cyrus 등의 서버용). 실험 기능이므로 나중에 새 계정 추가가 중단될 수 있습니다. 끄더라도 이미 추가한 JMAP 계정은 계속 작동합니다.",
