@@ -78,6 +78,7 @@ Address books (CardDAV, read only) and Local archive accounts also appear in thi
 | **Mail body font size** | **Same as interface** | Only the body of the mail you read. Choices: same as interface, 16 or 18 px. |
 | **Mail list rows** | **Sender first** | What leads each row in the mail list: **Sender first** or **Subject first**. |
 | **Reading width** | **Normal** | How wide the message column may grow: **Normal**, **Wide** or **Full width**. |
+| **Side menu** | All on | Switches for **Starred**, **Junk**, **Contacts** and **Assistant** on the side rail. Off hides that button. **Mail**, **Sent**, **Drafts**, **Trash** and **Settings** always show. |
 | **Interface language** | **System** plus your language | The language of buttons and menus. See [Languages](languages.md). |
 | **Open at login** | Off | Starts Phygital Mail in the background after you log in. If you turned the login item off in your system settings, the app says so and does not turn it back on. |
 | **Background receiving** | **Keep after closing, stop on quit** | Whether the app keeps receiving mail and notifying after the window closes. Choices: **Stop when the window closes**, **Keep after closing, stop on quit**, **Always keep receiving**. |
