@@ -95,6 +95,7 @@
   "scheduled_note": "Phygital Mail отправляет запланированные письма, только пока он запущен — в окне или в фоне. Если в это время он не запущен, письмо уйдёт при следующем запуске Phygital Mail.",
   "outbox_state_scheduled": "Отправка: {arg1}",
   "compose_send_later": "Отправить позже…",
+  "compose_formatting": "Форматирование",
   "compose_send_options": "Параметры отправки",
   "compose_send_now": "Отправить сейчас",
   "compose_send_tonight": "Отправить сегодня в {arg1}",

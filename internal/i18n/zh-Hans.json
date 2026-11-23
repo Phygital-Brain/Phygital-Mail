@@ -95,6 +95,7 @@
   "scheduled_note": "定时邮件只在 Phygital Mail 运行时发出（开着窗口或在后台运行均可）。到时间时如果 Phygital Mail 没有运行，会在下次启动时发出。",
   "outbox_state_scheduled": "将于 {arg1} 发送",
   "compose_send_later": "稍后发送…",
+  "compose_formatting": "格式",
   "compose_send_options": "发送选项",
   "compose_send_now": "立即发送",
   "compose_send_tonight": "今晚 {arg1} 发送",

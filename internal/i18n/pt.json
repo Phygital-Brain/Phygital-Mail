@@ -95,6 +95,7 @@
   "scheduled_note": "O Phygital Mail só envia mensagens agendadas enquanto está em execução, numa janela ou em segundo plano. Se não estiver em execução nessa hora, a mensagem é enviada na próxima vez que o Phygital Mail iniciar.",
   "outbox_state_scheduled": "Envio: {arg1}",
   "compose_send_later": "Enviar mais tarde…",
+  "compose_formatting": "Formatação",
   "compose_send_options": "Opções de envio",
   "compose_send_now": "Enviar agora",
   "compose_send_tonight": "Enviar hoje às {arg1}",

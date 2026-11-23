@@ -1,4 +1,4 @@
-import { RiArrowRightSLine, RiAttachment2, RiRefreshLine } from "@remixicon/react";
+import { RiArrowRightSLine, RiAttachment2, RiFontSize, RiRefreshLine } from "@remixicon/react";
 import { cn } from "cn";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDefaultLayout } from "react-resizable-panels";
@@ -172,6 +172,27 @@ export function ComposePage() {
 /** The page's own background: clear inside the main window, else the window's (or its material's tint). */
 const pageBackground = inline ? "bg-transparent" : material ? "bg-window-material" : "bg-window";
 
+/**
+ * The window's backdrop (app.backdrop: the base, the window glass, a glow from the bottom left
+ * corner and one from the top right), painted inline behind the page where the main window
+ * reports the page sits (composeGlow): the window's own drawing does not show through a web view.
+ * Undefined, and the page clear, until it does, and in the compose window of its own.
+ */
+function useGlow(): React.CSSProperties | undefined {
+  const [place, setPlace] = useState<{ x: number; y: number; w: number; h: number }>();
+  useEffect(() => (inline ? events.composeGlow.on(setPlace) : undefined), []);
+  if (!place) return undefined;
+  const { x, y, w, h } = place;
+  return {
+    backgroundColor: "var(--aurora-base)",
+    backgroundImage: [
+      `radial-gradient(circle 480px at ${w - x}px ${-y}px, var(--glow-b), var(--glow-b-end))`,
+      `radial-gradient(circle 540px at ${-x}px ${h - y}px, var(--glow-a), var(--glow-a-end))`,
+      "linear-gradient(var(--aurora-glass), var(--aurora-glass))",
+    ].join(", "),
+  };
+}
+
 /** Overlays whose own Escape closes them: while one is open, Escape is theirs. */
 const overlays = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';
 
@@ -328,6 +349,16 @@ function Compose({
   currentT.current = t;
   const fieldsRef = useRef<FieldsHandle>(null);
   const editorRef = useRef<EditorHandle>(null);
+  const glow = useGlow();
+  // The formatting bar, inline: shown unless the user hid it with Aa (kept for the next compose).
+  const [formatting, setFormatting] = useState(
+    () => localStorage.getItem("compose.formatting") !== "off",
+  );
+  const toggleFormatting = () =>
+    setFormatting((on) => {
+      localStorage.setItem("compose.formatting", on ? "off" : "on");
+      return !on;
+    });
   // The edit as it stands, read synchronously: commitPending's edits arrive within the settling.
   const cur = useRef(editOf(state));
   const [f, setF] = useState(cur.current);
@@ -392,7 +423,11 @@ function Compose({
 
   // Assistant, when a model is configured. The page tracks what locks the body: a run streaming in the
   // panel or a ⌘K run, an edit waiting (reviewed in place of the body), a reload in flight.
-  const [assistant, setAssistant] = useState<{ tr: AssistantTransport; history: AssistantHistory; n: number }>();
+  const [assistant, setAssistant] = useState<{
+    tr: AssistantTransport;
+    history: AssistantHistory;
+    n: number;
+  }>();
   // The conversation's model and reasoning effort, as the next question asks on them (the Assistant
   // page's chip): the history's, until one is picked.
   const pick = useRef({ model: "", effort: "" });
@@ -872,6 +907,7 @@ function Compose({
     <main
       aria-label={title}
       className={cn("flex h-screen flex-col", pageBackground)}
+      style={glow}
       onCompositionStart={() => {
         let end = () => {};
         const ended = new Promise<void>((r) => (end = r));
@@ -889,7 +925,11 @@ function Compose({
         const target = e.target as HTMLElement;
         if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !gate.frozen && !done) {
           if (sv?.frozen || resolving || sending) lockToast.current("compose.sending.locked");
-          else if (assistantLocked && bodyRef.current?.contains(target) && !target.closest("button"))
+          else if (
+            assistantLocked &&
+            bodyRef.current?.contains(target) &&
+            !target.closest("button")
+          )
             lockToast.current("assistant.compose.locked");
         }
         if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey) || e.nativeEvent.isComposing) return;
@@ -906,7 +946,13 @@ function Compose({
         onLayoutChanged={layout.onLayoutChanged}
       >
         <ResizablePanel id="editor" minSize={320}>
-          <section className="flex h-full min-w-0 flex-col overflow-hidden rounded-xl border-[0.5px] bg-background shadow-(--shadow-xs)">
+          <section
+            className={cn(
+              "flex h-full min-w-0 flex-col overflow-hidden",
+              // Inline, the fields sit on the window's glow (design "Write"); the window of its own keeps the card.
+              !inline && "rounded-xl border-[0.5px] bg-background shadow-(--shadow-xs)",
+            )}
+          >
             <div data-scroll className="flex min-h-0 flex-1 flex-col overflow-auto">
               {fromProgram && (
                 <ProgramBanner
@@ -996,7 +1042,11 @@ function Compose({
                       key={`${state.draftId}:${initial.n}`}
                       initial={initial.body}
                       readOnly={locked || assistantLocked || !showEditor}
-                      placeholder={assistant && !state.assistant.translateOnly ? t("assistant.compose.empty") : ""}
+                      placeholder={
+                        assistant && !state.assistant.translateOnly
+                          ? t("assistant.compose.empty")
+                          : ""
+                      }
                       onChange={(body) => edit({ body })}
                       onComposing={() => {}} // <main> tracks compositions, the fields' too
                       t={t}
@@ -1006,7 +1056,7 @@ function Compose({
                           : undefined
                       }
                       toolbarSlot={showEditor ? toolbarSlot : null}
-                      attach={attach}
+                      attach={inline ? undefined : attach}
                       popover={
                         cmdk &&
                         !locked &&
@@ -1051,27 +1101,75 @@ function Compose({
                 />
               </div>
             </div>
-            {/* The toolbar (rendered by the editor into the slot, or idle while none shows), then Send. */}
-            <div
-              ref={dock.bar}
-              data-bar
-              className="mx-4 flex shrink-0 flex-wrap items-center gap-2 py-3"
-            >
-              <div ref={setToolbarSlot} data-toolbar className="contents">
-                {!showEditor && <IdleToolbar t={t} attach={attach} />}
+            {/* The toolbar (rendered by the editor into the slot, or idle while none shows), then Send.
+                Inline (design "Write"), the formatting is a row of its own above the bar, which Aa hides,
+                and every button sits at the right, Send last. */}
+            {inline ? (
+              <>
+                <div
+                  ref={setToolbarSlot}
+                  data-toolbar
+                  hidden={!formatting}
+                  className="mx-4 flex shrink-0 flex-wrap items-center justify-end gap-1"
+                >
+                  {!showEditor && <IdleToolbar t={t} />}
+                </div>
+                <div
+                  ref={dock.bar}
+                  data-bar
+                  className="mx-4 flex shrink-0 flex-wrap items-center justify-end gap-2 py-3"
+                >
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className={cn(
+                      "size-7 rounded-md text-foreground/80",
+                      formatting && "bg-(--hover-tint)",
+                    )}
+                    aria-label={t("compose.formatting")}
+                    aria-pressed={formatting}
+                    title={t("compose.formatting")}
+                    onClick={toggleFormatting}
+                  >
+                    <RiFontSize className="size-3.75" />
+                  </Button>
+                  {attach}
+                  <SendBar
+                    anchor={dock.send}
+                    sending={sending}
+                    frozen={locked}
+                    anyway={warned}
+                    onSend={() => (warned ? send(warnings.digest, warnings.at) : send())}
+                    onSendNow={() => send()}
+                    onSendLater={(at) => send("", at)}
+                    menu={api.popupMenu}
+                    laterButton
+                    t={t}
+                  />
+                </div>
+              </>
+            ) : (
+              <div
+                ref={dock.bar}
+                data-bar
+                className="mx-4 flex shrink-0 flex-wrap items-center gap-2 py-3"
+              >
+                <div ref={setToolbarSlot} data-toolbar className="contents">
+                  {!showEditor && <IdleToolbar t={t} attach={attach} />}
+                </div>
+                <SendBar
+                  anchor={dock.send}
+                  sending={sending}
+                  frozen={locked}
+                  anyway={warned}
+                  onSend={() => (warned ? send(warnings.digest, warnings.at) : send())}
+                  onSendNow={() => send()}
+                  onSendLater={(at) => send("", at)}
+                  menu={api.popupMenu}
+                  t={t}
+                />
               </div>
-              <SendBar
-                anchor={dock.send}
-                sending={sending}
-                frozen={locked}
-                anyway={warned}
-                onSend={() => (warned ? send(warnings.digest, warnings.at) : send())}
-                onSendNow={() => send()}
-                onSendLater={(at) => send("", at)}
-                menu={api.popupMenu}
-                t={t}
-              />
-            </div>
+            )}
           </section>
         </ResizablePanel>
         {assistant && <ResizableHandle label={t("shell.resize")} />}

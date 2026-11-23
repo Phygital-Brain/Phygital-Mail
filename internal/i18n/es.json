@@ -95,6 +95,7 @@
   "scheduled_note": "Phygital Mail solo envía el correo programado mientras está en ejecución, en una ventana o en segundo plano. Si no se está ejecutando a esa hora, el mensaje sale la próxima vez que se inicie Phygital Mail.",
   "outbox_state_scheduled": "Se envía: {arg1}",
   "compose_send_later": "Enviar más tarde…",
+  "compose_formatting": "Formato",
   "compose_send_options": "Opciones de envío",
   "compose_send_now": "Enviar ahora",
   "compose_send_tonight": "Enviar esta noche a las {arg1}",

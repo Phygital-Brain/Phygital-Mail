@@ -1,4 +1,4 @@
-import { RiArrowDownSLine } from "@remixicon/react";
+import { RiArrowDownSLine, RiTimeLine } from "@remixicon/react";
 import { type Ref, useState } from "react";
 import { Button } from "@/components/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -17,8 +17,8 @@ export function presets(now: Date): { key: string; at: Date }[] {
 }
 
 /**
- * The send button, at the bottom bar's end (ml-auto keeps it right when the bar wraps), split
- * with a native menu: send now, the presets, and Send later…, a dialog for any date and time.
+ * The send button, at the bottom bar's end, split with a native menu: send now, the presets, and
+ * Send later…, a dialog for any date and time. With laterButton, a clock before it opens that dialog too.
  */
 export function SendBar({
   anchor,
@@ -29,6 +29,7 @@ export function SendBar({
   onSendNow = onSend,
   onSendLater,
   menu,
+  laterButton = false,
   t,
 }: {
   /** The buttons' box, which the toasts line their right edge up with. */
@@ -45,6 +46,8 @@ export function SendBar({
   onSendLater(at: number): void;
   /** Shows entries as the system's menu: the id chosen, "" for none. */
   menu: PopupMenu;
+  /** A clock button before Send that opens the Send later dialog (the inline compose's bar). */
+  laterButton?: boolean;
   t: T;
 }) {
   const [dialog, setDialog] = useState(false);
@@ -72,29 +75,45 @@ export function SendBar({
   };
   const off = sending || frozen;
   return (
-    <ButtonGroup ref={anchor} className="ml-auto">
-      <Button disabled={off} onClick={onSend}>
-        {t(anyway ? "compose.send_anyway" : "compose.send")}
-      </Button>
-      <Button
-        className="w-6"
-        size="icon"
-        disabled={off}
-        aria-label={t("compose.send_options")}
-        title={t("compose.send_options")}
-        onClick={options}
-      >
-        <RiArrowDownSLine />
-      </Button>
-      <SendLaterDialog
-        key={initial.getTime()}
-        open={dialog}
-        onOpenChange={setDialog}
-        initial={initial}
-        off={off}
-        onSchedule={onSendLater}
-        t={t}
-      />
-    </ButtonGroup>
+    <>
+      {laterButton && (
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="size-7 rounded-md text-foreground/80"
+          aria-label={t("compose.send_later")}
+          title={t("compose.send_later")}
+          disabled={off}
+          onClick={openDialog}
+        >
+          <RiTimeLine className="size-3.75" />
+        </Button>
+      )}
+      {/* ml-auto keeps it right when the bar wraps; a right-aligned bar (laterButton) packs it there itself */}
+      <ButtonGroup ref={anchor} className={laterButton ? undefined : "ml-auto"}>
+        <Button disabled={off} onClick={onSend}>
+          {t(anyway ? "compose.send_anyway" : "compose.send")}
+        </Button>
+        <Button
+          className="w-6"
+          size="icon"
+          disabled={off}
+          aria-label={t("compose.send_options")}
+          title={t("compose.send_options")}
+          onClick={options}
+        >
+          <RiArrowDownSLine />
+        </Button>
+        <SendLaterDialog
+          key={initial.getTime()}
+          open={dialog}
+          onOpenChange={setDialog}
+          initial={initial}
+          off={off}
+          onSchedule={onSendLater}
+          t={t}
+        />
+      </ButtonGroup>
+    </>
   );
 }

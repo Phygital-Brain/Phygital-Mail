@@ -147,6 +147,7 @@
   "scheduled_note": "Phygital Mail sends scheduled mail only while it is running, in a window or in the background. If it is not running at the time, the message goes out the next time Phygital Mail starts.",
   "outbox_state_scheduled": "Sends {arg1}",
   "compose_send_later": "Send later…",
+  "compose_formatting": "Formatting",
   "compose_send_options": "Send options",
   "compose_send_now": "Send now",
   "compose_send_tonight": "Send tonight at {arg1}",

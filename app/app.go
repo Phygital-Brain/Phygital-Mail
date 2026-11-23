@@ -27,6 +27,14 @@ type BodyGlassRect struct {
 	X, Y, W, H, R int
 }
 
+// GlowPlace is where an embedded page sits in its window and the window's
+// size, in DIPs: the page paints the window's backdrop glow (App.backdrop)
+// itself, lined up with the one around it, as the window's own drawing does
+// not show through a web view.
+type GlowPlace struct {
+	X, Y, W, H int
+}
+
 // Platform is what the App needs from the operating system. OpenFiles,
 // OpenDirectory and SaveFile block: call them only off the UI thread.
 type Platform interface {
@@ -83,6 +91,8 @@ type Platform interface {
 	// it, in CSS pixels: top for the collapsing sticky header and bottom for the
 	// floating reply card. Used when system native glass is unavailable. UI thread only.
 	BodyGlass(view ui.NativeWebView, top, bottom BodyGlassRect)
+	// ComposeGlow tells the compose page in view where it sits (GlowPlace).
+	ComposeGlow(view ui.NativeWebView, g GlowPlace)
 	// TranslateBody replaces only the body's text nodes; nil shows the original.
 	TranslateBody(message int64, texts map[string]string)
 	// Print prints the message's body page. UI thread only.

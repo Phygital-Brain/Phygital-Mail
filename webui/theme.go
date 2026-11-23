@@ -77,6 +77,11 @@ func ThemeVars(t theme.Tokens) map[string]string {
 		"--hover-tint": css(t.HoverTint), "--idle": css(t.Idle),
 		"--shadow-float": floatShadow(t),
 		"--window":       css(t.Window), "--shadow-xs": shadow(theme.ShadowXs, t),
+		// The Aurora backdrop (app.backdrop), which an inline compose page paints
+		// behind its fields: the base, the window glass over it, the two glows.
+		"--aurora-base": css(t.Base), "--aurora-glass": css(t.WindowGlass),
+		"--glow-a": css(t.GlowA.Alpha(0.45)), "--glow-a-end": css(t.GlowA.Alpha(0)),
+		"--glow-b": css(t.GlowB.Alpha(0.45)), "--glow-b-end": css(t.GlowB.Alpha(0)),
 		"--window-material": windowMaterial(t),
 		"--glass-bg":        css(t.GlassBg),
 		"--glass-border":    css(t.GlassBorder),

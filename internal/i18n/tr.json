@@ -95,6 +95,7 @@
   "scheduled_note": "Phygital Mail zamanlanmış postaları yalnızca çalışırken (pencerede ya da arka planda) gönderir. O saatte çalışmıyorsa ileti, Phygital Mail bir sonraki açılışında gönderilir.",
   "outbox_state_scheduled": "Gönderim: {arg1}",
   "compose_send_later": "Daha sonra gönder…",
+  "compose_formatting": "Biçimlendirme",
   "compose_send_options": "Gönderme seçenekleri",
   "compose_send_now": "Şimdi gönder",
   "compose_send_tonight": "Bu akşam {arg1} saatinde gönder",

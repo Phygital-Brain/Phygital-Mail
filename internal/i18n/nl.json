@@ -95,6 +95,7 @@
   "scheduled_note": "Phygital Mail verstuurt geplande e-mail alleen terwijl het draait, in een venster of op de achtergrond. Draait het op dat moment niet, dan wordt het bericht verstuurd zodra Phygital Mail weer start.",
   "outbox_state_scheduled": "Wordt verstuurd: {arg1}",
   "compose_send_later": "Later versturen…",
+  "compose_formatting": "Opmaak",
   "compose_send_options": "Verzendopties",
   "compose_send_now": "Nu versturen",
   "compose_send_tonight": "Vanavond om {arg1} versturen",

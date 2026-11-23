@@ -470,6 +470,14 @@ func (p *platform) BodyGlass(view ui.NativeWebView, top, bottom app.BodyGlassRec
 	}
 }
 
+func (p *platform) ComposeGlow(view ui.NativeWebView, g app.GlowPlace) {
+	if v, ok := view.(*mygo.WebView); ok {
+		if err := webui.ComposeGlowed.EmitPage(v.Page(), webui.ComposeGlow{X: g.X, Y: g.Y, W: g.W, H: g.H}); err != nil {
+			log.Printf("the glow to a compose page: %v", err)
+		}
+	}
+}
+
 func (p *platform) TranslateBody(message int64, texts map[string]string) {
 	p.reader.Translate(message, texts)
 }

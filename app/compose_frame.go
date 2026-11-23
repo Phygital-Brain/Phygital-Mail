@@ -24,9 +24,10 @@ type ComposeFrame struct {
 	mu            sync.Mutex
 	title, status string
 	toasts        []ui.Toast
-	bar, field    ui.Rect // the page's, in its own coordinates
-	origin        ui.Rect // where the view is in the window, as last laid out
-	painted       bool    // the page has said it is up: before, its view is clear, not the web view's flat grey
+	bar, field    ui.Rect   // the page's, in its own coordinates
+	origin        ui.Rect   // where the view is in the window, as last laid out
+	painted       bool      // the page has said it is up: before, its view is clear, not the web view's flat grey
+	glow          GlowPlace // last sent to the page, after it painted (Platform.ComposeGlow)
 }
 
 // composePaintWait is the longest the view stays clear for a page that has not
@@ -181,9 +182,18 @@ func (a *App) ComposeView(c *ui.Context) {
 				view.Opacity(0)
 			}
 			if b := view.Bounds(); b.W > 0 {
+				ww, wh := c.Size()
+				g := GlowPlace{X: int(b.X), Y: int(b.Y), W: int(ww), H: int(wh)}
 				f.mu.Lock()
 				f.origin = b
+				send := painted && g != f.glow // once the page listens, and again as the window or the view moves
+				if send {
+					f.glow = g
+				}
 				f.mu.Unlock()
+				if send {
+					a.plat.ComposeGlow(f.view, g)
+				}
 			}
 			if bar.W > 0 && field.W > 0 {
 				o := view.Bounds()

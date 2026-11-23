@@ -223,7 +223,7 @@ test("while an IME composes, neither a comma nor leaving commits", () => {
   expect(chips()).toEqual(["移除 你@x.io"]);
 });
 
-test("rows read To, Cc · Bcc's, Subject, then From", () => {
+test("rows read From, To, Cc · Bcc's, then Subject", () => {
   const { container } = render(
     <Fields
       accounts={accounts}
@@ -240,7 +240,7 @@ test("rows read To, Cc · Bcc's, Subject, then From", () => {
     />,
   );
   const labels = [...container.querySelectorAll("label")].map((l) => l.textContent);
-  expect(labels).toEqual(["收件人", "抄送", "密送", "回复地址", "主题", "发件人"]);
+  expect(labels).toEqual(["发件人", "收件人", "抄送", "密送", "回复地址", "主题"]);
 });
 
 const contacts: ContactHit[] = [

@@ -6,6 +6,7 @@ import { ComposePage } from "./ComposePage";
 const h = vi.hoisted(() => ({
   closing: undefined as undefined | ((gen: number) => void),
   theme: undefined as undefined | ((t: unknown) => void),
+  glow: undefined as undefined | ((g: { x: number; y: number; w: number; h: number }) => void),
 }));
 vi.mock("@/shared/material", () => ({ material: false, inline: true }));
 vi.mock("@/mygo", () => ({
@@ -35,6 +36,12 @@ vi.mock("@/mygo", () => ({
     theme: {
       on: (f: (t: unknown) => void) => {
         h.theme = f;
+        return () => {};
+      },
+    },
+    composeGlow: {
+      on: (f: (g: { x: number; y: number; w: number; h: number }) => void) => {
+        h.glow = f;
         return () => {};
       },
     },
@@ -123,6 +130,18 @@ test("inline: clear background, Escape and ⌘[ leave", async () => {
   expect(api.leave).toHaveBeenCalledTimes(1);
   fireEvent.keyDown(window, { key: "[", metaKey: true });
   expect(api.leave).toHaveBeenCalledTimes(2);
+});
+
+// Where the main window says the page sits, the page paints the window's glow behind it, lined up
+// with the window's own: the glow from the bottom left corner and the one from the top right.
+test("inline: the window's glow behind the page, where the window says it sits", async () => {
+  render(<ComposePage />);
+  await body();
+  expect(screen.getByRole("main").style.backgroundImage).toBe("");
+  act(() => h.glow?.({ x: 100, y: 76, w: 1200, h: 800 }));
+  const bg = screen.getByRole("main").style.backgroundImage;
+  expect(bg).toContain("circle 480px at 1100px -76px");
+  expect(bg).toContain("circle 540px at -100px 724px");
 });
 
 test("inline: an Escape something on the page used, or one under a dialog, stays on the page", async () => {

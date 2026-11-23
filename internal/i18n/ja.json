@@ -95,6 +95,7 @@
   "scheduled_note": "予約したメールは Phygital Mail の実行中（ウィンドウまたはバックグラウンド）にのみ送信されます。その時刻に実行されていない場合は、次に Phygital Mail を起動したときに送信されます。",
   "outbox_state_scheduled": "{arg1} に送信",
   "compose_send_later": "あとで送信…",
+  "compose_formatting": "書式",
   "compose_send_options": "送信オプション",
   "compose_send_now": "今すぐ送信",
   "compose_send_tonight": "今夜 {arg1} に送信",
