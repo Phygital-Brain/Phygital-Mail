@@ -7,6 +7,9 @@ const h = vi.hoisted(() => ({
   closing: undefined as undefined | ((gen: number) => void),
   theme: undefined as undefined | ((t: unknown) => void),
   glow: undefined as undefined | ((g: { x: number; y: number; w: number; h: number }) => void),
+  command: undefined as
+    | undefined
+    | ((c: { action: string; x: number; y: number; id: number }) => void),
 }));
 vi.mock("@/shared/material", () => ({ material: false, inline: true }));
 vi.mock("@/mygo", () => ({
@@ -25,6 +28,7 @@ vi.mock("@/mygo", () => ({
     toast: vi.fn(),
     toastBar: vi.fn(),
     leave: vi.fn(),
+    bar: vi.fn(async () => {}),
   },
   events: {
     closing: {
@@ -36,6 +40,12 @@ vi.mock("@/mygo", () => ({
     theme: {
       on: (f: (t: unknown) => void) => {
         h.theme = f;
+        return () => {};
+      },
+    },
+    composeCommand: {
+      on: (f: (c: { action: string; x: number; y: number; id: number }) => void) => {
+        h.command = f;
         return () => {};
       },
     },
@@ -105,7 +115,14 @@ const state = {
   theme,
   locale: "zh-Hans",
   fromProgram: false,
-  assistant: { enabled: false, translateOnly: false, skills: [], languages: [], chips: [], model: "" },
+  assistant: {
+    enabled: false,
+    translateOnly: false,
+    skills: [],
+    languages: [],
+    chips: [],
+    model: "",
+  },
 };
 const noWarnings = { sent: false, conflict: false, warnings: [], digest: "", blocked: null };
 
@@ -115,7 +132,8 @@ beforeEach(() => {
   vi.mocked(api.save).mockResolvedValue({ revision: 8, conflict: false });
   vi.mocked(api.closed).mockResolvedValue();
   vi.mocked(api.send).mockResolvedValue({ ...noWarnings, sent: true });
-  for (const f of [api.titleBar, api.toast, api.toastBar, api.leave]) vi.mocked(f).mockResolvedValue();
+  for (const f of [api.titleBar, api.toast, api.toastBar, api.leave])
+    vi.mocked(f).mockResolvedValue();
 });
 
 const body = () => screen.findByRole("textbox", { name: "正文" });
@@ -142,6 +160,25 @@ test("inline: the window's glow behind the page, where the window says it sits",
   const bg = screen.getByRole("main").style.backgroundImage;
   expect(bg).toContain("circle 480px at 1100px -76px");
   expect(bg).toContain("circle 540px at -100px 724px");
+});
+
+// The top bar (native, design "Write" v6) holds Send, From, attach, formatting and send later: the
+// page tells it their state and does what its buttons ask.
+test("inline: the top bar hears the state and its buttons act on the page", async () => {
+  render(<ComposePage />);
+  await body();
+  await waitFor(() => expect(api.bar).toHaveBeenCalled());
+  const last = () => vi.mocked(api.bar).mock.calls.at(-1)?.[0];
+  expect(last()).toMatchObject({ off: false, formatting: false });
+  act(() => h.command?.({ action: "formatting", x: 0, y: 0, id: 0 }));
+  await waitFor(() => expect(last()).toMatchObject({ formatting: true }));
+  vi.mocked(api.popupMenu).mockResolvedValue("");
+  act(() => h.command?.({ action: "send-menu", x: 640, y: -12, id: 0 }));
+  await waitFor(() => expect(api.popupMenu).toHaveBeenCalled());
+  const [entries, x, y] = vi.mocked(api.popupMenu).mock.calls.at(-1) ?? [];
+  expect([x, y]).toEqual([640, -12]);
+  expect((entries as { id: string }[]).map((e) => e.id)).toContain("later");
+  localStorage.removeItem("compose.formatting");
 });
 
 test("inline: an Escape something on the page used, or one under a dialog, stays on the page", async () => {

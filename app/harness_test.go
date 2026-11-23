@@ -524,24 +524,25 @@ func (c *fakeClock) advance(d time.Duration) {
 
 // fakePlatform records every call; dialogs return the preset answers.
 type fakePlatform struct {
-	mu           sync.Mutex
-	calls        []string
-	notes        []Notification
-	noCodeBanner bool   // the mail notifier's sink has no sign-in code banner
-	latest       string // LatestVersion's answer
-	autoUpdates  bool   // UpdatesInstallThemselves' answer
-	gh           bool   // the GitHub CLI is signed in
-	starred      bool
-	login        bool     // SetOpenAtLogin's last request
-	loginOff     bool     // the user turned the login item off in the system
-	files        []string // OpenFiles
-	dir          string   // OpenDirectory
-	savePath     string   // SaveFile
-	supported    bool     // NotificationsSupported
-	notifyErr    error    // Notify
-	onNotify     func(Notification)
-	tempDir      string
-	openErr      error // OpenURL's
+	mu              sync.Mutex
+	calls           []string
+	notes           []Notification
+	composeCommands []ComposeCommand // what the compose's top bar asked its page
+	noCodeBanner    bool             // the mail notifier's sink has no sign-in code banner
+	latest          string           // LatestVersion's answer
+	autoUpdates     bool             // UpdatesInstallThemselves' answer
+	gh              bool             // the GitHub CLI is signed in
+	starred         bool
+	login           bool     // SetOpenAtLogin's last request
+	loginOff        bool     // the user turned the login item off in the system
+	files           []string // OpenFiles
+	dir             string   // OpenDirectory
+	savePath        string   // SaveFile
+	supported       bool     // NotificationsSupported
+	notifyErr       error    // Notify
+	onNotify        func(Notification)
+	tempDir         string
+	openErr         error // OpenURL's
 
 	dataDir   string // DataDir
 	customDir bool
@@ -702,6 +703,12 @@ func (p *fakePlatform) NewBodyView(message int64) (ui.NativeWebView, func(), err
 func (p *fakePlatform) AllowImages(message int64) { p.record("AllowImages", message) }
 
 func (p *fakePlatform) PageGlow(ui.NativeWebView, GlowPlace) {}
+
+func (p *fakePlatform) ComposeCommand(view ui.NativeWebView, cmd ComposeCommand) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.composeCommands = append(p.composeCommands, cmd)
+}
 
 func (p *fakePlatform) BodyGlass(view ui.NativeWebView, top, bottom BodyGlassRect) {
 	p.mu.Lock()

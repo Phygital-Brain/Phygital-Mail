@@ -220,6 +220,9 @@ type PageDeps struct {
 	Toast    func(winID int, kind, text string)
 	ToastBar func(winID int, bar, field ui.Rect)
 	TitleBar func(winID int, title, status string)
+	// Bar hands compose winID's top bar its state (ComposePage.Bar), which
+	// native draws: Send, From, attach and formatting.
+	Bar func(winID int, b ComposeBar)
 	// Leave leaves compose winID as its back button does: it closes once its
 	// page has flushed (Windows.Leave).
 	Leave func(winID int)

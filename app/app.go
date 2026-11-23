@@ -35,6 +35,23 @@ type GlowPlace struct {
 	X, Y, W, H int
 }
 
+// ComposeBar is the state of the inline compose's top bar, from its page
+// (webui.ComposeBar).
+type ComposeBar struct {
+	Send           string
+	Off, AttachOff bool
+	From           int64
+	Formatting     bool
+}
+
+// ComposeCommand is what a top bar button asks the compose page to do
+// (webui.ComposeCommand).
+type ComposeCommand struct {
+	Action string
+	X, Y   int
+	ID     int64
+}
+
 // Platform is what the App needs from the operating system. OpenFiles,
 // OpenDirectory and SaveFile block: call them only off the UI thread.
 type Platform interface {
@@ -93,6 +110,8 @@ type Platform interface {
 	BodyGlass(view ui.NativeWebView, top, bottom BodyGlassRect)
 	// PageGlow tells the page in view (an inline compose, a reader body) where it sits (GlowPlace).
 	PageGlow(view ui.NativeWebView, g GlowPlace)
+	// ComposeCommand hands the compose page in view what its top bar asked.
+	ComposeCommand(view ui.NativeWebView, cmd ComposeCommand)
 	// TranslateBody replaces only the body's text nodes; nil shows the original.
 	TranslateBody(message int64, texts map[string]string)
 	// Print prints the message's body page. UI thread only.

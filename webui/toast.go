@@ -89,6 +89,35 @@ func (p *ComposePage) TitleBar(ctx context.Context, title, status string) error 
 	return nil
 }
 
+// ComposeBar is the state of the inline compose's top bar, which native draws
+// and whose buttons ask the page to act (ComposeCommanded).
+type ComposeBar struct {
+	// Send is the Send button's label: Send, or Send anyway after a plugin's warning.
+	Send string `json:"send"`
+	// Off: an operation runs or a send is under way; Send and its menu do nothing.
+	Off bool `json:"off"`
+	// AttachOff: attaching would make a waiting edit stale.
+	AttachOff bool `json:"attachOff"`
+	// From is the sending account's id.
+	From int64 `json:"from"`
+	// Formatting: the formatting bar shows.
+	Formatting bool `json:"formatting"`
+}
+
+// Bar shows b in the calling compose's top bar.
+func (p *ComposePage) Bar(ctx context.Context, b ComposeBar) error {
+	win, err := p.caller(ctx)
+	if err != nil {
+		return err
+	}
+	if p.d.Bar == nil {
+		return ErrNoDraft
+	}
+	b.Send = cut(b.Send)
+	p.d.Bar(win, b)
+	return nil
+}
+
 // Toast shows text as a toast of kind ("", "success", "warning" or "error")
 // over the Assistant page, drawn by native.
 func (p *AssistantPage) Toast(ctx context.Context, kind, text string) error {

@@ -470,6 +470,15 @@ func (p *platform) BodyGlass(view ui.NativeWebView, top, bottom app.BodyGlassRec
 	}
 }
 
+func (p *platform) ComposeCommand(view ui.NativeWebView, cmd app.ComposeCommand) {
+	if v, ok := view.(*mygo.WebView); ok {
+		c := webui.ComposeCommand{Action: cmd.Action, X: cmd.X, Y: cmd.Y, ID: cmd.ID}
+		if err := webui.ComposeCommanded.EmitPage(v.Page(), c); err != nil {
+			log.Printf("a top bar command to a compose page: %v", err)
+		}
+	}
+}
+
 func (p *platform) PageGlow(view ui.NativeWebView, g app.GlowPlace) {
 	if v, ok := view.(*mygo.WebView); ok {
 		if err := webui.PageGlowed.EmitPage(v.Page(), webui.PageGlow{X: g.X, Y: g.Y, W: g.W, H: g.H}); err != nil {

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"sync"
 	"time"
@@ -28,6 +29,8 @@ type ComposeFrame struct {
 	origin        ui.Rect   // where the view is in the window, as last laid out
 	painted       bool      // the page has said it is up: before, its view is clear, not the web view's flat grey
 	glow          GlowPlace // last sent to the page, after it painted (Platform.PageGlow)
+	barState      ComposeBar // the top bar's state, from the page (SetBar)
+	barSet        bool       // the page has sent one: until then the top bar shows no actions
 }
 
 // composePaintWait is the longest the view stays clear for a page that has not
@@ -52,6 +55,12 @@ func (f *ComposeFrame) set(fn func()) {
 // state) in the top bar.
 func (f *ComposeFrame) SetTitleBar(title, status string) {
 	f.set(func() { f.title, f.status, f.painted = title, status, true }) // its page runs: it has painted
+}
+
+// SetBar shows b in the top bar: Send, From, attach and formatting (design
+// "Write", v6), whose buttons ask the page to act (Platform.ComposeCommand).
+func (f *ComposeFrame) SetBar(b ComposeBar) {
+	f.set(func() { f.barState, f.barSet, f.painted = b, true, true })
 }
 
 // Toast shows text as a toast of kind: kit.ToastSuccess, ToastWarning,
@@ -147,7 +156,6 @@ func (a *App) ComposeView(c *ui.Context) {
 		return
 	}
 	f := ic.frame
-	t := theme.Of(c)
 	if c.Shortcut(0, ui.KeyEscape) { // ⌘[ is the shell's (App.View)
 		a.closeCompose()
 	}
@@ -158,17 +166,64 @@ func (a *App) ComposeView(c *ui.Context) {
 	for _, ts := range toasts {
 		c.AddToast(ts)
 	}
+	f.mu.Lock()
+	b, hasBar := f.barState, f.barSet
+	f.mu.Unlock()
 	tile := kit.TileOpts{Size: theme.TileSize, Radius: theme.ControlRadius, Icon: theme.BarIcon}
-	a.mail.bar(c).Children(func() {
-		back := tile
-		back.Field = true
-		kit.TileButton(c, "arrow-left", i18n.T("shell.back"), back).OnClick(a.closeCompose)
-		kit.Text(c, ic.title(), t.Text.Base).FontWeight(600).SingleLine().Shrink(1)
-		ui.Spacer(c)
-		if status != "" { // DraftsSaved · 11:42, from the page
+	cmd := func(action string) { a.plat.ComposeCommand(f.view, ComposeCommand{Action: action}) }
+	// Design "Write" (v6): close and the save state at the left; attach, formatting, send
+	// later, the sending account and Send at the right. The page does the work: each button
+	// asks it (Platform.ComposeCommand), and it tells the bar its state (SetBar).
+	// The title (New message, Reply…) is the bar's name for assistive technology; v6 shows none.
+	a.mail.bar(c).Label(ic.title()).Children(func() {
+		closeTile := tile
+		closeTile.Field = true
+		kit.TileButton(c, "x", i18n.T("common.close"), closeTile).OnClick(a.closeCompose)
+		if status != "" { // Draft saved · 11:42, from the page
 			kit.BadgeWith(c, status, kit.BadgeOpts{Muted: true}).Shrink(1)
 		}
-		kit.TileButton(c, "x", i18n.T("common.close"), tile).OnClick(a.closeCompose)
+		ui.Spacer(c)
+		if !hasBar || f.view == nil {
+			return
+		}
+		attach := tile
+		attach.Disabled = b.AttachOff
+		kit.TileButton(c, "paperclip", i18n.T("compose.attach"), attach).OnClick(func() { cmd("attach") })
+		format := tile
+		format.Active = b.Formatting
+		kit.TileButton(c, "font-size", i18n.T("compose.formatting"), format).OnClick(func() { cmd("formatting") })
+		later := tile
+		later.Disabled = b.Off
+		kit.TileButton(c, "time", i18n.T("compose.send_later"), later).OnClick(func() { cmd("send-later") })
+		kit.Separator(c, true).Height(theme.IconSm).Margin(0, c.Theme().Space(1))
+		from := i18n.T("compose.from")
+		for _, acc := range a.accounts {
+			if acc.ID == b.From {
+				from = accountAddr(acc)
+			}
+		}
+		kit.Button(c, from, kit.ButtonOpts{Variant: kit.Ghost, Size: kit.SizeSm, Trailing: "expand-up-down"}).
+			Label(i18n.T("compose.from.select")).Shrink(1).Menu(func(m *ui.Menu) {
+			for _, acc := range a.accounts {
+				if isArchive(acc) {
+					continue
+				}
+				if m.Item(accountAddr(acc)).Radio(acc.ID == b.From).Chosen() && acc.ID != b.From {
+					a.plat.ComposeCommand(f.view, ComposeCommand{Action: "from", ID: acc.ID})
+				}
+			}
+		})
+		ui.Row(c).Shrink(0).Gap(c.Theme().Space(0.25)).Children(func() { // a split button: a thin gap between Send and its menu
+			kit.Button(c, cmp.Or(b.Send, i18n.T("compose.send")), kit.ButtonOpts{Disabled: b.Off, Trailing: "send"}).OnClick(func() { cmd("send") })
+			menu := kit.IconButton(c, "chevron-down", i18n.T("compose.send_options"), kit.ButtonOpts{Disabled: b.Off})
+			menu.OnClick(func() {
+				r := menu.Bounds()
+				f.mu.Lock()
+				o := f.origin
+				f.mu.Unlock()
+				a.plat.ComposeCommand(f.view, ComposeCommand{Action: "send-menu", X: int(r.X - o.X), Y: int(r.Y + r.H - o.Y)})
+			})
+		})
 	})
 	ui.Column(c).Grow(1).MinHeight(0).FillWidth().Margin(0, 0, theme.RailMargin, 0).Children(func() {
 		col := ui.Column(c).Grow(1).MinHeight(0).FillWidth().MaxWidth(theme.ReaderMaxWidth).AlignSelf(ui.Center)

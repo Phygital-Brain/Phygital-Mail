@@ -465,3 +465,17 @@ type PageGlow struct {
 
 // PageGlowed tells a page where it sits, when that changes.
 var PageGlowed = mygo.NewEvent[PageGlow]("pageGlow")
+
+// ComposeCommand is what a button of the inline compose's top bar asks its
+// page to do: "send", "send-menu" (the Send button's menu, at X, Y in the
+// page's CSS pixels), "send-later", "attach", "formatting" or "from" (the
+// account ID).
+type ComposeCommand struct {
+	Action string `json:"action"`
+	X      int    `json:"x"`
+	Y      int    `json:"y"`
+	ID     int64  `json:"id"`
+}
+
+// ComposeCommanded tells a compose page what its top bar asked.
+var ComposeCommanded = mygo.NewEvent[ComposeCommand]("composeCommand")

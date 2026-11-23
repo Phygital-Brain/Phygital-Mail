@@ -187,6 +187,11 @@ func gui(ctx context.Context, dataDir, open string) int {
 				f.SetTitleBar(title, status)
 			}
 		},
+		Bar: func(id int, b webui.ComposeBar) {
+			if f, _ := slot.get(id); f != nil {
+				f.SetBar(app.ComposeBar{Send: b.Send, Off: b.Off, AttachOff: b.AttachOff, From: b.From, Formatting: b.Formatting})
+			}
+		},
 		Leave: func(int) { windows.Leave(func() {}) }, // the App hears it gone (HideCompose)
 		Emit:  emit,
 		// A link from the compose page asks first, as a link in a mail does

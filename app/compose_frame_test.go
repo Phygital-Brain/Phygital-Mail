@@ -135,13 +135,13 @@ func TestComposeInlineReplyTitle(t *testing.T) {
 	}
 }
 
-// Back, the close button, Escape and ⌘[ each leave through CloseCompose
+// The close button, Escape and ⌘[ each leave through CloseCompose
 // (the flush, then the close) and show the list again, the route unchanged:
 // ⌘[ leaves the compose only, it does not go back in the history too.
 func TestComposeInlineLeaves(t *testing.T) {
 	h, _ := mailHarness(t, nil, "alice@example.com")
 	route := h.app.route
-	for _, how := range []string{"Back", "Close", "Escape", "Cmd+["} {
+	for _, how := range []string{"Close", "Escape", "Cmd+["} { // design "Write" v6: close, no back button
 		in := h.showInline(h.newDraft("new").ID)
 		h.see("New message")
 		switch how {

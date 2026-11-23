@@ -1,8 +1,8 @@
-import { RiArrowDownSLine, RiTimeLine } from "@remixicon/react";
+import { RiArrowDownSLine } from "@remixicon/react";
 import { type Ref, useState } from "react";
 import { Button } from "@/components/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { type PopupMenu, popupUnder, separator } from "@/components/assistant-menu";
+import { type PopupMenu, separator } from "@/components/assistant-menu";
 import { currentLocale, type T } from "@/shared/i18n";
 import { SendLaterDialog } from "./SendLaterDialog";
 
@@ -17,8 +17,67 @@ export function presets(now: Date): { key: string; at: Date }[] {
 }
 
 /**
+ * Send's menu and its Send later dialog, for a button anywhere: openAt pops the menu at x, y (the
+ * page's CSS pixels) with send now, the presets and Send later…; openDialog opens the dialog for
+ * any date and time; dialog is the dialog to render.
+ */
+export function useSendMenu({
+  off,
+  onSendNow,
+  onSendLater,
+  menu,
+  t,
+}: {
+  off: boolean;
+  onSendNow(): void;
+  onSendLater(at: number): void;
+  menu: PopupMenu;
+  t: T;
+}) {
+  const [open, setOpen] = useState(false);
+  const [initial, setInitial] = useState(() => new Date());
+  const openDialog = () => {
+    const next = new Date();
+    next.setHours(next.getHours() + 1, 0, 0, 0); // the next whole hour
+    setInitial(next);
+    setOpen(true);
+  };
+  const openAt = async (x: number, y: number) => {
+    const hm = new Intl.DateTimeFormat(currentLocale(), { hour: "numeric", minute: "2-digit" });
+    const ps = presets(new Date());
+    const id = await menu(
+      [
+        { id: "now", label: t("compose.send_now") },
+        separator,
+        ...ps.map((p, i) => ({ id: `preset:${i}`, label: t(p.key, hm.format(p.at)) })),
+        separator,
+        { id: "later", label: t("compose.send_later") },
+      ],
+      x,
+      y,
+    );
+    const preset = id.startsWith("preset:") ? ps[Number(id.slice("preset:".length))] : undefined;
+    if (id === "now") onSendNow();
+    else if (id === "later") openDialog();
+    else if (preset) onSendLater(preset.at.getTime());
+  };
+  const dialog = (
+    <SendLaterDialog
+      key={initial.getTime()}
+      open={open}
+      onOpenChange={setOpen}
+      initial={initial}
+      off={off}
+      onSchedule={onSendLater}
+      t={t}
+    />
+  );
+  return { openAt, openDialog, dialog };
+}
+
+/**
  * The send button, at the bottom bar's end, split with a native menu: send now, the presets, and
- * Send later…, a dialog for any date and time. With laterButton, a clock before it opens that dialog too.
+ * Send later…, a dialog for any date and time.
  */
 export function SendBar({
   anchor,
@@ -29,7 +88,6 @@ export function SendBar({
   onSendNow = onSend,
   onSendLater,
   menu,
-  laterButton = false,
   t,
 }: {
   /** The buttons' box, which the toasts line their right edge up with. */
@@ -46,74 +104,30 @@ export function SendBar({
   onSendLater(at: number): void;
   /** Shows entries as the system's menu: the id chosen, "" for none. */
   menu: PopupMenu;
-  /** A clock button before Send that opens the Send later dialog (the inline compose's bar). */
-  laterButton?: boolean;
   t: T;
 }) {
-  const [dialog, setDialog] = useState(false);
-  const [initial, setInitial] = useState(() => new Date());
-  const openDialog = () => {
-    const next = new Date();
-    next.setHours(next.getHours() + 1, 0, 0, 0); // the next whole hour
-    setInitial(next);
-    setDialog(true);
-  };
-  const options = async (e: React.MouseEvent<HTMLElement>) => {
-    const hm = new Intl.DateTimeFormat(currentLocale(), { hour: "numeric", minute: "2-digit" });
-    const ps = presets(new Date());
-    const id = await popupUnder(menu, e.currentTarget, [
-      { id: "now", label: t("compose.send_now") },
-      separator,
-      ...ps.map((p, i) => ({ id: `preset:${i}`, label: t(p.key, hm.format(p.at)) })),
-      separator,
-      { id: "later", label: t("compose.send_later") },
-    ]);
-    const preset = id.startsWith("preset:") ? ps[Number(id.slice("preset:".length))] : undefined;
-    if (id === "now") onSendNow();
-    else if (id === "later") openDialog();
-    else if (preset) onSendLater(preset.at.getTime());
-  };
   const off = sending || frozen;
+  const later = useSendMenu({ off, onSendNow, onSendLater, menu, t });
+  const options = (e: React.MouseEvent<HTMLElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    void later.openAt(Math.round(box.left), Math.round(box.bottom));
+  };
   return (
-    <>
-      {laterButton && (
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="size-7 rounded-md text-foreground/80"
-          aria-label={t("compose.send_later")}
-          title={t("compose.send_later")}
-          disabled={off}
-          onClick={openDialog}
-        >
-          <RiTimeLine className="size-3.75" />
-        </Button>
-      )}
-      {/* ml-auto keeps it right when the bar wraps; a right-aligned bar (laterButton) packs it there itself */}
-      <ButtonGroup ref={anchor} className={laterButton ? undefined : "ml-auto"}>
-        <Button disabled={off} onClick={onSend}>
-          {t(anyway ? "compose.send_anyway" : "compose.send")}
-        </Button>
-        <Button
-          className="w-6"
-          size="icon"
-          disabled={off}
-          aria-label={t("compose.send_options")}
-          title={t("compose.send_options")}
-          onClick={options}
-        >
-          <RiArrowDownSLine />
-        </Button>
-        <SendLaterDialog
-          key={initial.getTime()}
-          open={dialog}
-          onOpenChange={setDialog}
-          initial={initial}
-          off={off}
-          onSchedule={onSendLater}
-          t={t}
-        />
-      </ButtonGroup>
-    </>
+    <ButtonGroup ref={anchor} className="ml-auto">
+      <Button disabled={off} onClick={onSend}>
+        {t(anyway ? "compose.send_anyway" : "compose.send")}
+      </Button>
+      <Button
+        className="w-6"
+        size="icon"
+        disabled={off}
+        aria-label={t("compose.send_options")}
+        title={t("compose.send_options")}
+        onClick={options}
+      >
+        <RiArrowDownSLine />
+      </Button>
+      {later.dialog}
+    </ButtonGroup>
   );
 }

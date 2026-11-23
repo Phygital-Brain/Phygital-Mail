@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { RiArrowDownSLine } from "@remixicon/react";
 import { type ReactNode, type Ref, useId, useImperativeHandle, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -44,6 +45,7 @@ export function Fields({
   onChange,
   onSearch,
   frozen = false,
+  inline = false,
   t,
 }: {
   ref?: Ref<FieldsHandle>;
@@ -61,6 +63,11 @@ export function Fields({
   /** The contacts matching what is typed in an address field. */
   onSearch?(query: string): Promise<ContactHit[]>;
   frozen?: boolean;
+  /**
+   * The main window's compose (design "Write", v6): the subject first, large and unlabelled, then To
+   * with Cc · Bcc; no From row, as the top bar holds the sending account.
+   */
+  inline?: boolean;
   t: T;
 }) {
   const id = useId();
@@ -88,11 +95,17 @@ export function Fields({
   const row = (k: string, label: string, control: ReactNode) => (
     <div
       key={k}
-      className="col-span-2 grid min-h-[50px] grid-cols-subgrid items-center gap-x-3 border-b-[0.5px] py-2 text-sm"
+      className={cn(
+        "col-span-2 grid grid-cols-subgrid items-center gap-x-3 border-b-[0.5px] py-2 text-sm",
+        inline && "min-h-[50px]",
+      )}
     >
       <Label
         htmlFor={`${id}${k}`}
-        className="whitespace-nowrap font-normal text-[13px] text-muted-foreground leading-5"
+        className={cn(
+          "whitespace-nowrap font-normal text-muted-foreground leading-5",
+          inline ? "text-[13px]" : "text-sm",
+        )}
       >
         {label}
       </Label>
@@ -127,38 +140,55 @@ export function Fields({
   const showCc = ccOpen || cc.length > 0 || bcc.length > 0 || replyTo !== "";
   const bad = invalid([...to, ...cc, ...bcc, ...lists.replyTo]);
 
+  const bigSubject = (
+    <Input
+      key="subject"
+      id={`${id}subject`}
+      aria-label={t("compose.subject")}
+      className="col-span-2 mb-2 h-auto rounded-none border-0 bg-transparent px-0 py-1 font-semibold text-[28px] tracking-[-0.02em] shadow-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-[28px] dark:bg-transparent"
+      placeholder={t("compose.subject.input")}
+      value={subject}
+      readOnly={frozen}
+      onChange={(e) => !frozen && onChange({ subject: e.target.value })}
+    />
+  );
+
+  if (inline)
+    return (
+      <div className="mx-4 grid grid-cols-[minmax(4em,auto)_1fr] pt-2 text-sm">
+        {bigSubject}
+        {address(
+          "to",
+          "compose.to",
+          "compose.to.input",
+          !showCc && (
+            <button
+              type="button"
+              disabled={frozen}
+              className="shrink-0 text-muted-foreground text-sm transition-colors hover:text-foreground disabled:pointer-events-none disabled:text-(--idle)"
+              onClick={() => setCcOpen(true)}
+            >
+              {t("compose.cc_bcc")}
+            </button>
+          ),
+        )}
+        {showCc && (
+          <>
+            {address("cc", "compose.cc", "compose.cc.input")}
+            {address("bcc", "compose.bcc", "compose.bcc.input")}
+            {address("replyTo", "compose.reply_to", "compose.reply_to.input")}
+          </>
+        )}
+        {bad.length > 0 && (
+          <p className="col-span-2 border-b-[0.5px] py-2 text-xs text-destructive">
+            {t("compose.invalid", bad.join(", "))}
+          </p>
+        )}
+      </div>
+    );
+
   return (
     <div className="mx-4 grid grid-cols-[minmax(4em,auto)_1fr] text-sm">
-      {row(
-        "from",
-        t("compose.from"),
-        // The sending account: the pill is the value; the system's menu lists the accounts, the one
-        // in use checked, as the design's menus are the system's.
-        <button
-          type="button"
-          id={`${id}from`}
-          aria-label={t("compose.from.select")}
-          title={fromEmail}
-          disabled={frozen}
-          className="flex h-6 min-w-0 items-center gap-1 rounded-md bg-(--hover-tint) px-2 font-medium text-xs transition-colors hover:bg-(--tint-2) focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
-          onClick={async (e) => {
-            const chosen = await popupUnder(
-              menu,
-              e.currentTarget,
-              accounts.map((a) => ({
-                id: String(a.id),
-                label: a.email,
-                radio: true,
-                checked: a.id === from,
-              })),
-            );
-            if (chosen && !frozenNow.current && Number(chosen) !== from) onFrom(Number(chosen));
-          }}
-        >
-          <span className="min-w-0 truncate">{fromEmail}</span>
-          <RiArrowDownSLine className="size-3.5 shrink-0" />
-        </button>,
-      )}
       {address(
         "to",
         "compose.to",
@@ -191,12 +221,42 @@ export function Fields({
         t("compose.subject"),
         <Input
           id={`${id}subject`}
-          className="h-7 flex-1 rounded-none border-0 bg-transparent px-0.5 py-0 font-semibold text-[19px] shadow-none focus-visible:ring-0 md:text-[19px] dark:bg-transparent"
+          className="h-5.25 flex-1 rounded-none border-0 bg-transparent px-0.5 py-0 text-sm shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
           placeholder={t("compose.subject.input")}
           value={subject}
           readOnly={frozen}
           onChange={(e) => !frozen && onChange({ subject: e.target.value })}
         />,
+      )}
+      {row(
+        "from",
+        t("compose.from"),
+        // The sending account: the pill is the value; the system's menu lists the accounts, the one
+        // in use checked, as the design's menus are the system's.
+        <button
+          type="button"
+          id={`${id}from`}
+          aria-label={t("compose.from.select")}
+          title={fromEmail}
+          disabled={frozen}
+          className="flex h-6 min-w-0 items-center gap-1 rounded-md bg-(--hover-tint) px-2 font-medium text-xs transition-colors hover:bg-(--tint-2) focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+          onClick={async (e) => {
+            const chosen = await popupUnder(
+              menu,
+              e.currentTarget,
+              accounts.map((a) => ({
+                id: String(a.id),
+                label: a.email,
+                radio: true,
+                checked: a.id === from,
+              })),
+            );
+            if (chosen && !frozenNow.current && Number(chosen) !== from) onFrom(Number(chosen));
+          }}
+        >
+          <span className="min-w-0 truncate">{fromEmail}</span>
+          <RiArrowDownSLine className="size-3.5 shrink-0" />
+        </button>,
       )}
     </div>
   );

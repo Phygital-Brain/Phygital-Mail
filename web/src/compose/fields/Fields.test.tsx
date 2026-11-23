@@ -223,7 +223,7 @@ test("while an IME composes, neither a comma nor leaving commits", () => {
   expect(chips()).toEqual(["移除 你@x.io"]);
 });
 
-test("rows read From, To, Cc · Bcc's, then Subject", () => {
+test("rows read To, Cc · Bcc's, Subject, then From", () => {
   const { container } = render(
     <Fields
       accounts={accounts}
@@ -240,7 +240,31 @@ test("rows read From, To, Cc · Bcc's, then Subject", () => {
     />,
   );
   const labels = [...container.querySelectorAll("label")].map((l) => l.textContent);
-  expect(labels).toEqual(["发件人", "收件人", "抄送", "密送", "回复地址", "主题"]);
+  expect(labels).toEqual(["收件人", "抄送", "密送", "回复地址", "主题", "发件人"]);
+});
+
+// The main window's compose (design "Write", v6): the subject first, large and unlabelled, then To
+// with Cc · Bcc; no From row, the top bar holds the sending account.
+test("inline: the subject first, then To, Cc · Bcc's; no From row", () => {
+  const { container } = render(
+    <Fields
+      inline
+      accounts={accounts}
+      from={1}
+      onFrom={vi.fn()}
+      menu={menu}
+      to={[]}
+      cc={["c@x.com"]}
+      bcc={[]}
+      replyTo=""
+      subject="Hi"
+      onChange={vi.fn()}
+      t={t}
+    />,
+  );
+  const labels = [...container.querySelectorAll("label")].map((l) => l.textContent);
+  expect(labels).toEqual(["收件人", "抄送", "密送", "回复地址"]);
+  expect(container.querySelector("input")?.value).toBe("Hi");
 });
 
 const contacts: ContactHit[] = [

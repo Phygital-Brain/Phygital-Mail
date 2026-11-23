@@ -8,6 +8,8 @@ import "embed"
 // shows ("mail-fill"). Each value is the path under remix.
 var RemixIcons = map[string]string{
 	"sun":                            "node_modules/remixicon/icons/Weather/sun-line.svg",
+	"font-size":                      "node_modules/remixicon/icons/Editor/font-size.svg",
+	"expand-up-down":                 "node_modules/remixicon/icons/Arrows/expand-up-down-line.svg",
 	"moon":                           "node_modules/remixicon/icons/Weather/moon-line.svg",
 	"menu":                           "node_modules/remixicon/icons/System/menu-2-line.svg",
 	"archive":                        "node_modules/remixicon/icons/Business/archive-line.svg",
@@ -244,6 +246,8 @@ var BrandIcons = map[string]string{
 //go:embed node_modules/@lobehub/icons-static-svg/icons/antigravity-color.svg
 //go:embed node_modules/@lobehub/icons-static-svg/icons/antigravity.svg
 //go:embed node_modules/remixicon/icons/Arrows/arrow-down-s-line.svg
+//go:embed node_modules/remixicon/icons/Editor/font-size.svg
+//go:embed node_modules/remixicon/icons/Arrows/expand-up-down-line.svg
 //go:embed node_modules/remixicon/icons/Media/play-line.svg
 //go:embed node_modules/remixicon/icons/Document/contacts-book-3-line.svg
 //go:embed node_modules/remixicon/icons/Document/contacts-book-3-fill.svg
