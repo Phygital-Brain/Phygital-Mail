@@ -670,7 +670,7 @@ func (h *harness) dragDivider(dx float32) {
 // 240 to 480, and the width is saved once the drag rests.
 func TestSidebarWidthSharedAndSaved(t *testing.T) {
 	h, _ := withAccount(t)
-	h.click("Contacts") // a page with a sidebar: the Mail page has none
+	h.click("Assistant") // a page with a sidebar: Mail and Contacts have none
 	start, _ := h.tt.Find(i18n.T("shell.resize"))
 	h.dragDivider(100)
 	moved, _ := h.tt.Find(i18n.T("shell.resize"))

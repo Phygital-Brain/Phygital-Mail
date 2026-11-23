@@ -317,6 +317,10 @@ func (a *App) View(c *ui.Context) {
 					a.mailBody(c)
 					return
 				}
+				if a.route.Page == PageContacts {
+					a.contactsBody(c)
+					return
+				}
 				a.titleBar(c, barH)
 				if splitChrome() {
 					a.contextBar(c)

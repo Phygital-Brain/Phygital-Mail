@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -60,15 +61,16 @@ func TestContactsPage(t *testing.T) {
 	h.click("Undo")
 	h.until("back in the inbox", func() bool { return folderOf(first.ID) == inbox })
 
-	h.click("Subscriptions")
+	h.click(i18n.T("contacts.cat.subscriptions"))
 	h.until("only the list", func() bool { return h.tt.HasText("news@shop.example") && !h.tt.HasText("bob@example.com") })
+	h.click(i18n.T("reader.more")) // block is in the card's More menu
 	h.click("Block Sender")
 	h.see("Sender blocked")
 	if !slices.Contains(h.app.blocked, "news@shop.example") {
 		t.Fatalf("blocked %q", h.app.blocked)
 	}
 
-	h.click("All Contacts")
+	h.click(i18n.T("contacts.cat.all"))
 	h.app.contacts().choose("bob@example.com")
 	h.click("Compose")
 	if d := h.draft(h.composeOpened(0)); len(d.To) != 1 || d.To[0] != "bob@example.com" {
@@ -128,9 +130,10 @@ func TestContactsMailReadsOn(t *testing.T) {
 	}
 	h.syncNow(acc)
 	h.click("Contacts")
-	h.see(fmt.Sprintf("%d exchanged", n))
+	h.see(strconv.Itoa(n)) // Received, on the card
 	p := h.app.contacts()
-	h.until("the first page", func() bool { return len(p.mail) == contactMailPage && p.cursor != "" })
+	// the first page, or more already where the card shows its end at once
+	h.until("the first page", func() bool { return len(p.mail) >= contactMailPage })
 	h.until("the rest, read on at the end", func() bool {
 		h.tt.Scroll(1100, 400, 0, 100000)
 		h.drain()
@@ -205,16 +208,16 @@ func TestContactsSidebarRefreshAndZeroMail(t *testing.T) {
 	}
 
 	h.click("Contacts")
-	h.see("All Contacts")
-	h.see("Corresponded")
+	h.see(i18n.T("contacts.cat.all"))
+	h.see(i18n.T("contacts.cat.people"))
 	h.see("Address book")
-	h.see("Subscription")
+	h.see(i18n.T("contacts.cat.subscriptions"))
 	h.see("Blocked")
 	h.see("bob@example.com")
 	h.see("zero@example.com")
 
-	// "Corresponded" includes received-only Bob (Messages > 0) and excludes zero-mail contacts.
-	h.click("Corresponded")
+	// i18n.T("contacts.cat.people") includes received-only Bob (Messages > 0) and excludes zero-mail contacts.
+	h.click(i18n.T("contacts.cat.people"))
 	h.until("only contacts with mail", func() bool {
 		return h.tt.HasText("bob@example.com") && !h.tt.HasText("zero@example.com")
 	})
@@ -229,7 +232,7 @@ func TestContactsSidebarRefreshAndZeroMail(t *testing.T) {
 	// Zero-mail contact omits row timestamp (never renders 1970/0001), shows "—" in last stat,
 	// disables Archive All, and loads its CardDAV PHOTO even with Latest == 0.
 	h.see("—")
-	h.see("0 emails")
+	h.see(i18n.T("contacts.stat.received")) // its numbers on the card, 0 each
 	for _, s := range h.tt.Texts() {
 		if strings.Contains(s, "1970") || strings.Contains(s, "0001") {
 			t.Fatalf("unexpected zero timestamp %q in %q", s, h.tt.Texts())
@@ -377,10 +380,12 @@ func TestContactsMultiAddressAndActions(t *testing.T) {
 	h.see("1 contact")
 
 	// Whole-card block blocks every remaining address; whole-card unblock clears all of them.
+	h.click(i18n.T("reader.more")) // block is in the card's More menu
 	h.click("Block Sender")
 	h.until("all addresses blocked", func() bool {
 		return slices.Contains(h.app.blocked, "bob@home.com") && slices.Contains(h.app.blocked, "bob@work.com")
 	})
+	h.click(i18n.T("reader.more"))
 	h.click("Unblock Sender")
 	h.until("all addresses unblocked", func() bool {
 		return !slices.Contains(h.app.blocked, "bob@home.com") && !slices.Contains(h.app.blocked, "bob@work.com")
@@ -424,42 +429,37 @@ func TestContactsFilterHistoricalAndSecondaryMergedTerms(t *testing.T) {
 	}
 }
 
-// TestContactsActionsAreInTheTitleBar: the chosen contact's write, archive
-// and block actions are icon buttons in the title bar, not in the page, and
-// none shows while no contact is chosen.
-func TestContactsActionsAreInTheTitleBar(t *testing.T) {
+// TestContactsActionsAreOnTheCard (design "contacts v2"): the chosen contact's
+// Write is on their card, under the top bar, and archive and block are in its
+// More menu.
+func TestContactsActionsAreOnTheCard(t *testing.T) {
 	asMac(t)
 	h, accs := mailHarness(t, nil, "alice@example.com")
 	h.deliverOne(accs[0], coretest.Msg("Bob <bob@example.com>", accs[0].Email, "Lunch?", "Noon?"))
-	labels := []string{i18n.T("palette.action.compose"), i18n.T("reader.block_sender")}
 	h.click("Contacts")
 	h.until("bob chosen", func() bool { return h.app.route.Contact == "bob@example.com" })
-	for _, label := range labels {
-		r, ok := h.tt.Find(label)
-		if !ok || r.Y+r.H > theme.TopBarHeight {
-			t.Errorf("%q at %+v (found %v) is not in the title bar", label, r, ok)
-		}
+	r, ok := h.tt.Find(i18n.T("palette.action.compose"))
+	if !ok || r.Y < theme.TopBarHeight {
+		t.Errorf("Write at %+v (found %v) is not on the card", r, ok)
 	}
-	if r, ok := h.tt.Find(i18n.T("contacts.archive_all") + " · " + i18n.T("contacts.archive.tip_none")); ok && r.Y+r.H > theme.TopBarHeight {
-		t.Errorf("archive at %+v is not in the title bar", r)
+	if _, ok := h.tt.Find(i18n.T("reader.more")); !ok {
+		t.Error("no More menu on the card")
 	}
 }
 
-// TestContactsBlockNeedsAContact: with no contact chosen, Block Sender is
-// disabled and blocks nothing, rather than reporting a block that did not happen.
+// TestContactsBlockNeedsAContact: with no contact chosen there is no card, so
+// nothing offers to block, and no block is reported.
 func TestContactsBlockNeedsAContact(t *testing.T) {
 	asMac(t)
 	h, _ := mailHarness(t, nil, "alice@example.com")
 	h.click("Contacts")
 	h.until("the contacts page", func() bool { return h.app.route.Page == PageContacts })
-	label := i18n.T("reader.block_sender")
-	if _, ok := h.tt.Find(label); !ok {
-		t.Fatalf("no %q in the title bar", label)
-	}
-	_ = h.tt.Click(label)
 	for range 10 {
 		h.drain()
 		h.tt.Frame()
+	}
+	if _, ok := h.tt.Find(i18n.T("reader.more")); ok {
+		t.Fatal("a contact's actions with no contact chosen")
 	}
 	if h.tt.HasText(i18n.T("reader.sender_blocked")) {
 		t.Fatal("a block with no contact reported success")

@@ -86,13 +86,14 @@ func findContact(all []core.Contact, addr string) (core.Contact, int) {
 	return core.Contact{}, -1
 }
 
-// contactCats are the sidebar's categories: every contact, those with mail,
+// contactCats are the filters: every contact, those with unread mail, those with mail,
 // those from an address book, those with a List-Unsubscribe, those blocked.
 var contactCats = []struct {
 	key, icon string
 	in        func(a *App, c core.Contact) bool
 }{
 	{"all", "label-team", func(*App, core.Contact) bool { return true }},
+	{"waiting", "mail-unread", func(_ *App, c core.Contact) bool { return c.Unread > 0 }},
 	{"people", "label-chat-3", func(_ *App, c core.Contact) bool { return c.Messages > 0 }},
 	{"addressbook", "contacts", func(_ *App, c core.Contact) bool { return c.FromAddressBook }},
 	{"subscriptions", "label-newspaper", func(_ *App, c core.Contact) bool { return c.ListMessage != 0 }},
