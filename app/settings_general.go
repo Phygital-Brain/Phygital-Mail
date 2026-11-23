@@ -281,6 +281,20 @@ func (p *settingsPage) generalView(c *ui.Context) {
 			}
 			return el
 		}))
+	railSwitch := func(id, label string) func() {
+		return func() {
+			on := core.RailShown(*st, id)
+			kit.FieldWith(c, kit.FieldOpts{Horizontal: true, Switch: &on}, label, "", "", nil)
+			if on != core.RailShown(*st, id) {
+				st.RailHidden = core.SetRailShown(*st, id, on)
+			}
+		}
+	}
+	settingsSection(c, i18n.T("settings.rail"), i18n.T("settings.rail.sub"),
+		railSwitch("starred", i18n.T("mail.unified.starred")),
+		railSwitch("junk", i18n.T("mail.folder.junk")),
+		railSwitch("contacts", i18n.T("shell.nav.contacts")),
+		railSwitch("assistant", i18n.T("shell.nav.assistant")))
 	settingsSection(c, i18n.T("settings.language"), "",
 		sel(i18n.T("settings.ui_language"), "", func() ui.Element {
 			opts := []kit.Option[string]{

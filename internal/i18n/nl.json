@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Mappen",
   "mail_all_read": "alles gelezen",
   "mail_inbox_zero": "Inbox leeg",
-  "mail_inbox_zero_desc": "Niets nieuws. Geniet van de rust."
+  "mail_inbox_zero_desc": "Niets nieuws. Geniet van de rust.",
+  "settings_rail": "Zijmenu",
+  "settings_rail_sub": "Kies welke knoppen aan de zijkant staan. Mail, Verzonden, Concepten en Prullenbak staan er altijd."
 }

@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Cartelle",
   "mail_all_read": "tutto letto",
   "mail_inbox_zero": "Posta in arrivo vuota",
-  "mail_inbox_zero_desc": "Niente di nuovo. Goditi la calma."
+  "mail_inbox_zero_desc": "Niente di nuovo. Goditi la calma.",
+  "settings_rail": "Menu laterale",
+  "settings_rail_sub": "Scegli quali pulsanti mostrare sul lato. Posta, Inviati, Bozze e Cestino ci sono sempre."
 }

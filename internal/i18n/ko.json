@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "폴더",
   "mail_all_read": "모두 읽음",
   "mail_inbox_zero": "받은편지함이 비었어요",
-  "mail_inbox_zero_desc": "새 메일이 없어요. 고요함을 즐기세요."
+  "mail_inbox_zero_desc": "새 메일이 없어요. 고요함을 즐기세요.",
+  "settings_rail": "사이드 메뉴",
+  "settings_rail_sub": "옆에 표시할 버튼을 고르세요. 메일, 보낸편지함, 임시보관함, 휴지통은 항상 표시됩니다."
 }

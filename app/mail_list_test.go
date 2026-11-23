@@ -915,8 +915,9 @@ func TestDraftsListRoute(t *testing.T) {
 	}
 	h.openMenu()
 	h.waitMail("the drafts folder", func() bool { return h.tt.HasText("Drafts") })
-	if n := slices.Index(h.tt.Texts(), "Drafts"); n < 0 || slices.Contains(h.tt.Texts()[n+1:], "Drafts") {
-		t.Fatalf("one Drafts entry expected: %q", h.tt.Texts())
+	menu := h.tt.Texts()[max(slices.Index(h.tt.Texts(), "FOLDERS"), 0):] // past the rail's own Drafts button
+	if n := slices.Index(menu, "Drafts"); n < 0 || slices.Contains(menu[n+1:], "Drafts") {
+		t.Fatalf("one Drafts entry expected in the folder menu: %q", h.tt.Texts())
 	}
 	h.click("Drafts")
 	h.see("Draft hello")

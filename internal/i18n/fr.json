@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Dossiers",
   "mail_all_read": "tout lu",
   "mail_inbox_zero": "Boîte vide",
-  "mail_inbox_zero_desc": "Rien de nouveau. Profitez du calme."
+  "mail_inbox_zero_desc": "Rien de nouveau. Profitez du calme.",
+  "settings_rail": "Menu latéral",
+  "settings_rail_sub": "Choisissez les boutons affichés sur le côté. Courrier, Envoyés, Brouillons et Corbeille restent toujours."
 }

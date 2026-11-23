@@ -4118,5 +4118,7 @@
   "mail_menu_folders": "Folders",
   "mail_all_read": "all read",
   "mail_inbox_zero": "Inbox zero",
-  "mail_inbox_zero_desc": "Nothing new. Enjoy the quiet."
+  "mail_inbox_zero_desc": "Nothing new. Enjoy the quiet.",
+  "settings_rail": "Side menu",
+  "settings_rail_sub": "Choose which buttons show on the side. Mail, Sent, Drafts and Trash always show."
 }

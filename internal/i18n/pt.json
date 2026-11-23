@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Pastas",
   "mail_all_read": "tudo lido",
   "mail_inbox_zero": "Caixa de entrada vazia",
-  "mail_inbox_zero_desc": "Nada de novo. Aproveite o sossego."
+  "mail_inbox_zero_desc": "Nada de novo. Aproveite o sossego.",
+  "settings_rail": "Menu lateral",
+  "settings_rail_sub": "Escolha os botões que aparecem ao lado. Correio, Enviados, Rascunhos e Lixo aparecem sempre."
 }

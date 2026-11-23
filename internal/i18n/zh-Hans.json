@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "文件夹",
   "mail_all_read": "全部已读",
   "mail_inbox_zero": "收件箱已清空",
-  "mail_inbox_zero_desc": "没有新邮件，好好享受这份安静。"
+  "mail_inbox_zero_desc": "没有新邮件，好好享受这份安静。",
+  "settings_rail": "侧边菜单",
+  "settings_rail_sub": "选择侧边显示哪些按钮。邮件、已发送、草稿和废纸篓始终显示。"
 }

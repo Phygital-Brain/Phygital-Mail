@@ -133,6 +133,10 @@ type Settings struct {
 	// SidebarOrder is the mail sidebar's sections, top to bottom, as a comma-separated
 	// permutation of SidebarSections ("" is the default, views, labels, accounts).
 	SidebarOrder string
+	// RailHidden is the side rail's optional buttons the user hid, as a
+	// comma-separated list of RailOptional ("" shows them all). Mail, Sent,
+	// Drafts, Trash and Settings are always there.
+	RailHidden string
 	// SidebarAccountsOpen is which accounts' folders the mail sidebar shows,
 	// by account ID, as the user left them; an account not in it takes the
 	// default (only the first is open).
@@ -216,6 +220,31 @@ const MaxImageRetentionDays = 365
 
 // SidebarSections are the mail sidebar's movable sections, in the default order.
 var SidebarSections = []string{"views", "labels", "accounts"}
+
+// RailOptional are the side rail's buttons the user may hide, top to bottom.
+var RailOptional = []string{"starred", "junk", "contacts", "assistant"}
+
+// RailShown says whether the rail button id is on the rail: always for a
+// button not in RailOptional, else unless the user hid it.
+func RailShown(st Settings, id string) bool {
+	return !slices.Contains(RailOptional, id) || !slices.Contains(strings.Split(st.RailHidden, ","), id)
+}
+
+// SetRailShown returns st's RailHidden with id shown or hidden, in
+// RailOptional's order.
+func SetRailShown(st Settings, id string, show bool) string {
+	var out []string
+	for _, x := range RailOptional {
+		hide := !RailShown(st, x)
+		if x == id {
+			hide = !show
+		}
+		if hide {
+			out = append(out, x)
+		}
+	}
+	return strings.Join(out, ",")
+}
 
 // SidebarOrder is st's sidebar sections in the order the user chose, or the
 // default one when none was, or the choice is not a permutation of SidebarSections.

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -31,13 +32,14 @@ func (a *App) backdrop(c *ui.Context) {
 	glow(t.GlowB, 800, 500, ui.Point{X: 1, Y: 0}, 480).Right(0).Top(0)
 }
 
-// sentRoute is the Sent button's view: the Sent folder of the account in
-// view, else of the first account that has one (there is no all-accounts Sent).
-func (a *App) sentRoute() (Route, bool) {
+// roleRoute is a rail folder button's view (Sent, Drafts, Junk, Trash): that
+// folder of the account in view, else of the first account that has one
+// (there is no all-accounts view of these).
+func (a *App) roleRoute(role string) (Route, bool) {
 	p := a.mail
 	pick := func(acc int64) (Route, bool) {
 		for _, f := range p.folders[acc] {
-			if f.Role == "sent" {
+			if f.Role == role {
 				return Route{Page: PageMail, View: core.View{FolderID: f.ID}}, true
 			}
 		}
@@ -54,8 +56,14 @@ func (a *App) sentRoute() (Route, bool) {
 	return Route{}, false
 }
 
-// railSection is which rail button the route lights: mail, sent, starred,
-// contacts, assistant or settings.
+// railFolders are the folder roles with a rail button, after Mail.
+var railFolders = []string{"sent", "drafts"}
+
+// railBin are the folder roles with a rail button after Starred.
+var railBin = []string{"junk", "trash"}
+
+// railSection is which rail button the route lights: mail, a rail folder's
+// role, starred, contacts, assistant or settings.
 func (a *App) railSection() string {
 	switch a.route.Page {
 	case PageContacts:
@@ -71,8 +79,8 @@ func (a *App) railSection() string {
 		if v.Unified == "starred" || strings.HasPrefix(v.Unified, "starred:") {
 			return "starred"
 		}
-		if f, ok := a.mail.folder(v.FolderID); ok && f.Role == "sent" {
-			return "sent"
+		if f, ok := a.mail.folder(v.FolderID); ok && (slices.Contains(railFolders, f.Role) || slices.Contains(railBin, f.Role)) {
+			return f.Role
 		}
 		return "mail"
 	}
@@ -108,6 +116,9 @@ func (a *App) rail(c *ui.Context) {
 		return kit.TileOpts{Size: theme.TileSize, Radius: theme.TileRadius, Icon: theme.TileIcon, Active: on == section}
 	}
 	btn := func(section, icon, label string, click func()) {
+		if !core.RailShown(a.settings, section) {
+			return
+		}
 		kit.TileButton(c, icon, label, opts(section)).OnClick(click)
 	}
 	ui.Column(c).Width(theme.RailWidth).Shrink(0).AlignItems(ui.Center).Margin(theme.RailMargin, 0, theme.RailMargin, theme.RailMargin).
@@ -133,16 +144,27 @@ func (a *App) rail(c *ui.Context) {
 				a.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}})
 			})
 		}
-		sent, ok := a.sentRoute()
-		sb := opts("sent")
-		sb.Disabled = !ok
-		sentBtn := kit.TileButton(c, "send", i18n.T("mail.folder.sent"), sb)
-		if ok {
-			sentBtn.OnClick(func() { a.navigate(sent) })
+		folder := func(role string) {
+			if !core.RailShown(a.settings, role) {
+				return
+			}
+			r, ok := a.roleRoute(role)
+			o := opts(role)
+			o.Disabled = !ok
+			b := kit.TileButton(c, folderIcons[role], i18n.T("mail.folder."+role), o)
+			if ok {
+				b.OnClick(func() { a.navigate(r) })
+			}
+		}
+		for _, role := range railFolders {
+			folder(role)
 		}
 		btn("starred", "star", i18n.T("mail.unified.starred"), func() {
 			a.navigate(Route{Page: PageMail, View: core.View{Unified: "starred"}})
 		})
+		for _, role := range railBin {
+			folder(role)
+		}
 		btn("contacts", "contacts", i18n.T("shell.nav.contacts"), func() { a.navigate(Route{Page: PageContacts}) })
 		btn("assistant", "sparkles", i18n.T("shell.nav.assistant"), func() { a.navigate(Route{Page: PageAssistant}) })
 		ui.Spacer(c)

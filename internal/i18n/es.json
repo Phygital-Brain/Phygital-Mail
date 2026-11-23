@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Carpetas",
   "mail_all_read": "todo leído",
   "mail_inbox_zero": "Bandeja vacía",
-  "mail_inbox_zero_desc": "Nada nuevo. Disfruta la calma."
+  "mail_inbox_zero_desc": "Nada nuevo. Disfruta la calma.",
+  "settings_rail": "Menú lateral",
+  "settings_rail_sub": "Elige qué botones aparecen al lado. Correo, Enviados, Borradores y Papelera siempre aparecen."
 }

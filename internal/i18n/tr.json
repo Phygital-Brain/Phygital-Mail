@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Klasörler",
   "mail_all_read": "hepsi okundu",
   "mail_inbox_zero": "Gelen kutusu boş",
-  "mail_inbox_zero_desc": "Yeni bir şey yok. Sessizliğin tadını çıkarın."
+  "mail_inbox_zero_desc": "Yeni bir şey yok. Sessizliğin tadını çıkarın.",
+  "settings_rail": "Yan menü",
+  "settings_rail_sub": "Yanda hangi düğmelerin görüneceğini seçin. Posta, Gönderilen, Taslaklar ve Çöp her zaman görünür."
 }

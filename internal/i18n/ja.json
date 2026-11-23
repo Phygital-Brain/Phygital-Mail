@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "フォルダ",
   "mail_all_read": "すべて既読",
   "mail_inbox_zero": "受信トレイは空です",
-  "mail_inbox_zero_desc": "新着はありません。静けさをどうぞ。"
+  "mail_inbox_zero_desc": "新着はありません。静けさをどうぞ。",
+  "settings_rail": "サイドメニュー",
+  "settings_rail_sub": "横に表示するボタンを選びます。メール、送信済み、下書き、ゴミ箱は常に表示されます。"
 }

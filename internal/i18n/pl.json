@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Foldery",
   "mail_all_read": "wszystko przeczytane",
   "mail_inbox_zero": "Skrzynka pusta",
-  "mail_inbox_zero_desc": "Nic nowego. Ciesz się ciszą."
+  "mail_inbox_zero_desc": "Nic nowego. Ciesz się ciszą.",
+  "settings_rail": "Menu boczne",
+  "settings_rail_sub": "Wybierz przyciski widoczne z boku. Poczta, Wysłane, Szkice i Kosz są zawsze widoczne."
 }

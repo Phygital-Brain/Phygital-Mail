@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Ordner",
   "mail_all_read": "alles gelesen",
   "mail_inbox_zero": "Posteingang leer",
-  "mail_inbox_zero_desc": "Nichts Neues. Genieße die Ruhe."
+  "mail_inbox_zero_desc": "Nichts Neues. Genieße die Ruhe.",
+  "settings_rail": "Seitenleiste",
+  "settings_rail_sub": "Wähle, welche Tasten an der Seite erscheinen. Post, Gesendet, Entwürfe und Papierkorb sind immer da."
 }

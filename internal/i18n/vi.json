@@ -2384,5 +2384,7 @@
   "mail_menu_folders": "Thư mục",
   "mail_all_read": "đã đọc hết",
   "mail_inbox_zero": "Hộp thư trống",
-  "mail_inbox_zero_desc": "Không có gì mới. Hãy tận hưởng sự yên tĩnh."
+  "mail_inbox_zero_desc": "Không có gì mới. Hãy tận hưởng sự yên tĩnh.",
+  "settings_rail": "Menu bên",
+  "settings_rail_sub": "Chọn các nút hiện ở bên. Thư, Đã gửi, Nháp và Thùng rác luôn hiện."
 }
