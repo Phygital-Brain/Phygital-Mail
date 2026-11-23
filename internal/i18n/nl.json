@@ -348,7 +348,7 @@
   "onboarding_invalid_secret": "geen {arg1}",
   "onboarding_invalid_wrong_account": "je bent ingelogd met een ander adres",
   "onboarding_lede": "IMAP, POP3, Exchange en meer werken, en je kunt meerdere accounts toevoegen.",
-  "onboarding_license": "Phygital Mail is open source · Apache-2.0",
+  "onboarding_license": "Phygital Mail is open source · AGPL-3.0",
   "onboarding_login_app_password": "App-wachtwoord",
   "onboarding_login_authorization_code": "Autorisatiecode",
   "onboarding_login_client_password": "Wachtwoord of autorisatiecode",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "Inbox leeg",
   "mail_inbox_zero_desc": "Niets nieuws. Geniet van de rust.",
   "settings_rail": "Zijmenu",
-  "settings_rail_sub": "Kies welke knoppen aan de zijkant staan. Mail, Verzonden, Concepten en Prullenbak staan er altijd."
+  "settings_rail_sub": "Kies welke knoppen aan de zijkant staan. Mail, Verzonden, Concepten en Prullenbak staan er altijd.",
+  "settings_about_godwit": "Gebaseerd op Godwit, Apache-2.0"
 }

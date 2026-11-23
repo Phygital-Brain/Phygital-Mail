@@ -348,7 +348,7 @@
   "onboarding_invalid_secret": "thiếu {arg1}",
   "onboarding_invalid_wrong_account": "bạn đã đăng nhập vào một địa chỉ khác",
   "onboarding_lede": "Hỗ trợ IMAP, POP3, Exchange và nhiều hơn nữa; bạn có thể thêm nhiều tài khoản.",
-  "onboarding_license": "Phygital Mail là mã nguồn mở · Apache-2.0",
+  "onboarding_license": "Phygital Mail là mã nguồn mở · AGPL-3.0",
   "onboarding_login_app_password": "Mật khẩu ứng dụng",
   "onboarding_login_authorization_code": "Mã ủy quyền",
   "onboarding_login_client_password": "Mật khẩu hoặc mã ủy quyền",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "Hộp thư trống",
   "mail_inbox_zero_desc": "Không có gì mới. Hãy tận hưởng sự yên tĩnh.",
   "settings_rail": "Menu bên",
-  "settings_rail_sub": "Chọn các nút hiện ở bên. Thư, Đã gửi, Nháp và Thùng rác luôn hiện."
+  "settings_rail_sub": "Chọn các nút hiện ở bên. Thư, Đã gửi, Nháp và Thùng rác luôn hiện.",
+  "settings_about_godwit": "Dựa trên Godwit, Apache-2.0"
 }

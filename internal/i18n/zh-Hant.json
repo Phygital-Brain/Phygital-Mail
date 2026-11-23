@@ -348,7 +348,7 @@
   "onboarding_invalid_secret": "沒有填寫{arg1}",
   "onboarding_invalid_wrong_account": "登入的不是這個信箱",
   "onboarding_lede": "支援 IMAP、POP3、Exchange 等信箱，可以同時加入多個帳號。",
-  "onboarding_license": "Phygital Mail 是開源軟體 · Apache-2.0",
+  "onboarding_license": "Phygital Mail 是開源軟體 · AGPL-3.0",
   "onboarding_login_app_password": "應用程式專用密碼",
   "onboarding_login_authorization_code": "授權碼",
   "onboarding_login_client_password": "密碼或授權碼",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "收件匣已清空",
   "mail_inbox_zero_desc": "沒有新郵件，好好享受這份安靜。",
   "settings_rail": "側邊選單",
-  "settings_rail_sub": "選擇側邊顯示哪些按鈕。郵件、寄件備份、草稿和垃圾桶始終顯示。"
+  "settings_rail_sub": "選擇側邊顯示哪些按鈕。郵件、寄件備份、草稿和垃圾桶始終顯示。",
+  "settings_about_godwit": "基於 Godwit，Apache-2.0"
 }

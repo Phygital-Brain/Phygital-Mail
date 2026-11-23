@@ -353,7 +353,7 @@
   "onboarding_invalid_secret": "brak: {arg1}",
   "onboarding_invalid_wrong_account": "zalogowano się na inny adres",
   "onboarding_lede": "Obsługiwane są IMAP, POP3, Exchange i inne, a kont możesz dodać więcej niż jedno.",
-  "onboarding_license": "Phygital Mail jest open source · Apache-2.0",
+  "onboarding_license": "Phygital Mail jest open source · AGPL-3.0",
   "onboarding_login_app_password": "Hasło aplikacji",
   "onboarding_login_authorization_code": "Kod autoryzacji",
   "onboarding_login_client_password": "Hasło lub kod autoryzacji",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "Skrzynka pusta",
   "mail_inbox_zero_desc": "Nic nowego. Ciesz się ciszą.",
   "settings_rail": "Menu boczne",
-  "settings_rail_sub": "Wybierz przyciski widoczne z boku. Poczta, Wysłane, Szkice i Kosz są zawsze widoczne."
+  "settings_rail_sub": "Wybierz przyciski widoczne z boku. Poczta, Wysłane, Szkice i Kosz są zawsze widoczne.",
+  "settings_about_godwit": "Oparty na Godwit, Apache-2.0"
 }

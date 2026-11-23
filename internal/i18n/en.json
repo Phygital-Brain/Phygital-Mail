@@ -707,7 +707,7 @@
   },
   "onboarding_invalid_wrong_account": "you signed in to a different address",
   "onboarding_lede": "IMAP, POP3, Exchange and more work, and you can add more than one account.",
-  "onboarding_license": "Phygital Mail is open source · Apache-2.0",
+  "onboarding_license": "Phygital Mail is open source · AGPL-3.0",
   "onboarding_login_app_password": "App password",
   "onboarding_login_authorization_code": "Authorization code",
   "onboarding_login_client_password": "Password or authorization code",
@@ -4120,5 +4120,6 @@
   "mail_inbox_zero": "Inbox zero",
   "mail_inbox_zero_desc": "Nothing new. Enjoy the quiet.",
   "settings_rail": "Side menu",
-  "settings_rail_sub": "Choose which buttons show on the side. Mail, Sent, Drafts and Trash always show."
+  "settings_rail_sub": "Choose which buttons show on the side. Mail, Sent, Drafts and Trash always show.",
+  "settings_about_godwit": "Based on Godwit, Apache-2.0"
 }

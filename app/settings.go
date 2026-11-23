@@ -940,8 +940,8 @@ func (p *settingsPage) aboutView(c *ui.Context) {
 		a.do(func(context.Context) error { return a.plat.OpenURL(url) }, a.toastErr)
 	}
 	rows := []func(){func() {
-		settingRow(c, i18n.T("settings.about.license"), "", func() ui.Element {
-			if value("Apache-2.0", "arrow-up-right") {
+		settingRow(c, i18n.T("settings.about.license"), i18n.T("settings.about.godwit"), func() ui.Element {
+			if value("AGPL-3.0", "arrow-up-right") {
 				open(repoURL + "/blob/main/LICENSE")
 			}
 			return ui.Element{}

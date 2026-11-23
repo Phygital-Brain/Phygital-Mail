@@ -353,7 +353,7 @@
   "onboarding_invalid_secret": "Kein {arg1} angegeben",
   "onboarding_invalid_wrong_account": "Du hast dich mit einer anderen Adresse angemeldet",
   "onboarding_lede": "IMAP, POP3, Exchange und mehr werden unterstützt, auch mehrere Accounts.",
-  "onboarding_license": "Phygital Mail ist Open Source · Apache-2.0",
+  "onboarding_license": "Phygital Mail ist Open Source · AGPL-3.0",
   "onboarding_login_app_password": "App-Passwort",
   "onboarding_login_authorization_code": "Autorisierungscode",
   "onboarding_login_client_password": "Passwort oder Autorisierungscode",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "Posteingang leer",
   "mail_inbox_zero_desc": "Nichts Neues. Genieße die Ruhe.",
   "settings_rail": "Seitenleiste",
-  "settings_rail_sub": "Wähle, welche Tasten an der Seite erscheinen. Post, Gesendet, Entwürfe und Papierkorb sind immer da."
+  "settings_rail_sub": "Wähle, welche Tasten an der Seite erscheinen. Post, Gesendet, Entwürfe und Papierkorb sind immer da.",
+  "settings_about_godwit": "Basiert auf Godwit, Apache-2.0"
 }

@@ -297,7 +297,7 @@ Features still being tried out. They may change or go away. Each is a switch and
 |---|---|
 | **Version** | Shows the version number. |
 | **Check for Updates** | Looks for a new version. When one exists, the button says **Update to** and the version. See [Updates](updates.md). |
-| **License** | Opens the license. |
+| **License** | AGPL-3.0. Opens the license. A small line under it says the app is based on Godwit, under Apache-2.0. |
 | **Source code** | Opens the code on GitHub. |
 | **Website** | Opens the website. |
 | **Release notes** | Opens the list of changes. |

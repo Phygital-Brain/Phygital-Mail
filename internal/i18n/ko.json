@@ -348,7 +348,7 @@
   "onboarding_invalid_secret": "{arg1}이(가) 입력되지 않았습니다",
   "onboarding_invalid_wrong_account": "다른 이메일 주소로 로그인했습니다",
   "onboarding_lede": "IMAP, POP3, Exchange 등을 지원하며 여러 계정을 추가할 수 있습니다.",
-  "onboarding_license": "Phygital Mail은 오픈 소스입니다 · Apache-2.0",
+  "onboarding_license": "Phygital Mail은 오픈 소스입니다 · AGPL-3.0",
   "onboarding_login_app_password": "앱 비밀번호",
   "onboarding_login_authorization_code": "인증 코드",
   "onboarding_login_client_password": "비밀번호 또는 인증 코드",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "받은편지함이 비었어요",
   "mail_inbox_zero_desc": "새 메일이 없어요. 고요함을 즐기세요.",
   "settings_rail": "사이드 메뉴",
-  "settings_rail_sub": "옆에 표시할 버튼을 고르세요. 메일, 보낸편지함, 임시보관함, 휴지통은 항상 표시됩니다."
+  "settings_rail_sub": "옆에 표시할 버튼을 고르세요. 메일, 보낸편지함, 임시보관함, 휴지통은 항상 표시됩니다.",
+  "settings_about_godwit": "Godwit 기반, Apache-2.0"
 }

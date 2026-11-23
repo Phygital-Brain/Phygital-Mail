@@ -348,7 +348,7 @@
   "onboarding_invalid_secret": "{arg1}が入力されていません",
   "onboarding_invalid_wrong_account": "サインインしたメールアドレスが異なります",
   "onboarding_lede": "IMAP、POP3、Exchange などに対応し、複数のアカウントを追加できます。",
-  "onboarding_license": "Phygital Mail はオープンソースソフトウェアです · Apache-2.0",
+  "onboarding_license": "Phygital Mail はオープンソースソフトウェアです · AGPL-3.0",
   "onboarding_login_app_password": "アプリパスワード",
   "onboarding_login_authorization_code": "認証コード",
   "onboarding_login_client_password": "パスワードまたは認証コード",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "受信トレイは空です",
   "mail_inbox_zero_desc": "新着はありません。静けさをどうぞ。",
   "settings_rail": "サイドメニュー",
-  "settings_rail_sub": "横に表示するボタンを選びます。メール、送信済み、下書き、ゴミ箱は常に表示されます。"
+  "settings_rail_sub": "横に表示するボタンを選びます。メール、送信済み、下書き、ゴミ箱は常に表示されます。",
+  "settings_about_godwit": "Godwit をもとに開発、Apache-2.0"
 }

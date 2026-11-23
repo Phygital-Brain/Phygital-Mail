@@ -348,7 +348,7 @@
   "onboarding_invalid_secret": "не указан {arg1}",
   "onboarding_invalid_wrong_account": "вы вошли с другим адресом",
   "onboarding_lede": "Поддерживаются IMAP, POP3, Exchange и другие; можно добавить несколько учётных записей.",
-  "onboarding_license": "Phygital Mail — проект с открытым исходным кодом · Apache-2.0",
+  "onboarding_license": "Phygital Mail — проект с открытым исходным кодом · AGPL-3.0",
   "onboarding_login_app_password": "Пароль приложения",
   "onboarding_login_authorization_code": "Код авторизации",
   "onboarding_login_client_password": "Пароль или код авторизации",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "Входящих нет",
   "mail_inbox_zero_desc": "Ничего нового. Наслаждайтесь тишиной.",
   "settings_rail": "Боковое меню",
-  "settings_rail_sub": "Выберите кнопки сбоку. Почта, Отправленные, Черновики и Корзина видны всегда."
+  "settings_rail_sub": "Выберите кнопки сбоку. Почта, Отправленные, Черновики и Корзина видны всегда.",
+  "settings_about_godwit": "На основе Godwit, Apache-2.0"
 }

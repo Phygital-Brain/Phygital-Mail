@@ -12,7 +12,7 @@ A private, local-first mail app for the Mac with a built-in AI Assistant. Your m
 
 <details><summary><b>Is it free?</b></summary>
 
-The code is released under the GNU Affero General Public License 3.0 (AGPL 3.0), a free software licence. You may use, study and change it under that licence. The AI model service you connect may charge its own fees. Note: the first-run screen and **Settings › About** still say Apache-2.0. The `LICENSE` file in the repository is the one that counts.
+The code is released under the GNU Affero General Public License 3.0 (AGPL 3.0), a free software licence. You may use, study and change it under that licence. The AI model service you connect may charge its own fees.
 
 </details>
 

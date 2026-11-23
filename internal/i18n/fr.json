@@ -348,7 +348,7 @@
   "onboarding_invalid_secret": "aucun(e) {arg1}",
   "onboarding_invalid_wrong_account": "vous vous êtes connecté avec une autre adresse",
   "onboarding_lede": "IMAP, POP3, Exchange et d’autres fonctionnent, et vous pouvez ajouter plusieurs comptes.",
-  "onboarding_license": "Phygital Mail est open source · Apache-2.0",
+  "onboarding_license": "Phygital Mail est open source · AGPL-3.0",
   "onboarding_login_app_password": "Mot de passe d’application",
   "onboarding_login_authorization_code": "Code d’autorisation",
   "onboarding_login_client_password": "Mot de passe ou code d’autorisation",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "Boîte vide",
   "mail_inbox_zero_desc": "Rien de nouveau. Profitez du calme.",
   "settings_rail": "Menu latéral",
-  "settings_rail_sub": "Choisissez les boutons affichés sur le côté. Courrier, Envoyés, Brouillons et Corbeille restent toujours."
+  "settings_rail_sub": "Choisissez les boutons affichés sur le côté. Courrier, Envoyés, Brouillons et Corbeille restent toujours.",
+  "settings_about_godwit": "Basé sur Godwit, Apache-2.0"
 }

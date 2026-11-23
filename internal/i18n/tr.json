@@ -348,7 +348,7 @@
   "onboarding_invalid_secret": "{arg1} girilmedi",
   "onboarding_invalid_wrong_account": "farklı bir adresle oturum açtınız",
   "onboarding_lede": "IMAP, POP3, Exchange ve daha fazlası desteklenir; birden çok hesap ekleyebilirsiniz.",
-  "onboarding_license": "Phygital Mail açık kaynaklıdır · Apache-2.0",
+  "onboarding_license": "Phygital Mail açık kaynaklıdır · AGPL-3.0",
   "onboarding_login_app_password": "Uygulama parolası",
   "onboarding_login_authorization_code": "Yetkilendirme kodu",
   "onboarding_login_client_password": "Parola veya yetkilendirme kodu",
@@ -2386,5 +2386,6 @@
   "mail_inbox_zero": "Gelen kutusu boş",
   "mail_inbox_zero_desc": "Yeni bir şey yok. Sessizliğin tadını çıkarın.",
   "settings_rail": "Yan menü",
-  "settings_rail_sub": "Yanda hangi düğmelerin görüneceğini seçin. Posta, Gönderilen, Taslaklar ve Çöp her zaman görünür."
+  "settings_rail_sub": "Yanda hangi düğmelerin görüneceğini seçin. Posta, Gönderilen, Taslaklar ve Çöp her zaman görünür.",
+  "settings_about_godwit": "Godwit tabanlı, Apache-2.0"
 }
