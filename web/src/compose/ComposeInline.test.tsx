@@ -39,7 +39,7 @@ vi.mock("@/mygo", () => ({
         return () => {};
       },
     },
-    composeGlow: {
+    pageGlow: {
       on: (f: (g: { x: number; y: number; w: number; h: number }) => void) => {
         h.glow = f;
         return () => {};

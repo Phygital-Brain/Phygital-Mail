@@ -8,6 +8,7 @@ import {
   type ReaderGlassRect,
   type Theme,
 } from "@/mygo";
+import { glowStyle } from "@/shared/glow";
 import { useT } from "@/shared/i18n";
 import { forwardShortcuts } from "@/shared/shortcuts";
 import { applyTheme, type Theme as PageTheme } from "@/shared/theme";
@@ -33,6 +34,19 @@ export function ReaderApp() {
   const [theme, setTheme] = useState<Theme>();
   const [failed, setFailed] = useState<string>();
   const load = useRef<() => void>(ignore);
+
+  // The window's glow behind the mail, lined up with the main window's own as the reader scrolls
+  // (pageGlow): set on the root as it comes, with no render, as it moves every scrolled frame.
+  useEffect(
+    () =>
+      events.pageGlow.on((g) => {
+        const s = glowStyle(g);
+        const root = document.documentElement.style;
+        root.backgroundColor = s.backgroundColor;
+        root.backgroundImage = s.backgroundImage;
+      }),
+    [],
+  );
 
   useEffect(() => {
     let live = true;
@@ -389,7 +403,9 @@ function attach(
   // The colour each control was last given, so an unchanged surface writes (and recalcs) nothing.
   const tones = new WeakMap<HTMLElement, string>();
   const syncFoldControls = () => {
-    for (const fold of doc.querySelectorAll<HTMLDetailsElement>("details.phygital-mail-quote-fold")) {
+    for (const fold of doc.querySelectorAll<HTMLDetailsElement>(
+      "details.phygital-mail-quote-fold",
+    )) {
       const summary = fold.querySelector<HTMLElement>("summary");
       const rail = fold.querySelector<HTMLElement>(".phygital-mail-quote-rail");
       summary?.setAttribute("aria-label", fold.open ? labels.collapse : labels.expand);
@@ -545,7 +561,9 @@ function attach(
     if (rail) showRailTip(rail, e.clientY);
   });
   on<PointerEvent>(doc, "pointerout", (e) => {
-    const from = (e.target as Element | null)?.closest?.(".phygital-mail-quote-pill, .phygital-mail-quote-rail");
+    const from = (e.target as Element | null)?.closest?.(
+      ".phygital-mail-quote-pill, .phygital-mail-quote-rail",
+    );
     if (!from) return;
     const to = e.relatedTarget as Node | null;
     if (!to || !from.contains(to)) setTip(null);
@@ -553,7 +571,9 @@ function attach(
   on(doc.documentElement, "pointerleave", () => setTip(null));
   on(doc, "pointerdown", () => setTip(null));
   on<FocusEvent>(doc, "focusin", (e) => {
-    const summary = (e.target as Element | null)?.closest?.("details.phygital-mail-quote-fold > summary");
+    const summary = (e.target as Element | null)?.closest?.(
+      "details.phygital-mail-quote-fold > summary",
+    );
     const pill = summary?.querySelector(".phygital-mail-quote-pill");
     if (pill) showPillTip(pill);
   });
@@ -566,7 +586,9 @@ function attach(
     if (printFolds) return;
     setTip(null);
     printFolds = [];
-    for (const fold of doc.querySelectorAll<HTMLDetailsElement>("details.phygital-mail-quote-fold")) {
+    for (const fold of doc.querySelectorAll<HTMLDetailsElement>(
+      "details.phygital-mail-quote-fold",
+    )) {
       if (!fold.open) {
         printFolds.push(fold);
         fold.open = true;

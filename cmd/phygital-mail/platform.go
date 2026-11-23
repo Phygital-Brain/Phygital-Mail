@@ -470,10 +470,10 @@ func (p *platform) BodyGlass(view ui.NativeWebView, top, bottom app.BodyGlassRec
 	}
 }
 
-func (p *platform) ComposeGlow(view ui.NativeWebView, g app.GlowPlace) {
+func (p *platform) PageGlow(view ui.NativeWebView, g app.GlowPlace) {
 	if v, ok := view.(*mygo.WebView); ok {
-		if err := webui.ComposeGlowed.EmitPage(v.Page(), webui.ComposeGlow{X: g.X, Y: g.Y, W: g.W, H: g.H}); err != nil {
-			log.Printf("the glow to a compose page: %v", err)
+		if err := webui.PageGlowed.EmitPage(v.Page(), webui.PageGlow{X: g.X, Y: g.Y, W: g.W, H: g.H}); err != nil {
+			log.Printf("the glow to a page: %v", err)
 		}
 	}
 }

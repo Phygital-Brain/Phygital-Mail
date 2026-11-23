@@ -13,6 +13,7 @@ const h = vi.hoisted(() => {
     body: new Set<(b: ReaderBody) => void>(),
     theme: new Set<(t: Theme) => void>(),
     glass: new Set<(g: ReaderGlass) => void>(),
+    glow: new Set<(g: { x: number; y: number; w: number; h: number }) => void>(),
   };
 });
 vi.mock("@/mygo", () => ({
@@ -29,6 +30,7 @@ vi.mock("@/mygo", () => ({
     readerBody: { on: h.on(h.body) },
     theme: { on: h.on(h.theme) },
     readerGlass: { on: h.on(h.glass) },
+    pageGlow: { on: h.on(h.glow) },
   },
 }));
 
@@ -132,6 +134,25 @@ async function start(b: ReaderBody) {
   render(<ReaderApp />);
   return loaded();
 }
+
+// The window's drawing does not show through a web view: where the main window says the body sits,
+// the page paints the window's glow on its root, and moves it as the reader scrolls.
+test("the window's glow behind the mail follows where the window says the body sits", () => {
+  vi.mocked(api.load).mockReturnValue(new Promise(() => {}));
+  render(<ReaderApp />);
+  act(() => {
+    for (const f of h.glow) f({ x: 300, y: 200, w: 1280, h: 820 });
+  });
+  const root = document.documentElement.style;
+  expect(root.backgroundImage).toContain("circle 480px at 980px -200px");
+  expect(root.backgroundImage).toContain("circle 540px at -300px 620px");
+  act(() => {
+    for (const f of h.glow) f({ x: 300, y: 150, w: 1280, h: 820 });
+  });
+  expect(root.backgroundImage).toContain("circle 540px at -300px 670px");
+  root.backgroundImage = "";
+  root.backgroundColor = "";
+});
 
 test("what the bars cover blurs via translate3d refs and fades briefly on fast flings", async () => {
   const empty = { x: 0, y: 0, w: 0, h: 0, r: 0 };

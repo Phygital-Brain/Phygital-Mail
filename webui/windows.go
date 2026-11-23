@@ -453,15 +453,15 @@ func (ws *Windows) settle(id int, kept bool) func() {
 	}
 }
 
-// ComposeGlow is where a compose page sits in the main window and the
-// window's size, in CSS pixels: the page paints the window's glow behind its
-// fields, lined up with the glow around it.
-type ComposeGlow struct {
+// PageGlow is where a page (an inline compose, a reader body) sits in the
+// main window and the window's size, in CSS pixels: the page paints the
+// window's glow behind it, lined up with the glow around it.
+type PageGlow struct {
 	X int `json:"x"`
 	Y int `json:"y"`
 	W int `json:"w"`
 	H int `json:"h"`
 }
 
-// ComposeGlowed tells a compose page where it sits, when that changes.
-var ComposeGlowed = mygo.NewEvent[ComposeGlow]("composeGlow")
+// PageGlowed tells a page where it sits, when that changes.
+var PageGlowed = mygo.NewEvent[PageGlow]("pageGlow")

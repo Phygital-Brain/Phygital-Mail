@@ -169,6 +169,8 @@ type msgBody struct {
 	height      int              // the page's last reported height, CSS px; 0 until it reports
 	glass       bodyGlass        // what the frosted header and floating reply card cover of the page, as last told it (BodyGlass)
 	glassSet    bool             // whether glass has been sent since the page last reported its height
+	glow        GlowPlace        // where the page was told it sits, for the window's glow behind it (Platform.PageGlow)
+	glowSet     bool             // whether glow has been sent since the page last reported its height
 	translation *aiRun           // the translated text currently displayed by the page
 
 	// The remote images: allow is the user's Load images, which every page
@@ -1438,6 +1440,18 @@ func (r *reader) glass(b *msgBody, box ui.Rect) {
 	}
 }
 
+// glow tells b's page where it sits in the window, box being where it shows
+// this frame, so it paints the window's glow behind the mail, lined up with
+// the glow around it: the window's own drawing does not show through a web
+// view. It moves as the reader scrolls.
+func (r *reader) glow(b *msgBody, box ui.Rect, ww, wh float32) {
+	g := GlowPlace{X: int(math.Round(float64(box.X))), Y: int(math.Round(float64(box.Y))), W: int(ww), H: int(wh)}
+	if (!b.glowSet || g != b.glow) && b.view != nil {
+		b.glow, b.glowSet = g, true
+		r.p.a.plat.PageGlow(b.view, g)
+	}
+}
+
 // clearGlass drops any WebView-side blur overlays when native glass (or Reduce
 // Transparency) takes over, avoiding unnecessary IPC during scrolling.
 func (r *reader) clearGlass(b *msgBody) {
@@ -2093,11 +2107,13 @@ func (r *reader) message(c *ui.Context, m core.MessageSummary) {
 				// with its own color sits as a card; Draw's box is where the web view goes this frame.
 				// On Linux, GTK3's X11 shape-mask clipping leaves stair-stepped corner fringes, so
 				// Body.tsx rounds the iframe with CSS instead.
+				ww, wh := c.Size()
 				wv := kit.WebView(c, b.view).Height(max(float32(b.height), th.Space(6)))
 				if goos != "linux" {
 					wv.Radius(t.Radius.Xl).Clip()
 				}
 				wv.Draw(func(p *ui.Painter, box ui.Rect) {
+					r.glow(b, box, ww, wh)
 					if p.NativeGlassSupported() || p.Preferences().ReduceTransparency {
 						r.clearGlass(b)
 						return
@@ -2408,6 +2424,7 @@ func (a *App) BodyHeight(view ui.NativeWebView, message int64, px int) {
 	if b := a.readerOf(view).shown(view, message); b != nil {
 		b.height = px
 		b.glassSet = false // the page listens now: what it was told before it loaded was dropped
+		b.glowSet = false
 		logBodyTiming(&b.timing, message)
 	}
 }

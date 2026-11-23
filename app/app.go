@@ -91,8 +91,8 @@ type Platform interface {
 	// it, in CSS pixels: top for the collapsing sticky header and bottom for the
 	// floating reply card. Used when system native glass is unavailable. UI thread only.
 	BodyGlass(view ui.NativeWebView, top, bottom BodyGlassRect)
-	// ComposeGlow tells the compose page in view where it sits (GlowPlace).
-	ComposeGlow(view ui.NativeWebView, g GlowPlace)
+	// PageGlow tells the page in view (an inline compose, a reader body) where it sits (GlowPlace).
+	PageGlow(view ui.NativeWebView, g GlowPlace)
 	// TranslateBody replaces only the body's text nodes; nil shows the original.
 	TranslateBody(message int64, texts map[string]string)
 	// Print prints the message's body page. UI thread only.

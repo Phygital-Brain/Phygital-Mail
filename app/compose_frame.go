@@ -27,7 +27,7 @@ type ComposeFrame struct {
 	bar, field    ui.Rect   // the page's, in its own coordinates
 	origin        ui.Rect   // where the view is in the window, as last laid out
 	painted       bool      // the page has said it is up: before, its view is clear, not the web view's flat grey
-	glow          GlowPlace // last sent to the page, after it painted (Platform.ComposeGlow)
+	glow          GlowPlace // last sent to the page, after it painted (Platform.PageGlow)
 }
 
 // composePaintWait is the longest the view stays clear for a page that has not
@@ -192,7 +192,7 @@ func (a *App) ComposeView(c *ui.Context) {
 				}
 				f.mu.Unlock()
 				if send {
-					a.plat.ComposeGlow(f.view, g)
+					a.plat.PageGlow(f.view, g)
 				}
 			}
 			if bar.W > 0 && field.W > 0 {

@@ -701,7 +701,7 @@ func (p *fakePlatform) NewBodyView(message int64) (ui.NativeWebView, func(), err
 
 func (p *fakePlatform) AllowImages(message int64) { p.record("AllowImages", message) }
 
-func (p *fakePlatform) ComposeGlow(ui.NativeWebView, GlowPlace) {}
+func (p *fakePlatform) PageGlow(ui.NativeWebView, GlowPlace) {}
 
 func (p *fakePlatform) BodyGlass(view ui.NativeWebView, top, bottom BodyGlassRect) {
 	p.mu.Lock()

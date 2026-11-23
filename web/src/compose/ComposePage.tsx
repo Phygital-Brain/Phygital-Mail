@@ -22,6 +22,7 @@ import {
   type AssistantHistory,
 } from "@/mygo";
 import { type T, timeZone, useT } from "@/shared/i18n";
+import { type GlowPlace, glowStyle } from "@/shared/glow";
 import { inline, material } from "@/shared/material";
 import { forwardShortcuts } from "@/shared/shortcuts";
 import { applyTheme, type Theme } from "@/shared/theme";
@@ -173,24 +174,13 @@ export function ComposePage() {
 const pageBackground = inline ? "bg-transparent" : material ? "bg-window-material" : "bg-window";
 
 /**
- * The window's backdrop (app.backdrop: the base, the window glass, a glow from the bottom left
- * corner and one from the top right), painted inline behind the page where the main window
- * reports the page sits (composeGlow): the window's own drawing does not show through a web view.
- * Undefined, and the page clear, until it does, and in the compose window of its own.
+ * The window's glow behind the page (shared/glow), where the main window reports the page sits
+ * (pageGlow). Undefined, and the page clear, until it does, and in the compose window of its own.
  */
 function useGlow(): React.CSSProperties | undefined {
-  const [place, setPlace] = useState<{ x: number; y: number; w: number; h: number }>();
-  useEffect(() => (inline ? events.composeGlow.on(setPlace) : undefined), []);
-  if (!place) return undefined;
-  const { x, y, w, h } = place;
-  return {
-    backgroundColor: "var(--aurora-base)",
-    backgroundImage: [
-      `radial-gradient(circle 480px at ${w - x}px ${-y}px, var(--glow-b), var(--glow-b-end))`,
-      `radial-gradient(circle 540px at ${-x}px ${h - y}px, var(--glow-a), var(--glow-a-end))`,
-      "linear-gradient(var(--aurora-glass), var(--aurora-glass))",
-    ].join(", "),
-  };
+  const [place, setPlace] = useState<GlowPlace>();
+  useEffect(() => (inline ? events.pageGlow.on(setPlace) : undefined), []);
+  return place && glowStyle(place);
 }
 
 /** Overlays whose own Escape closes them: while one is open, Escape is theirs. */
