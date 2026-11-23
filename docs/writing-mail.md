@@ -49,7 +49,7 @@ Suggestions are local. The app does not search a directory on the internet. More
 
 ## Write the text
 
-The toolbar has **Bold**, **Italic**, **Underline**, **Strikethrough**, **Link**, **Bulleted list**, **Numbered list**, **Quote**, **Font family**, **Font size**, **Undo** and **Redo**.
+The formatting row has **Bold**, **Italic**, **Underline**, **Strikethrough**, **Link**, **Bulleted list**, **Numbered list**, **Quote**, **Font family**, **Font size**, **Undo** and **Redo**. In the main window it sits above the bottom bar, and the **Formatting** button (Aa) shows or hides it. The bottom bar keeps every button at the right: **Formatting**, attach, **Send later…** (the clock), then **Send**.
 
 A link accepts `http://`, `https://` and `mailto:` addresses only. Clicking a link inside the compose page does not open your browser at once. The app first shows the **Open this link?** dialog with the whole address, as it does for links in mail.
 
