@@ -278,6 +278,13 @@ func Frost(fill ui.Color) ui.Material {
 	return scrim{blur: theme.BackdropBlur * 2, tint: fill.Alpha(0.7)}
 }
 
+// Clear is what is behind, blurred, with no tint: a caption pinned over
+// rows that scroll under it, which at rest shows the window's own glow and
+// no box of its own.
+func Clear() ui.Material {
+	return scrim{blur: theme.MaterialBlur}
+}
+
 // Bar fills a bar the content scrolls under (the reader's sticky header and
 // floating reply card) with tint, theme.Tokens.MaterialBar, over what is
 // behind it blurred. On macOS 26+, it also backs the bar with AppKit's

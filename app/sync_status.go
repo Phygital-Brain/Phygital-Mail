@@ -159,9 +159,9 @@ func (a *App) syncAlertCard(c *ui.Context, hs []syncHealth) (ui.Element, bool) {
 		return ui.Element{}, false
 	}
 	t, th := theme.Of(c), c.Theme()
-	tone, fg, dot := kit.ToneWarning, t.WarningText, kit.Attention
+	fg, dot := t.WarningText, kit.Attention
 	if w.level == syncAction {
-		tone, fg, dot = kit.ToneDanger, t.DangerText, kit.Error
+		fg, dot = t.DangerText, kit.Error
 	}
 	title, sub := w.status, accountName(w.acc)
 	if w.level == syncAction {
@@ -177,7 +177,9 @@ func (a *App) syncAlertCard(c *ui.Context, hs []syncHealth) (ui.Element, bool) {
 		}
 	}
 	label := i18n.Tf("shell.sync.account", sub, title)
-	card := kit.Block(c, kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: func() { a.syncOpen = !a.syncOpen }}), tone).
+	// Aurora glass, as the search field: the status shows in the dot and the
+	// title's colour, not a filled block over the glow.
+	card := kit.Block(c, kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: func() { a.syncOpen = !a.syncOpen }}), kit.ToneGlass).
 		Radius(t.Radius.Xl).FillWidth().Padding(th.Space(2), th.Space(2.5)).Gap(th.Space(2)).Margin(0, 0, th.Space(1.5), 0).
 		AlignItems(ui.Center).Expanded(a.syncOpen).Label(label)
 	chevColor := fg.Alpha(0.75)

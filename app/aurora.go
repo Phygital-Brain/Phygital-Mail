@@ -79,6 +79,21 @@ func (a *App) railSection() string {
 	return ""
 }
 
+// railLogo and railLogoDots are the brand mark
+// (brand/phygital-mail-logo-white.svg) cut close to its shape, so it fills
+// the rail's 30 points as the design draws it. An icon takes one colour, so
+// the envelope (text colour) and its two dots (accent blue) are two layers.
+// The app's logo.svg sits small in a 512 square, which made it look like a
+// page button.
+const railLogoBox = `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="7 7 50 50">`
+
+var (
+	railLogo = ui.MustParseSVG([]byte(railLogoBox +
+		`<path d="M12 30 L32 14 L52 30 V48 H12 Z M12 30 L32 42 L52 30" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`))
+	railLogoDots = ui.MustParseSVG([]byte(railLogoBox +
+		`<circle cx="12" cy="30" r="3.6" fill="currentColor"/><circle cx="52" cy="30" r="3.6" fill="currentColor"/></svg>`))
+)
+
 // rail is the floating icon rail: the logo, the pages, then the theme switch
 // and Settings.
 func (a *App) rail(c *ui.Context) {
@@ -100,11 +115,24 @@ func (a *App) rail(c *ui.Context) {
 		if splitChrome() { // Windows and Linux have the app menu (About, updates, quit) under the mark
 			a.brandButton(c, true)
 		} else {
-			ui.Icon(c, logo).Size(theme.RailLogo, theme.RailLogo).TextColor(t.Foreground).Role(ui.RoleNone).Margin(0, 0, c.Theme().Space(3), 0)
+			// The brand mark is the Mail button (the owner's choice): one
+			// envelope at the top, not a logo above a second mail icon.
+			mail := opts("mail")
+			mail.Content = func() {
+				ui.Box(c).Size(theme.RailLogo, theme.RailLogo).Shrink(0).Role(ui.RoleNone).Children(func() {
+					ui.Icon(c, railLogo).Size(theme.RailLogo, theme.RailLogo).Role(ui.RoleNone)
+					ui.Icon(c, railLogoDots).Absolute().Left(0).Top(0).Size(theme.RailLogo, theme.RailLogo).TextColor(t.Accent).Role(ui.RoleNone)
+				})
+			}
+			kit.TileButton(c, "", i18n.T("shell.nav.mail"), mail).Margin(0, 0, c.Theme().Space(3), 0).OnClick(func() {
+				a.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}})
+			})
 		}
-		btn("mail", "mail", i18n.T("shell.nav.mail"), func() {
-			a.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}})
-		})
+		if splitChrome() {
+			btn("mail", "mail", i18n.T("shell.nav.mail"), func() {
+				a.navigate(Route{Page: PageMail, View: core.View{Unified: "inbox"}})
+			})
+		}
 		sent, ok := a.sentRoute()
 		sb := opts("sent")
 		sb.Disabled = !ok

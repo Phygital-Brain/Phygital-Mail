@@ -898,7 +898,7 @@ func (p *mailPage) listView(c *ui.Context) {
 		}
 		if es[i].head != "" { // a date caption: no row, never chosen, quiet
 			kit.Text(c, es[i].head, theme.TextCaption).FontWeight(500).TextColor(t.Faint).Padding(th.Space(3), th.Space(2), th.Space(1), theme.RowPadLeft+theme.RowDot).
-				Material(kit.Bar(t.MaterialBar)) // pinned over the rows scrolling under it
+				Material(kit.Clear()) // pinned over the rows scrolling under it, with no box of its own at rest
 			return
 		}
 		it := rows[es[i].row]

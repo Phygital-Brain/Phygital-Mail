@@ -15,6 +15,9 @@ type TileOpts struct {
 	Active, Field      bool
 	Disabled           bool
 	Danger             bool
+	// Content, when set, draws the tile's inside in place of the icon (the
+	// rail's brand mark, which is two layers). It takes the tile's colour.
+	Content func()
 }
 
 // TileButton is a square icon button named label for assistive technology,
@@ -48,6 +51,9 @@ func TileButton(c *ui.Context, icon, label string, o TileOpts) ui.Element {
 	size := o.Icon
 	if size == 0 {
 		size = theme.BarIcon
+	}
+	if o.Content != nil {
+		return b.Children(o.Content)
 	}
 	return b.Children(func() { ui.Icon(c, icons.Get(icon)).Size(size, size) })
 }

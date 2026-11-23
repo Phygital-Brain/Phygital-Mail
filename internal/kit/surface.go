@@ -96,6 +96,7 @@ const (
 	ToneDanger              // one that says what failed,
 	ToneSuccess             // and one that says what went well
 	ToneInfo                // blue, a note to read before acting (a draft a program wrote): the blue label's fill halfway to the background in a hairline of its edge under its text
+	ToneGlass               // Aurora glass, as the search field: the field fill in a hairline of the line colour, over the window's glow
 )
 
 // Block makes e a region inside a page or a card and returns it: tone's
@@ -127,6 +128,8 @@ func toned(e ui.Element, t theme.Tokens, tone Tone, edged bool) ui.Element {
 		e.Background(t.Background).Border(theme.Hairline, t.Border)
 	case ToneRaised:
 		e.Background(t.Background)
+	case ToneGlass:
+		e.Background(t.Field).Border(theme.Hairline, t.Line)
 	default:
 		if bg, border, text, ok := toneColors(t, tone); ok {
 			e.Background(bg).Border(theme.Hairline, border).TextColor(text)
