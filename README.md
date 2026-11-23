@@ -4,6 +4,10 @@ Phygital Mail is a private, light, local-first mail app for the Mac. It has an A
 
 Your mail stays on your computer. You decide what the assistant can see and do.
 
+## User guide
+
+How to use every part of the app, step by step: [the docs index](docs/README.md).
+
 ## Build
 
 Load the local Go and Bun tools first:
