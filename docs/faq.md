@@ -12,7 +12,7 @@ A private, local-first mail app for the Mac with a built-in AI Assistant. Your m
 
 <details><summary><b>Is it free?</b></summary>
 
-The code is released under the GNU Affero General Public License 3.0 (AGPL 3.0), a free software licence. You may use, study and change it under that licence. The AI model service you connect may charge its own fees. See **License** in **Settings › About**.
+The code is released under the GNU Affero General Public License 3.0 (AGPL 3.0), a free software licence. You may use, study and change it under that licence. The AI model service you connect may charge its own fees. Note: the first-run screen and **Settings › About** still say Apache-2.0. The `LICENSE` file in the repository is the one that counts.
 
 </details>
 
@@ -138,7 +138,7 @@ It was tested on macOS 27.2 on an Apple M2 Max. The build described in the repos
 
 <details><summary><b>How do I update?</b></summary>
 
-Choose **Check for Updates** in **Settings › About**, then **Update to** the new version and **Relaunch to Update**. The updater also checks GitHub releases daily. See [Updates](updates.md).
+You update by building the app again from a newer version of the code. A build from this repository has no update feed, so it never updates itself. See [Updates](updates.md).
 
 </details>
 

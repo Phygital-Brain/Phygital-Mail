@@ -8,7 +8,7 @@ Contents: [What leaves your computer](#what-leaves-your-computer), [Encryption a
 
 - **Mail server traffic.** The app talks to your mail provider to read and send mail. That is its job.
 - **The AI model you pick.** Assistant and the other AI features send text to the model service you choose. Apple Intelligence and system translation run on the Mac and send nothing out. With no model set up, nothing goes to a model.
-- **Update checks.** The updater checks GitHub releases daily. In development builds it does nothing.
+- **Update checks.** A build from this repository has no update feed, so it sends no update checks. See [Updates](updates.md).
 - **Remote images.** Loaded only when you allow it. The default is **Ask each time**. Tracking pixels are always blocked.
 - **Sender logos and avatars.** Loading them may contact the sender's website and Gravatar. They follow the **Remote images** setting.
 - **Sender checks.** Only public DNS questions for DKIM keys and DMARC policy. No message text.
