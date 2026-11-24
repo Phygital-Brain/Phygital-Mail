@@ -2,8 +2,6 @@
 
 This page is for anyone who wants to add to Phygital Mail: plugins (extra features) and MCP servers (extra tools for the Assistant).
 
-![A wall lists 15 things it can do for add-ons and languages, such as plugin permissions, MCP server setup, interface languages and on-device translation.](images/features-add-ons-and-languages.png)
-
 - [The three kinds of add-on](#the-three-kinds-of-add-on)
 - [Open the plugins page](#open-the-plugins-page)
 - [The plugin directory](#the-plugin-directory)

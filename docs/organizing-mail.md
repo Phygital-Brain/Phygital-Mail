@@ -2,8 +2,6 @@
 
 This page is for anyone who wants to keep a busy mailbox tidy.
 
-![A wall lists 22 things it can do for organizing mail, such as folders, labels, saved views, local rules and rule templates.](images/features-organizing-mail.png)
-
 On this page:
 
 - [Folders](#folders)

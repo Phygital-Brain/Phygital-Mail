@@ -2,8 +2,6 @@
 
 This page is for anyone who needs to find a message, a contact, an attachment or a setting.
 
-![A wall lists 13 things it can do for search and contacts, such as command-K search, filters, search that works offline, a contacts page and address book sync.](images/features-search-and-contacts.png)
-
 On this page:
 
 - [Search your mail](#search-your-mail)

@@ -2,8 +2,6 @@
 
 This page is for anyone who uses an AI app such as Claude and wants it to read their mail and write drafts.
 
-![A wall lists 12 things it can do for connecting your AI, such as the MCP server, draft tools, Send through MCP and Claude and Codex connections.](images/features-connect-your-ai.png)
-
 - [How the connection works](#how-the-connection-works)
 - [Turn on the Local API](#turn-on-the-local-api)
 - [Claude](#claude)

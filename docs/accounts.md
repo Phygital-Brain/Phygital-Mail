@@ -2,8 +2,6 @@
 
 This page is for anyone adding, changing or removing a mail account in Phygital Mail.
 
-![A wall lists 21 things it can do for accounts and servers, from guided setup and Google or Microsoft sign-in to beta JMAP, POP3, Exchange and Gmail API accounts.](images/features-accounts-and-servers.png)
-
 - [Add an account](#add-an-account)
 - [How the app finds your server](#how-the-app-finds-your-server)
 - [IMAP and SMTP](#imap-and-smtp)

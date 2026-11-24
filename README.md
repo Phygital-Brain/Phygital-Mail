@@ -2,7 +2,7 @@
 
 <h1 align="center">Phygital Mail</h1>
 
-<p align="center"><b>A private, light, local-first mail app with a built-in AI Assistant.<br>Your mail stays on your Mac, and you decide what the Assistant and other AI apps can see and do.</b></p>
+<p align="center"><b>Fast, private mail, straight to your server.</b><br>No account with us and no cloud in between. Your mail stays on your Mac, encrypted, and your AI sees and does only what you allow.</p>
 
 <p align="center">
 <a href="LICENSE"><img src="https://img.shields.io/badge/open%20source-AGPL--3.0-4D5BFF" alt="Open source: AGPL-3.0"></a>
@@ -156,25 +156,7 @@ More in the [Glossary](docs/glossary.md).
 
 ![A blue panel shows the app starts in 0.42 s, next to panels for 25 ms to reopen, 285 MB of memory and 57 MB for the whole app.](docs/images/speed.png)
 
-![A wall lists 21 things it can do for accounts and servers.](docs/images/features-accounts-and-servers.png)
-
-![A wall lists 19 things it can do for reading mail.](docs/images/features-reading-mail.png)
-
-![A wall lists 18 things it can do for writing and sending mail.](docs/images/features-writing-and-sending.png)
-
-![A wall lists 22 things it can do for organizing mail.](docs/images/features-organizing-mail.png)
-
-![A wall lists 13 things it can do for search and contacts.](docs/images/features-search-and-contacts.png)
-
-![A wall lists 24 things it can do for the Assistant.](docs/images/features-the-assistant.png)
-
-![A wall lists 12 things it can do for connecting your AI.](docs/images/features-connect-your-ai.png)
-
 ![A wall lists 21 things it can do for safety and privacy.](docs/images/features-safety-and-privacy.png)
-
-![A wall lists 15 things it can do for add-ons and languages.](docs/images/features-add-ons-and-languages.png)
-
-![A wall lists 14 things it can do for Mac integration.](docs/images/features-mac-integration.png)
 
 ![The Settings page, with the list of pages on the left and the General page open on the right.](docs/images/settings-general.png)
 

@@ -2,8 +2,6 @@
 
 This page is for anyone who writes, replies to or forwards mail in Phygital Mail.
 
-![A wall lists 18 things it can do for writing and sending, such as autosaved drafts, signatures, send later, send now with undo and a pre-send check.](images/features-writing-and-sending.png)
-
 On this page:
 
 - [Start a message](#start-a-message)

@@ -2,8 +2,6 @@
 
 This page is for anyone who wants new mail to arrive on time and to know what the app does when the window is closed.
 
-![A wall lists 14 things it can do for Mac integration, such as the menu bar icon, new mail notifications, Dock unread count, push sync and open at login.](images/features-mac-integration.png)
-
 On this page:
 
 - [How mail arrives](#how-mail-arrives)

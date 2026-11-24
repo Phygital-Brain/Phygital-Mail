@@ -2,8 +2,6 @@
 
 This page is for anyone who wants to ask Phygital Mail questions about their mail in plain words.
 
-![A wall lists 24 things it can do for the Assistant, such as conversations, approval cards, bulk classification, local models and Apple Intelligence.](images/features-the-assistant.png)
-
 - [Open the Assistant](#open-the-assistant)
 - [What the Assistant can do](#what-the-assistant-can-do)
 - [Conversations and history](#conversations-and-history)

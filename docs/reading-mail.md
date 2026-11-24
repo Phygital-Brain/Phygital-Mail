@@ -2,8 +2,6 @@
 
 This page is for anyone who uses Phygital Mail every day.
 
-![A wall lists 19 things it can do for reading mail, such as conversation view, offline changes, one-click unsubscribe, mail summaries and translating mail.](images/features-reading-mail.png)
-
 On this page:
 
 - [The mail list](#the-mail-list)
