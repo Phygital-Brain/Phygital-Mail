@@ -235,6 +235,13 @@ func headless(ctx context.Context, dataDir string, stderr io.Writer, uiStarted b
 			}
 		}
 		if started {
+			if shutdown == nil { // ready was skipped (ctx ended first): the early core still runs
+				r := coreDone()
+				code = r.code
+				if r.hs != nil {
+					shutdown = r.hs.shutdown
+				}
+			}
 			if shutdown != nil {
 				code = shutdown()
 			}
@@ -257,6 +264,9 @@ func headless(ctx context.Context, dataDir string, stderr io.Writer, uiStarted b
 	<-waitCtx.Done()
 	return shutdown()
 }
+
+// attachWait bounds how long a Local API call waits for the desktop to attach.
+const attachWait = 5 * time.Second
 
 func startHeadlessServer(ctx context.Context, dataDir string, stderr io.Writer, lang string, reg *core.RegistrySource, d *headlessDesktop, onStop func(), uiStarted bool) (func() int, int) {
 	hs, code := startHeadlessCore(ctx, dataDir, stderr, lang, reg, d, onStop, uiStarted)
@@ -295,6 +305,8 @@ func startHeadlessCore(ctx context.Context, dataDir string, stderr io.Writer, la
 	}
 	if d != nil {
 		if d.translator != nil {
+			// Safe before AppKit is ready: it loads the bridge dylib (Dlopen) and
+			// asks an OS version; translating runs later, once the main queue drains.
 			opts.SystemTranslator = d.translator()
 		}
 		opts.OpenURL = d.openURL
@@ -302,20 +314,32 @@ func startHeadlessCore(ctx context.Context, dataDir string, stderr io.Writer, la
 	}
 	attached := make(chan struct{}) // closed once the platform is set or will never be
 	var trayShown func() bool       // set with the platform, before attached closes
-	waitAttached := func() {
+	// waitAttached reports whether the platform is settled. It reads nothing
+	// the attach step writes unless attached is closed (that close orders the
+	// writes first), and gives up after attachWait or when ctx ends.
+	waitAttached := func() bool {
+		t := time.NewTimer(attachWait)
+		defer t.Stop()
 		select {
 		case <-attached:
 		case <-ctx.Done():
+		case <-t.C:
+		}
+		select {
+		case <-attached:
+			return true
+		default:
+			return false
 		}
 	}
 	if uiStarted {
 		opts.StopUIBackend = onStop
 		opts.StopWithUI = os.Getenv("MYGO_ENV") == "development" // mygo dev runs the interface so; we inherit it
 	}
-	opts.TrayShown = func() bool { waitAttached(); return trayShown != nil && trayShown() }
+	opts.TrayShown = func() bool { return waitAttached() && trayShown != nil && trayShown() }
 	var notifyMCP func(id int64) bool // set with the platform, before attached closes
 	if d != nil && d.newPlatform != nil {
-		opts.NotifyMCPSend = func(id int64) bool { waitAttached(); return notifyMCP != nil && notifyMCP(id) }
+		opts.NotifyMCPSend = func(id int64) bool { return waitAttached() && notifyMCP != nil && notifyMCP(id) }
 	}
 	kr, err := keyringFromEnv()
 	if err != nil {
@@ -438,10 +462,10 @@ func startHeadlessCore(ctx context.Context, dataDir string, stderr io.Writer, la
 	}()
 
 	return &headlessServer{attach: attach, shutdown: func() int {
+		closeAttached() // first: frees hooks and the pump waiting for a desktop, which would hold Serve's Close
 		stopServe()
 		err := <-serveDone
 		unsub()
-		closeAttached() // frees a pump still waiting for a desktop that never came
 		<-pumpDone
 		if notifier != nil {
 			notifier.Close()
