@@ -167,7 +167,7 @@ const (
 	RuleFieldWidth        = 108  // a rule condition's field select
 	RuleOpWidth           = 96   // a rule condition's comparison select
 	RuleActionWidth       = 200  // a rule action's kind select
-	SettingsMaxWidth      = 760  // a settings page's column
+	SettingsMaxWidth      = 880  // a settings page's column, beside the settings list
 	SettingsControlWidth  = 240  // a settings row's input or select (a select may grow to SettingsSelectMax)
 	SettingsSelectMax     = 280
 	ViewGroupNameWidth    = 200 // a view group's name in the view editor

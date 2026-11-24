@@ -294,7 +294,7 @@ func (p *settingsPage) Content(c *ui.Context) {
 		}
 		ui.Scroll(c).Grow(1).Children(func() {
 			ui.Column(c).FillWidth().Padding(th.Space(8)).Children(func() {
-				ui.Column(c).FillWidth().MaxWidth(theme.SettingsMaxWidth).AlignSelf(ui.Center).Gap(th.Space(8)).Children(func() {
+				ui.Column(c).FillWidth().MaxWidth(theme.SettingsMaxWidth).AlignSelf(ui.Start).Gap(th.Space(8)).Children(func() { // next to the settings list, no gap (the owner's choice)
 					switch {
 					case acc != nil:
 						p.accountView(c, *acc)
