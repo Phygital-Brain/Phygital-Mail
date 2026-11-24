@@ -1,0 +1,53 @@
+# Builds the Mac app when a version tag (v0.1.0, v0.1.1, ...) is pushed, signs
+# its update with MYGO_UPDATER_PRIVATE_KEY (our own key, not Apple's) and
+# uploads both to a draft release. Publishing the draft is done by hand.
+# docs/updates.md#for-maintainers-publish-a-release
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write # the draft release and its uploads
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag matches the version in mygo.config.ts
+        run: |
+          v=$(sed -n 's/.*version: "\([^"]*\)".*/\1/p' mygo.config.ts)
+          test "v$v" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, config v$v"; exit 1; }
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Web page dependencies
+        run: cd web && bun install --frozen-lockfile
+
+      - name: Native helpers (Apple Intelligence, recognition model, translation)
+        run: |
+          scripts/build-apple-intelligence.sh
+          scripts/build-guard-coreml.sh
+          scripts/build-system-translate.sh
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Phygital Mail ${GITHUB_REF_NAME#v}" --notes "See CHANGELOG.md."
+
+      - name: Build, sign the update and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        run: |
+          test -n "$MYGO_UPDATER_PRIVATE_KEY" || { echo "secret MYGO_UPDATER_PRIVATE_KEY is missing"; exit 1; }
+          go tool mygo build -platform darwin/arm64 -skip-notarize -upload
