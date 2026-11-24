@@ -265,8 +265,8 @@ func (cl *Client) EmptyFolder(ctx context.Context, folderID int64) ([]int64, err
 	return call[[]int64](cl, ctx, "EmptyFolder", folderID)
 }
 
-func (cl *Client) ExportAccountsFile(ctx context.Context) (string, error) {
-	return call[string](cl, ctx, "ExportAccountsFile")
+func (cl *Client) ExportAccountFile(ctx context.Context, id int64) (string, error) {
+	return call[string](cl, ctx, "ExportAccountFile", id)
 }
 
 func (cl *Client) FailQuestion(ctx context.Context, conv int64, question string, quoted []int64, reason string) error {

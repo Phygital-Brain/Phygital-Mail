@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "Niets nieuws. Geniet van de rust.",
   "settings_rail": "Zijmenu",
   "settings_rail_sub": "Kies welke knoppen aan de zijkant staan. Mail, Verzonden, Concepten en Prullenbak staan er altijd.",
-  "settings_about_godwit": "Gebaseerd op Godwit, Apache-2.0"
+  "settings_about_godwit": "Gebaseerd op Godwit, Apache-2.0",
+  "settings_erase_desc": "Phygital Mail meldt alle accounts af en wist van deze computer de e-mail die het bewaart, je instellingen en de bewaarde wachtwoorden en sleutels. E-mail die in de Outbox wacht en lokale archieven gaan voorgoed verloren. Je e-mail op de server blijft. Daarna start de app leeg opnieuw.",
+  "settings_delete_row": "Gegevens wissen",
+  "settings_delete_help": "Verwijdert dit account, of alle accounts en instellingen op deze computer.",
+  "settings_delete_button": "Wissen…",
+  "settings_delete_title": "Wat wil je wissen?",
+  "settings_delete_only": "Alleen {arg1}",
+  "settings_delete_all": "Alles: alle accounts en instellingen",
+  "settings_delete_all_confirm": "Alles wissen"
 }

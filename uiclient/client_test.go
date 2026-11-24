@@ -883,7 +883,7 @@ func TestRawMessageFileLargeOriginal(t *testing.T) {
 
 // An export too big for one Local API response (signatures repeat per account)
 // reaches the interface as a file, and the connection survives.
-func TestExportAccountsFileLarge(t *testing.T) {
+func TestExportAccountFileLarge(t *testing.T) {
 	env := coretest.New(t, coretest.WithoutAutoSync())
 	_, cl, _ := startUIServer(t, env.Svc)
 	ctx := t.Context()
@@ -892,7 +892,7 @@ func TestExportAccountsFileLarge(t *testing.T) {
 	_, err := env.Svc.UpdateAccount(ctx, acc.ID, core.AccountPatch{Signature: &sig})
 	require.NoError(t, err)
 
-	path, err := cl.ExportAccountsFile(ctx)
+	path, err := cl.ExportAccountFile(ctx, acc.ID)
 	require.NoError(t, err)
 	defer os.Remove(path)
 	data, err := os.ReadFile(path)

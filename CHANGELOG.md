@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Every account page has one **Delete…** button under Export and delete. It asks what to delete: only this account, or everything. Everything signs out of every account, deletes all mail, passwords and keys from this computer, and restarts the app empty (2026-11-24).
+- Export on an account page saves only that account's settings (2026-11-24).
+- The side menu shows only the folder buttons your accounts have: no Junk button for an account without a Junk folder (2026-11-24).
+- The account icon picker has 28 more logos: mail providers (Proton Mail, Zoho Mail, GMX, Microsoft 365, Google Workspace, HEY, mailbox.org, Posteo, WEB.DE, mail.com, Yandex Mail, PrivateMail, StartMail, Runbox, Mailfence, Infomaniak, Migadu), hosting mail (GoDaddy, Namecheap, IONOS, Hostinger, Titan, Rackspace) and self-hosted servers (Nextcloud, mailcow, Mail-in-a-Box, Stalwart, Zimbra). It hides 126, 163, Tencent Exmail and DingTalk (2026-11-24).
+
 ## 0.1.0
 
 The first Phygital Mail release. Everything below was done after the fork from Godwit.

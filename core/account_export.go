@@ -74,6 +74,11 @@ func exportedServer(sv Server) ExportedServer {
 // human-readable JSON, without passwords, tokens, OAuth client secrets, mail
 // or local archives.
 func (s *Service) ExportAccounts(ctx context.Context) ([]byte, error) {
+	return s.exportAccounts(ctx, 0)
+}
+
+// exportAccounts is ExportAccounts for account only, or every account for 0.
+func (s *Service) exportAccounts(ctx context.Context, only int64) ([]byte, error) {
 	ctx, end, err := s.begin(ctx, 0)
 	if err != nil {
 		return nil, err
@@ -96,7 +101,7 @@ func (s *Service) ExportAccounts(ctx context.Context) ([]byte, error) {
 
 	out := make([]ExportedAccount, 0, len(accs))
 	for _, acc := range accs {
-		if acc.Kind == KindLocalArchive {
+		if acc.Kind == KindLocalArchive || (only != 0 && acc.ID != only) {
 			continue
 		}
 		var expSig *ExportedSignature
@@ -133,6 +138,9 @@ func (s *Service) ExportAccounts(ctx context.Context) ([]byte, error) {
 		})
 	}
 
+	if only != 0 && len(out) == 0 {
+		return nil, ErrAccountNotFound
+	}
 	b, err := json.MarshalIndent(AccountExport{Version: AccountExportVersion, Accounts: out}, "", "  ")
 	if err != nil {
 		return nil, err
@@ -140,11 +148,12 @@ func (s *Service) ExportAccounts(ctx context.Context) ([]byte, error) {
 	return append(b, '\n'), nil
 }
 
-// ExportAccountsFile is ExportAccounts written to a new 0600 file in the data
-// directory, its path returned, for the interface: signatures with images,
-// once per account, can outgrow one Local API response. The caller removes it.
-func (s *Service) ExportAccountsFile(ctx context.Context) (string, error) {
-	data, err := s.ExportAccounts(ctx)
+// ExportAccountFile is ExportAccounts for account id alone, written to a new
+// 0600 file in the data directory, its path returned, for the interface's
+// Export on that account's page: a signature with images can outgrow one
+// Local API response. The caller removes it.
+func (s *Service) ExportAccountFile(ctx context.Context, id int64) (string, error) {
+	data, err := s.exportAccounts(ctx, id)
 	if err != nil {
 		return "", err
 	}

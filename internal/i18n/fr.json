@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "Rien de nouveau. Profitez du calme.",
   "settings_rail": "Menu latéral",
   "settings_rail_sub": "Choisissez les boutons affichés sur le côté. Courrier, Envoyés, Brouillons et Corbeille restent toujours.",
-  "settings_about_godwit": "Basé sur Godwit, Apache-2.0"
+  "settings_about_godwit": "Basé sur Godwit, Apache-2.0",
+  "settings_erase_desc": "Phygital Mail déconnecte tous les comptes et supprime de cet ordinateur les e-mails qu’il conserve, vos réglages, ainsi que les mots de passe et clés enregistrés. Les e-mails en attente dans la boîte d’envoi et les archives locales sont perdus définitivement. Vos e-mails sur le serveur restent. L’app redémarre ensuite vide.",
+  "settings_delete_row": "Supprimer des données",
+  "settings_delete_help": "Retire ce compte, ou tous les comptes et réglages de cet ordinateur.",
+  "settings_delete_button": "Supprimer…",
+  "settings_delete_title": "Que voulez-vous supprimer ?",
+  "settings_delete_only": "Seulement {arg1}",
+  "settings_delete_all": "Tout : tous les comptes et réglages",
+  "settings_delete_all_confirm": "Tout supprimer"
 }

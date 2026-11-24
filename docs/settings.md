@@ -62,9 +62,9 @@ Each mail account has its own page in the Settings sidebar. Use **Add account** 
 | **Purge junk** | **Never** | Deletes junk older than a day, a week or a month from the server for good. |
 | **Purge deleted mail** | **Never** | Deletes trash older than a day, a week or a month from the server for good. Both purge settings do nothing if the server lacks UIDPLUS (the app shows a note). |
 | **Clear attachment cache** | Not a setting | Deletes downloaded attachments from this computer. They download again when opened. |
-| **Export account settings to a file** | Not a setting | Writes servers, sender names, signatures and sync ranges to a file. It has no passwords, tokens or mail. |
+| **Export account settings to a file** | Not a setting | Writes this account's servers, sender name, signature and sync range to a file. It has no passwords, tokens or mail. |
 | **Import account settings from a file** | Not a setting | Adds accounts from such a file. Each one asks you to sign in again. |
-| **Remove account** | Not a setting | Clears this computer's mail cache, drafts and keychain credentials for the account. Mail on the server is not affected. |
+| **Delete data** | Not a setting | Asks what to delete. **Only** this account clears this computer's mail cache, drafts and keychain credentials for it. **Everything** signs out of every account, deletes all mail, settings, passwords and keys from this computer, and restarts the app empty. Mail on the server stays either way. See [Where your data lives](where-your-data-lives.md#delete-all-your-data-or-remove-the-app). |
 
 Address books (CardDAV, read only) and Local archive accounts also appear in this sidebar group. An address book is checked every 30 minutes and has a **Sync now** button.
 

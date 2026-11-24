@@ -248,7 +248,7 @@ var uiOnly = map[string]bool{
 	"CachedImage": true, "CachedImageDims": true, "ForgetImageFailure": true,
 	// Results too large for one response, written as 0600 files in the data directory: a
 	// message's original (up to MaxMessageBytes) and the account export.
-	"RawMessageFile": true, "ExportAccountsFile": true,
+	"RawMessageFile": true, "ExportAccountFile": true,
 	// Account import from the file the interface's user picked, read by the backend: an export
 	// can outgrow one request. The preview's digest binds the import to the bytes shown.
 	"PreviewAccountImportFile": true, "ImportAccountsFile": true,
@@ -276,6 +276,9 @@ var uiOnly = map[string]bool{
 	// Approve and send on a program's draft (ADR 0043): the approval stands for the user's click,
 	// so no program may give it. It sends nothing SendRevision could not.
 	"ApproveDraft": true,
+	// Settings › Security's "Delete all my data": the user's own click in the interface, which then
+	// deletes the data directory. No program may wipe the user's keychain entries.
+	"EraseSecrets": true,
 }
 
 // Expose picks the *core.Service methods callable by the full role: every

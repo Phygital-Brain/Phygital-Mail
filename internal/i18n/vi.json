@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "Không có gì mới. Hãy tận hưởng sự yên tĩnh.",
   "settings_rail": "Menu bên",
   "settings_rail_sub": "Chọn các nút hiện ở bên. Thư, Đã gửi, Nháp và Thùng rác luôn hiện.",
-  "settings_about_godwit": "Dựa trên Godwit, Apache-2.0"
+  "settings_about_godwit": "Dựa trên Godwit, Apache-2.0",
+  "settings_erase_desc": "Phygital Mail sẽ đăng xuất mọi tài khoản và xóa khỏi máy tính này thư đã lưu, cài đặt của bạn cùng mật khẩu và khóa đã lưu. Thư đang chờ trong Hộp thư đi và kho lưu trữ cục bộ sẽ mất vĩnh viễn. Thư trên máy chủ vẫn còn. Sau đó ứng dụng khởi động lại ở trạng thái trống.",
+  "settings_delete_row": "Xóa dữ liệu",
+  "settings_delete_help": "Gỡ tài khoản này, hoặc mọi tài khoản và cài đặt trên máy tính này.",
+  "settings_delete_button": "Xóa…",
+  "settings_delete_title": "Bạn muốn xóa gì?",
+  "settings_delete_only": "Chỉ {arg1}",
+  "settings_delete_all": "Tất cả: mọi tài khoản và cài đặt",
+  "settings_delete_all_confirm": "Xóa tất cả"
 }

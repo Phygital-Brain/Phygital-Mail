@@ -8,3 +8,9 @@ func lockedDataDir(base string) (string, error) { return base, nil }
 func lockedDataPath(base string) string { return base }
 
 func closeVault() {}
+
+// eraseLocked has no locked folder to delete off macOS (erase.go).
+func eraseLocked(string) error { return nil }
+
+// eraseSystemData: off macOS the app keeps nothing outside its data directory.
+func eraseSystemData() {}

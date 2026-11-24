@@ -8,7 +8,8 @@ CancelTrayQuit
 ContactAvatar
 DevPreviewSignInCode
 DownloadRecognitionModelStream
-ExportAccountsFile
+EraseSecrets
+ExportAccountFile
 FetchAttachmentsStream
 ForgetImageFailure
 GetMessageLazyImages

@@ -58,6 +58,9 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 		fmt.Fprintln(stdout, "phygital-mail", app.Version)
 		return 0
 	}
+	if path, err := dataPathOr(*dataDir); err == nil {
+		eraseIfAsked(path, stderr) // before anything opens it: "Delete all my data" (erase.go)
+	}
 	dir, err := dataDirOr(*dataDir)
 	if err != nil {
 		fmt.Fprintln(stderr, "phygital-mail:", err)

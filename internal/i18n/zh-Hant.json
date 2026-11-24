@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "沒有新郵件，好好享受這份安靜。",
   "settings_rail": "側邊選單",
   "settings_rail_sub": "選擇側邊顯示哪些按鈕。郵件、寄件備份、草稿和垃圾桶始終顯示。",
-  "settings_about_godwit": "基於 Godwit，Apache-2.0"
+  "settings_about_godwit": "基於 Godwit，Apache-2.0",
+  "settings_erase_desc": "Phygital Mail 將登出所有帳號，並從這台電腦刪除它保存的郵件、你的設定以及已儲存的密碼和金鑰。寄件匣中等待寄出的郵件和本機封存將永久遺失。伺服器上的郵件會保留。之後 App 會以空白狀態重新啟動。",
+  "settings_delete_row": "刪除資料",
+  "settings_delete_help": "移除此帳號，或移除這台電腦上的所有帳號和設定。",
+  "settings_delete_button": "刪除…",
+  "settings_delete_title": "你想刪除什麼？",
+  "settings_delete_only": "僅 {arg1}",
+  "settings_delete_all": "全部：所有帳號和設定",
+  "settings_delete_all_confirm": "全部刪除"
 }

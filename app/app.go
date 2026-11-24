@@ -77,6 +77,11 @@ type Platform interface {
 	TypeIcon(ext string, size int) ([]byte, error)
 	// DataDir is the data directory; custom: it is not the default one.
 	DataDir() (dir string, custom bool)
+	// EraseAllData deletes every keychain entry, then relaunches Phygital Mail,
+	// whose next start deletes the data directory (Settings › Security's
+	// "Delete all my data"). On an error nothing was deleted from disk and the
+	// app keeps running. Blocks: call it off the UI thread.
+	EraseAllData() error
 	// OpenCompose shows draftID's compose in the main window, in place of
 	// its content (App.ShowCompose). One shows at a time: another open
 	// closes first, flushing its page, and draftID's does not show when the

@@ -78,6 +78,12 @@ func (c *Client) ReplaceUIBackend(ctx context.Context) error {
 	return callErr(c, ctx, "ReplaceUIBackend")
 }
 
+// EraseSecrets is core.Service's, for "Delete all my data" (the GUI's platform
+// calls it, then deletes the data directory).
+func (c *Client) EraseSecrets(ctx context.Context) error {
+	return callErr(c, ctx, "EraseSecrets")
+}
+
 // StreamErr reports why a typed stream channel returned by Client closed: nil
 // for a normal end or a caller cancel, rpc.ErrClosed on disconnect,
 // rpc.ErrStreamOverflow if the reader fell behind, or a decoded wire error.

@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "새 메일이 없어요. 고요함을 즐기세요.",
   "settings_rail": "사이드 메뉴",
   "settings_rail_sub": "옆에 표시할 버튼을 고르세요. 메일, 보낸편지함, 임시보관함, 휴지통은 항상 표시됩니다.",
-  "settings_about_godwit": "Godwit 기반, Apache-2.0"
+  "settings_about_godwit": "Godwit 기반, Apache-2.0",
+  "settings_erase_desc": "Phygital Mail이 모든 계정에서 로그아웃하고 이 컴퓨터에 보관한 메일, 설정, 저장된 암호와 키를 삭제합니다. 보낼 편지함에서 대기 중인 메일과 로컬 보관함은 영구히 사라집니다. 서버의 메일은 그대로 남습니다. 그런 다음 앱이 빈 상태로 다시 시작됩니다.",
+  "settings_delete_row": "데이터 삭제",
+  "settings_delete_help": "이 계정만, 또는 이 컴퓨터의 모든 계정과 설정을 삭제합니다.",
+  "settings_delete_button": "삭제…",
+  "settings_delete_title": "무엇을 삭제할까요?",
+  "settings_delete_only": "{arg1}만",
+  "settings_delete_all": "전체: 모든 계정과 설정",
+  "settings_delete_all_confirm": "모두 삭제"
 }

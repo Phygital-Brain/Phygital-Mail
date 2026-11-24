@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "Yeni bir şey yok. Sessizliğin tadını çıkarın.",
   "settings_rail": "Yan menü",
   "settings_rail_sub": "Yanda hangi düğmelerin görüneceğini seçin. Posta, Gönderilen, Taslaklar ve Çöp her zaman görünür.",
-  "settings_about_godwit": "Godwit tabanlı, Apache-2.0"
+  "settings_about_godwit": "Godwit tabanlı, Apache-2.0",
+  "settings_erase_desc": "Phygital Mail tüm hesaplardan çıkış yapar ve bu bilgisayardan sakladığı postaları, ayarlarınızı, kayıtlı parola ve anahtarları siler. Giden Kutusu'nda bekleyen postalar ve yerel arşivler kalıcı olarak kaybolur. Sunucudaki postalarınız kalır. Ardından uygulama boş olarak yeniden başlar.",
+  "settings_delete_row": "Verileri sil",
+  "settings_delete_help": "Bu hesabı ya da bu bilgisayardaki tüm hesapları ve ayarları kaldırır.",
+  "settings_delete_button": "Sil…",
+  "settings_delete_title": "Neyi silmek istiyorsunuz?",
+  "settings_delete_only": "Yalnızca {arg1}",
+  "settings_delete_all": "Her şey: tüm hesaplar ve ayarlar",
+  "settings_delete_all_confirm": "Her Şeyi Sil"
 }

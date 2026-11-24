@@ -257,6 +257,7 @@ func (f fakePlatformSvc) SenderAvatar(ctx context.Context, id int64, allowRemote
 	return f.avatar(ctx, id, allowRemote)
 }
 func (fakePlatformSvc) StoreLatestVersion(context.Context) (string, error) { return "", nil }
+func (fakePlatformSvc) EraseSecrets(context.Context) error                 { return nil }
 func (fakePlatformSvc) Proxy(*url.URL) *url.URL                            { return nil }
 func (fakePlatformSvc) Redact(s string) string                             { return s }
 

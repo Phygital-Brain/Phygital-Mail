@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "Nichts Neues. Genieße die Ruhe.",
   "settings_rail": "Seitenleiste",
   "settings_rail_sub": "Wähle, welche Tasten an der Seite erscheinen. Post, Gesendet, Entwürfe und Papierkorb sind immer da.",
-  "settings_about_godwit": "Basiert auf Godwit, Apache-2.0"
+  "settings_about_godwit": "Basiert auf Godwit, Apache-2.0",
+  "settings_erase_desc": "Phygital Mail meldet alle Konten ab und löscht von diesem Computer die gespeicherten E-Mails, deine Einstellungen sowie die gespeicherten Passwörter und Schlüssel. E-Mails im Postausgang und lokale Archive gehen endgültig verloren. Deine E-Mails auf dem Server bleiben. Danach startet die App leer neu.",
+  "settings_delete_row": "Daten löschen",
+  "settings_delete_help": "Entfernt dieses Konto oder alle Konten und Einstellungen auf diesem Computer.",
+  "settings_delete_button": "Löschen…",
+  "settings_delete_title": "Was möchtest du löschen?",
+  "settings_delete_only": "Nur {arg1}",
+  "settings_delete_all": "Alles: alle Konten und Einstellungen",
+  "settings_delete_all_confirm": "Alles löschen"
 }

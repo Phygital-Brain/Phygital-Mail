@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "新着はありません。静けさをどうぞ。",
   "settings_rail": "サイドメニュー",
   "settings_rail_sub": "横に表示するボタンを選びます。メール、送信済み、下書き、ゴミ箱は常に表示されます。",
-  "settings_about_godwit": "Godwit をもとに開発、Apache-2.0"
+  "settings_about_godwit": "Godwit をもとに開発、Apache-2.0",
+  "settings_erase_desc": "Phygital Mail はすべてのアカウントからサインアウトし、このコンピュータに保存したメール、設定、パスワードとキーを削除します。送信トレイで待機中のメールとローカルアーカイブは完全に失われます。サーバー上のメールは残ります。その後、アプリは空の状態で再起動します。",
+  "settings_delete_row": "データを削除",
+  "settings_delete_help": "このアカウント、またはこのコンピュータのすべてのアカウントと設定を削除します。",
+  "settings_delete_button": "削除…",
+  "settings_delete_title": "何を削除しますか？",
+  "settings_delete_only": "{arg1} のみ",
+  "settings_delete_all": "すべて：すべてのアカウントと設定",
+  "settings_delete_all_confirm": "すべて削除"
 }

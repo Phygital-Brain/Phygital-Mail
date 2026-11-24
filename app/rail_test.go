@@ -51,3 +51,21 @@ func TestRailFolderButtons(t *testing.T) {
 		t.Fatal("Trash is always on the rail")
 	}
 }
+
+// A folder no account has gets no rail button: one that does nothing only
+// confuses.
+func TestRailHidesMissingFolders(t *testing.T) {
+	h, accs := mailHarness(t, nil, "alice@example.com")
+	h.syncNow(accs[0])
+	h.waitMail("the sent folder", func() bool { _, ok := h.app.roleRoute("sent"); return ok })
+	h.tt.Frame()
+	if _, ok := h.app.roleRoute("junk"); ok {
+		t.Skip("the test server made a Junk folder")
+	}
+	if h.tt.HasText("Junk") {
+		t.Fatal("a Junk button shows for an account without Junk")
+	}
+	if !h.tt.HasText("Sent") {
+		t.Fatal("the Sent button is gone")
+	}
+}

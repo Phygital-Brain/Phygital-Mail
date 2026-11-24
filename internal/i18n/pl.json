@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "Nic nowego. Ciesz się ciszą.",
   "settings_rail": "Menu boczne",
   "settings_rail_sub": "Wybierz przyciski widoczne z boku. Poczta, Wysłane, Szkice i Kosz są zawsze widoczne.",
-  "settings_about_godwit": "Oparty na Godwit, Apache-2.0"
+  "settings_about_godwit": "Oparty na Godwit, Apache-2.0",
+  "settings_erase_desc": "Phygital Mail wylogowuje ze wszystkich kont i usuwa z tego komputera przechowywaną pocztę, ustawienia oraz zapisane hasła i klucze. Poczta czekająca w Skrzynce nadawczej i archiwa lokalne przepadną na zawsze. Poczta na serwerze zostaje. Potem aplikacja uruchomi się od nowa, pusta.",
+  "settings_delete_row": "Usuń dane",
+  "settings_delete_help": "Usuwa to konto albo wszystkie konta i ustawienia z tego komputera.",
+  "settings_delete_button": "Usuń…",
+  "settings_delete_title": "Co chcesz usunąć?",
+  "settings_delete_only": "Tylko {arg1}",
+  "settings_delete_all": "Wszystko: wszystkie konta i ustawienia",
+  "settings_delete_all_confirm": "Usuń wszystko"
 }

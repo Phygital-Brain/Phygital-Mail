@@ -534,6 +534,11 @@ func (p *settingsPage) accountView(c *ui.Context, acc core.Account) {
 		kit.Button(c, i18n.T("settings.account.remove.button"), kit.ButtonOpts{Size: kit.SizeSm, Variant: kit.Outline, Tone: kit.ToneDanger}).Label(i18n.Tf("settings.account.remove.aria", accountAddr(acc))).OnClick(func() { p.openDialog("remove", acc) })
 		return ui.Element{}
 	})
+	// A mail account's one Delete: its dialog asks whether this account or everything goes.
+	deleteRow := row(i18n.T("settings.delete.row"), i18n.T("settings.delete.help"), func() ui.Element {
+		kit.Button(c, i18n.T("settings.delete.button"), kit.ButtonOpts{Size: kit.SizeSm, Variant: kit.Outline, Tone: kit.ToneDanger, Disabled: p.erasing}).Label(i18n.Tf("settings.account.remove.aria", accountAddr(acc))).OnClick(func() { p.openDialog("remove", acc) })
+		return ui.Element{}
+	})
 	if isArchive(acc) { // no servers, sync, sending or mailbox roles: only its storage
 		settingsSection(c, i18n.T("settings.account.archive.storage"), "",
 			row(i18n.T("settings.account.usage"), i18n.T("settings.account.archive.usage.help"), func() ui.Element { ui.Text(c, usage).TextColor(t.Muted); return ui.Element{} }))
@@ -644,17 +649,18 @@ func (p *settingsPage) accountView(c *ui.Context, acc core.Account) {
 	settingsSection(c, i18n.T("settings.account.login"), "", login...)
 	settingsSection(c, i18n.T("settings.account.export"), "",
 		row(i18n.T("settings.account.export.row"), i18n.T("settings.account.export.help"), func() ui.Element {
-			rowButton(c, i18n.T("settings.account.export.button"), kit.Outline, p.exporting).OnClick(p.exportAccounts)
+			rowButton(c, i18n.T("settings.account.export.button"), kit.Outline, p.exporting).OnClick(func() { p.exportAccount(acc) })
 			return ui.Element{}
 		}),
 		row(i18n.T("settings.account.import.row"), i18n.T("settings.account.import.help"), func() ui.Element {
 			rowButton(c, i18n.T("settings.account.import.button"), kit.Outline, p.importing).OnClick(p.importAccounts)
 			return ui.Element{}
 		}),
-		removeRow)
+		deleteRow)
 }
 
-func (p *settingsPage) exportAccounts() {
+// exportAccount saves acc's settings (ExportAccountFile) where the user picks.
+func (p *settingsPage) exportAccount(acc core.Account) {
 	if p.exporting {
 		return
 	}
@@ -663,11 +669,11 @@ func (p *settingsPage) exportAccounts() {
 	p.exporting = true
 	saved := false
 	a.do(func(ctx context.Context) error {
-		dst, err := plat.SaveFile("phygital-mail-accounts.json")
+		dst, err := plat.SaveFile("phygital-mail-" + acc.Email + ".json")
 		if err != nil || dst == "" {
 			return err
 		}
-		src, err := a.svc.ExportAccountsFile(ctx) // a file: it can outgrow one Local API response
+		src, err := a.svc.ExportAccountFile(ctx, acc.ID) // a file: it can outgrow one Local API response
 		if err != nil {
 			return err
 		}
@@ -975,6 +981,7 @@ func (p *settingsPage) authButton(c *ui.Context, acc core.Account, prov auth.Pro
 
 func (p *settingsPage) openDialog(kind string, acc core.Account) {
 	p.dialog, p.open, p.busy, p.dlgErr, p.dlgAcc = kind, true, false, nil, acc.ID
+	p.deleteAll = false
 	p.dlgGen++
 	p.secret = ""
 	saved, pub := acc.OAuthClientID, publicClient(accountProvider(p.a, acc))
@@ -1128,8 +1135,30 @@ func (p *settingsPage) dialogView(c *ui.Context) {
 		desc = i18n.T("settings.account.remove.help")
 		if isArchive(acc) {
 			desc = i18n.T("settings.account.archive.remove.help")
+		} else { // a mail account's Delete: this account, or everything on this computer
+			title, desc = i18n.T("settings.delete.title"), ""
+			body = func() {
+				t, th := theme.Of(c), c.Theme()
+				ui.Column(c).Gap(th.Space(3)).Children(func() {
+					kit.Radio(c.Key("one"), &p.deleteAll, false, i18n.Tf("settings.delete.only", accountAddr(acc)))
+					kit.Radio(c.Key("all"), &p.deleteAll, true, i18n.T("settings.delete.all")).TextColor(t.Danger)
+					help := i18n.T("settings.account.remove.help")
+					if p.deleteAll {
+						help = i18n.T("settings.erase.desc")
+					}
+					kit.Text(c, help, t.Text.Sm).TextColor(t.Muted)
+				})
+			}
 		}
 		label, opts = i18n.T("common.delete"), kit.ButtonOpts{Variant: kit.Ghost, Tone: kit.ToneDanger}
+		if p.deleteAll && !isArchive(acc) {
+			label = i18n.T("settings.delete.all.confirm")
+			confirm = func() {
+				p.closeDialog()
+				p.eraseAll()
+			}
+			break
+		}
 		confirm = func() {
 			if f := p.forms[id]; f != nil {
 				f.cancelEdits()
@@ -1175,9 +1204,14 @@ func (p *settingsPage) dialogView(c *ui.Context) {
 			})
 			var brands, symbols []iconChoice
 			for _, id := range icons.Brands() {
-				name := id
+				if pickerHiddenBrands[id] && "brand:"+id != p.iconSelected {
+					continue
+				}
+				name := brandNames[id]
 				if pr, ok := auth.ByID(id); ok {
 					name = providerName(pr)
+				} else if name == "" {
+					name = id
 				}
 				b := icons.Brand(id)
 				brands = append(brands, iconChoice{"brand:" + id, name, func() { markTile(c, b, theme.MarkMd) }})
@@ -1474,4 +1508,20 @@ func (p *settingsPage) mailboxSection(c *ui.Context, id int64) {
 		rows = []func(){role(0), role(1), role(2), role(3), role(4)}
 	}
 	settingsSection(c, i18n.T("settings.account.mailbox"), i18n.T("settings.account.mailbox.help"), rows...)
+}
+
+// pickerHiddenBrands are marks the account icon picker leaves out to keep it
+// short; an account of that provider still shows its mark (sync_status.go),
+// and one that picked it still sees it selected.
+var pickerHiddenBrands = map[string]bool{"netease126": true, "netease163": true, "exmail": true, "dingtalk": true}
+
+// brandNames name the marks that are not a provider's (auth.ByID has none).
+var brandNames = map[string]string{
+	"proton": "Proton Mail", "zoho": "Zoho Mail", "gmx": "GMX",
+	"microsoft365": "Microsoft 365", "googleworkspace": "Google Workspace", "hey": "HEY",
+	"mailboxorg": "mailbox.org", "posteo": "Posteo", "webde": "WEB.DE", "mailcom": "mail.com", "yandex": "Yandex Mail",
+	"godaddy": "GoDaddy", "namecheap": "Namecheap", "ionos": "IONOS", "hostinger": "Hostinger", "titan": "Titan",
+	"rackspace": "Rackspace", "privatemail": "PrivateMail", "startmail": "StartMail", "runbox": "Runbox",
+	"mailfence": "Mailfence", "infomaniak": "Infomaniak", "migadu": "Migadu", "nextcloud": "Nextcloud",
+	"mailcow": "mailcow", "mailinabox": "Mail-in-a-Box", "stalwart": "Stalwart", "zimbra": "Zimbra",
 }

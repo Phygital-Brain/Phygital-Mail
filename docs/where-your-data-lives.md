@@ -4,7 +4,7 @@ This page is for anyone who wants to find, back up or remove the files Phygital 
 
 ![A blue panel reads AES 256 and a lock, with the line: your mail, locked in an encrypted disk on Mac, and a beige panel that says the key is in the Keychain and the disk is closed when you quit.](images/encryption.png)
 
-Contents: [Inside the locked folder](#inside-the-locked-folder), [Outside the locked folder](#outside-the-locked-folder), [Keychain items](#keychain-items), [Caches and logs](#caches-and-logs), [External folder](#external-folder)
+Contents: [Inside the locked folder](#inside-the-locked-folder), [Outside the locked folder](#outside-the-locked-folder), [Keychain items](#keychain-items), [Caches and logs](#caches-and-logs), [External folder](#external-folder), [Delete all your data or remove the app](#delete-all-your-data-or-remove-the-app)
 
 ## Summary
 
@@ -50,6 +50,18 @@ The app's own recent log is in memory only.
 ## External folder
 
 `~/.phygital-mail/external` is where an agent gateway writes files that Phygital Mail mirrors. Only the default data folder reads it. See `externalDir` in `cmd/phygital-mail/datadir.go`. It sits outside the locked folder.
+
+## Delete all your data or remove the app
+
+Dragging the app to the Trash does not delete your mail or passwords: macOS does not tell an app it is being removed. So delete your data first, from inside the app.
+
+1. Open **Settings**, click any account, and click **Delete…** under **Export and delete**.
+2. Choose **Everything: all accounts and settings**, then click **Delete Everything**. The app signs out of every account and deletes its passwords and keys from the Keychain. Then it restarts, deletes the locked folder, its key and its caches, and opens empty, like a first install.
+3. To remove the app as well, quit it and drag `Phygital Mail.app` to the Trash.
+
+Mail on your mail server stays. Mail waiting in the Outbox and local archives are lost for good. An update never deletes anything: it keeps your accounts and mail.
+
+Two things stay, because other programs own them: an AI app you connected keeps its Phygital Mail entry (remove it in that app, or turn it off in **Settings › AI apps** first), and `~/.phygital-mail/external` belongs to the agent gateway that wrote it.
 
 ## What we tested
 

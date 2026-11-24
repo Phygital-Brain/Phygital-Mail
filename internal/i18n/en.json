@@ -4121,5 +4121,13 @@
   "mail_inbox_zero_desc": "Nothing new. Enjoy the quiet.",
   "settings_rail": "Side menu",
   "settings_rail_sub": "Choose which buttons show on the side. Mail, Sent, Drafts and Trash always show.",
-  "settings_about_godwit": "Based on Godwit, Apache-2.0"
+  "settings_about_godwit": "Based on Godwit, Apache-2.0",
+  "settings_erase_desc": "Phygital Mail signs out of every account and deletes from this computer the mail it keeps, your settings, and the passwords and keys it saved. Mail waiting in the Outbox and local archives are lost for good. Your mail on the server stays. The app then restarts empty.",
+  "settings_delete_row": "Delete data",
+  "settings_delete_help": "Remove this account, or every account and all settings on this computer.",
+  "settings_delete_button": "Delete…",
+  "settings_delete_title": "What do you want to delete?",
+  "settings_delete_only": "Only {arg1}",
+  "settings_delete_all": "Everything: all accounts and settings",
+  "settings_delete_all_confirm": "Delete Everything"
 }

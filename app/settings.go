@@ -86,6 +86,8 @@ type settingsPage struct {
 
 	keychain    error // the keychain probe's result
 	keychainSet bool  // the probe finished
+	deleteAll   bool  // the Delete dialog's choice: everything, not only this account
+	erasing     bool  // "Delete all my data" is under way: the app relaunches empty
 	imgSize     int64 // the remote image cache's bytes; -1 until read
 
 	// The signature page, made once (NewSignatureView), and the signature
@@ -649,6 +651,20 @@ func (p *settingsPage) securityView(c *ui.Context) {
 	if p.st.SecurityWarnings || p.st.VerifiedBadge || p.st.SecurityAI {
 		p.securityRescanView(c)
 	}
+}
+
+// eraseAll is "Delete all my data", the Delete dialog's second choice on a
+// mail account's page: the platform deletes every keychain entry and
+// relaunches the app, which starts empty.
+func (p *settingsPage) eraseAll() {
+	a := p.a
+	p.erasing = true
+	a.query(func(context.Context) error { return a.plat.EraseAllData() }, func(err error) {
+		if err != nil {
+			p.erasing = false
+			a.toastErr(err)
+		}
+	})
 }
 
 var secRescanDays = []int{7, 30, 90, 0}

@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "Nada de novo. Aproveite o sossego.",
   "settings_rail": "Menu lateral",
   "settings_rail_sub": "Escolha os botões que aparecem ao lado. Correio, Enviados, Rascunhos e Lixo aparecem sempre.",
-  "settings_about_godwit": "Baseado no Godwit, Apache-2.0"
+  "settings_about_godwit": "Baseado no Godwit, Apache-2.0",
+  "settings_erase_desc": "O Phygital Mail termina a sessão em todas as contas e apaga deste computador o e-mail que guarda, as suas definições e as palavras-passe e chaves guardadas. O e-mail à espera na Caixa de saída e os arquivos locais perdem-se para sempre. O seu e-mail no servidor fica. Depois a app reinicia vazia.",
+  "settings_delete_row": "Apagar dados",
+  "settings_delete_help": "Remove esta conta, ou todas as contas e definições deste computador.",
+  "settings_delete_button": "Apagar…",
+  "settings_delete_title": "O que quer apagar?",
+  "settings_delete_only": "Só {arg1}",
+  "settings_delete_all": "Tudo: todas as contas e definições",
+  "settings_delete_all_confirm": "Apagar tudo"
 }

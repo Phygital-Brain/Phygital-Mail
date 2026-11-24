@@ -35,6 +35,7 @@ import (
 type backendService interface {
 	SenderAvatar(ctx context.Context, messageID int64, allowRemote bool) (core.Avatar, error)
 	StoreLatestVersion(ctx context.Context) (string, error)
+	EraseSecrets(ctx context.Context) error
 }
 
 // platform is app.Platform on mygo. win and tray are set once they exist;

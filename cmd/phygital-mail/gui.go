@@ -632,7 +632,9 @@ func gui(ctx context.Context, dataDir, open string) int {
 	mygo.App.OnQuit(func() {
 		if client != nil {
 			quitting.Store(true)
-			if leaveBackend.Load() {
+			if erasing.Load() { // "Delete all my data": the backend must go, whatever its setting
+				replaceBackend(client)
+			} else if leaveBackend.Load() {
 				client.Close()
 			} else {
 				stopBackend(client)

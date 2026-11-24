@@ -526,6 +526,7 @@ func (c *fakeClock) advance(d time.Duration) {
 type fakePlatform struct {
 	mu              sync.Mutex
 	calls           []string
+	erased          int // EraseAllData calls
 	notes           []Notification
 	composeCommands []ComposeCommand // what the compose's top bar asked its page
 	noCodeBanner    bool             // the mail notifier's sink has no sign-in code banner
@@ -851,6 +852,12 @@ func (p *fakePlatform) OpenAtLogin() bool {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return p.login && !p.loginOff
+}
+func (p *fakePlatform) EraseAllData() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.erased++
+	return nil
 }
 func (p *fakePlatform) DataDir() (string, bool) {
 	p.mu.Lock()

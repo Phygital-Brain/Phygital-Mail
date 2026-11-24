@@ -287,7 +287,7 @@ func TestContractAccountsAndOAuth(t *testing.T) {
 		}
 		out["accounts"] = resVal(list, err)
 
-		exportPath, err := svc.ExportAccountsFile(ctx)
+		exportPath, err := svc.ExportAccountFile(ctx, acc.ID)
 		require.NoError(t, err)
 		rawExport, err := os.ReadFile(exportPath)
 		require.NoError(t, err)

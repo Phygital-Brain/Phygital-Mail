@@ -1119,13 +1119,11 @@ func TestReauthBannerElapsed(t *testing.T) {
 func TestDeleteAccountOutline(t *testing.T) {
 	h, acc := withAccount(t)
 	h.openSettings(accountRoute(acc.ID))
-	help := i18n.T("settings.account.remove.help")
-	h.see(strings.TrimSuffix(help, "."))
-	if h.tt.HasText(help) {
-		t.Fatal("row desc keeps the trailing period")
-	}
+	h.see(i18n.T("settings.delete.help"))
 	h.clickRemove()
-	h.see("Remove alice@example.com?") // the dialog keeps the email
+	h.see(i18n.T("settings.delete.title"))
+	h.see("Only alice@example.com") // the dialog keeps the email
+	h.see(i18n.T("settings.account.remove.help"))
 }
 
 // The ranges are 500, 2000, 3 months and all, nothing else; the header counts the
@@ -1869,7 +1867,7 @@ func TestSettingsAccountExport(t *testing.T) {
 	h.openSettings(accountRoute(mailAcc.ID))
 	h.see(i18n.T("settings.account.export"))
 	h.click(i18n.T("settings.account.export.button"))
-	h.called("SaveFile phygital-mail-accounts.json")
+	h.called("SaveFile phygital-mail-" + mailAcc.Email + ".json")
 	h.drain()
 	h.tt.Frame()
 	if h.tt.HasText(i18n.T("settings.account.export.done")) {
@@ -1884,7 +1882,7 @@ func TestSettingsAccountExport(t *testing.T) {
 	h.plat.mu.Unlock()
 
 	h.click(i18n.T("settings.account.export.button"))
-	h.called("SaveFile phygital-mail-accounts.json")
+	h.called("SaveFile phygital-mail-" + mailAcc.Email + ".json")
 	h.until("export file written", func() bool {
 		b, err := os.ReadFile(dst)
 		return err == nil && len(b) > 0
@@ -2194,4 +2192,28 @@ func TestOnboardingAccountImport(t *testing.T) {
 		return h.app.route.Page == PageSettings && len(h.app.accounts) == 1
 	})
 	h.see(i18n.T("settings.account.reauth.imported"))
+}
+
+// A mail account's Delete asks what goes: only this account (RemoveAccount),
+// or everything (the platform's EraseAllData). Cancel deletes nothing.
+func TestSettingsDeleteChoice(t *testing.T) {
+	h, acc := withAccount(t)
+	h.openSettings(accountRoute(acc.ID))
+	h.click(i18n.T("settings.delete.button"))
+	h.see(i18n.T("settings.delete.title"))
+	h.see(i18n.Tf("settings.delete.only", acc.Email))
+	h.click(i18n.T("common.cancel"))
+	h.until("the question closed", func() bool { return !h.tt.HasText(i18n.T("settings.delete.title")) })
+
+	h.click(i18n.T("settings.delete.button"))
+	h.click(i18n.T("settings.delete.all"))
+	h.click(i18n.T("settings.delete.all.confirm"))
+	h.until("the platform erases", func() bool {
+		h.plat.mu.Lock()
+		defer h.plat.mu.Unlock()
+		return h.plat.erased == 1
+	})
+	if accs, _ := h.env.Svc.ListAccounts(t.Context()); len(accs) != 1 {
+		t.Fatalf("Everything left the removing to the platform, yet accounts = %d", len(accs))
+	}
 }

@@ -2387,5 +2387,13 @@
   "mail_inbox_zero_desc": "没有新邮件，好好享受这份安静。",
   "settings_rail": "侧边菜单",
   "settings_rail_sub": "选择侧边显示哪些按钮。邮件、已发送、草稿和废纸篓始终显示。",
-  "settings_about_godwit": "基于 Godwit，Apache-2.0"
+  "settings_about_godwit": "基于 Godwit，Apache-2.0",
+  "settings_erase_desc": "Phygital Mail 将退出所有账户，并从这台电脑删除它保存的邮件、你的设置以及已保存的密码和密钥。发件箱中待发送的邮件和本地归档将永久丢失。服务器上的邮件会保留。之后应用会以空白状态重新启动。",
+  "settings_delete_row": "删除数据",
+  "settings_delete_help": "移除此账户，或移除这台电脑上的所有账户和设置。",
+  "settings_delete_button": "删除…",
+  "settings_delete_title": "你想删除什么？",
+  "settings_delete_only": "仅 {arg1}",
+  "settings_delete_all": "全部：所有账户和设置",
+  "settings_delete_all_confirm": "全部删除"
 }

@@ -149,12 +149,10 @@ func (a *App) rail(c *ui.Context) {
 				return
 			}
 			r, ok := a.roleRoute(role)
-			o := opts(role)
-			o.Disabled = !ok
-			b := kit.TileButton(c, folderIcons[role], i18n.T("mail.folder."+role), o)
-			if ok {
-				b.OnClick(func() { a.navigate(r) })
+			if !ok { // no account has this folder: a button that does nothing only confuses
+				return
 			}
+			kit.TileButton(c, folderIcons[role], i18n.T("mail.folder."+role), opts(role)).OnClick(func() { a.navigate(r) })
 		}
 		for _, role := range railFolders {
 			folder(role)
