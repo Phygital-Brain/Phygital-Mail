@@ -235,7 +235,7 @@ func TestRefreshKeepsLoadedRange(t *testing.T) {
 	if h.app.route.ThreadID != first.ID {
 		t.Fatalf("route %+v", h.app.route)
 	}
-	h.click("Back") // the list again, with the mail still the one the route names
+	h.clickBack() // the list again, with the mail still the one the route names
 	h.scrollLoad(100)
 	h.scrollLoad(120)
 	// the list counts date headings too: row 60 is the entry after its own
@@ -935,7 +935,7 @@ func TestDraftsListRoute(t *testing.T) {
 	if id := h.composeOpened(0); id != keep.ID {
 		t.Fatalf("opened draft %d, want %d", id, keep.ID)
 	}
-	h.click("Back") // from the draft's pane to the list
+	h.clickBack() // from the draft's pane to the list
 	h.click("Compose")
 	if id := h.composeOpened(keep.ID); id <= keep.ID {
 		t.Fatalf("Compose opened draft %d", id)

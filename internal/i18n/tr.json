@@ -2404,5 +2404,6 @@
   "onboarding_other_server": "Başka bir posta sunucusu",
   "onboarding_open_source": "Açık kaynak. Herkes kodu okuyabilir.",
   "reader_previous": "Önceki e-posta",
-  "reader_next": "Sonraki e-posta"
+  "reader_next": "Sonraki e-posta",
+  "mail_split_back": "{arg1} görünümüne dön"
 }

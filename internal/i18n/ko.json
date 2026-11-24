@@ -2404,5 +2404,6 @@
   "onboarding_other_server": "다른 메일 서버",
   "onboarding_open_source": "오픈 소스. 누구나 코드를 볼 수 있습니다.",
   "reader_previous": "이전 메일",
-  "reader_next": "다음 메일"
+  "reader_next": "다음 메일",
+  "mail_split_back": "{arg1}(으)로 돌아가기"
 }

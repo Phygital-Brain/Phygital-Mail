@@ -31,6 +31,10 @@ func (p *mailPage) Content(c *ui.Context) {
 		return
 	}
 	_, isDrafts := draftsOf(p.folders, p.view)
+	if p.reading(isDrafts) && !isDrafts {
+		p.splitView(c)
+		return
+	}
 	if p.reading(isDrafts) {
 		p.readerBar(c, isDrafts)
 		ui.Column(c).Grow(1).MinHeight(0).Margin(0, 0, theme.RailMargin, 0).Children(func() {
@@ -57,6 +61,44 @@ func (p *mailPage) Content(c *ui.Context) {
 		default:
 			p.listView(c)
 		}
+	})
+}
+
+// splitView is an open mail with its list beside it: the list narrowed to a
+// column of two-line rows on the left, its arrow keys moving through the mail,
+// and the mail on the right under its own top bar. Escape, or a click on the
+// list's title, widens the list again.
+func (p *mailPage) splitView(c *ui.Context) {
+	t, th := theme.Of(c), c.Theme()
+	a := p.a
+	if c.Shortcut(0, ui.KeyEscape) { // before the list, whose own Escape would take it
+		p.closeReader()
+		return
+	}
+	ui.Row(c).Grow(1).MinHeight(0).FillWidth().AlignItems(ui.Stretch).Children(func() {
+		ui.Column(c).Width(min(max(a.listWidth(), theme.ListMinWidth), theme.ListMaxWidth)).Shrink(0).MinHeight(0).Children(func() {
+			title, sub := p.Title()
+			p.bar(c).Padding(0, th.Space(3), 0, theme.MainPadLeft).Children(func() {
+				kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: p.closeReader}).Label(i18n.Tf("mail.split.back", title)).
+					Gap(th.Space(2)).AlignItems(ui.Center).Shrink(1).MinWidth(0).Children(func() {
+					ui.Text(c, title).FontSize(theme.TextTitle).FontWeight(theme.Semibold).LetterSpacing(theme.TitleTracking).SingleLine().Shrink(1)
+					if sub != "" {
+						kit.Text(c, sub, theme.TextControl).TextColor(t.Faint).SingleLine().Shrink(0)
+					}
+				})
+			})
+			ui.Column(c).Grow(1).MinHeight(0).Margin(0, 0, theme.RailMargin, 0).Children(func() {
+				p.compact = true
+				p.listView(c)
+				p.compact = false
+			})
+		})
+		ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).BorderWidth(0, 0, 0, theme.Hairline).BorderColor(t.Border).Children(func() {
+			p.inSplit = true
+			p.readerBar(c, false)
+			p.inSplit = false
+			ui.Column(c).Grow(1).MinHeight(0).Margin(0, 0, theme.RailMargin, 0).Children(func() { p.reader.view(c) })
+		})
 	})
 }
 
@@ -240,8 +282,12 @@ func (p *mailPage) readerBar(c *ui.Context, isDrafts bool) {
 		}
 	}
 	bar := p.bar(c).Children(func() {
-		kit.TileButton(c, "arrow-left", i18n.T("shell.back"), kit.TileOpts{Size: theme.TileSize, Radius: theme.ControlRadius, Icon: theme.BarIcon, Field: true}).OnClick(p.closeReader)
-		if !isDrafts {
+		// Beside the list, the list's title goes back and the list steps through
+		// the mail: a narrow bar leaves its own back and steps to them.
+		if !p.inSplit {
+			kit.TileButton(c, "arrow-left", i18n.T("shell.back"), kit.TileOpts{Size: theme.TileSize, Radius: theme.ControlRadius, Icon: theme.BarIcon, Field: true}).OnClick(p.closeReader)
+		}
+		if !isDrafts && (!p.inSplit || p.readerBarW == 0 || p.readerBarW >= theme.ReaderNamedActions) {
 			p.readerNav(c)
 		}
 		ui.Spacer(c)
@@ -274,12 +320,17 @@ func (p *mailPage) readerNav(c *ui.Context) {
 
 // openIndex is the open mail's place in rows, -1 when it is not among them.
 func (p *mailPage) openIndex(rows []mailItem) int {
-	rt := p.a.route
-	open := mailItem{ID: rt.ThreadID, Thread: true}.key()
-	if rt.MessageID != 0 {
-		open = mailItem{ID: rt.MessageID}.key()
-	}
+	open := p.openKey()
 	return slices.IndexFunc(rows, func(r mailItem) bool { return r.key() == open })
+}
+
+// openKey is the open mail's list key.
+func (p *mailPage) openKey() string {
+	rt := p.a.route
+	if rt.MessageID != 0 {
+		return mailItem{ID: rt.MessageID}.key()
+	}
+	return mailItem{ID: rt.ThreadID, Thread: true}.key()
 }
 
 // readerActions are the open mail's actions in its top bar, the answers last,
@@ -315,10 +366,15 @@ func (p *mailPage) readerActions(c *ui.Context) {
 		if r.starred() {
 			starIcon, starTip = "star-fill", i18n.T("mail.action.unstar")
 		}
-		act(starIcon, starTip, "toggle_star")
+		if named { // a narrow bar keeps the star in More
+			act(starIcon, starTip, "toggle_star")
+		}
 		more := tile("ellipsis", i18n.T("reader.more"))
 		more.Menu(func(m *ui.Menu) {
 			var items []struct{ icon, label, act string }
+			if !named {
+				items = append(items, struct{ icon, label, act string }{starIcon, starTip, "toggle_star"})
+			}
 			if role != "inbox" {
 				items = append(items, struct{ icon, label, act string }{"inbox", i18n.T("mail.action.inbox"), "inbox"})
 			}
@@ -374,6 +430,9 @@ func (p *mailPage) openItem(it mailItem) {
 // dot, 190 for the sender, the rest for subject and preview, 92 for the date):
 // a hovered row swaps its date for its buttons.
 func (p *mailPage) rowLine(c *ui.Context, o rowOpts) ui.Element {
+	if p.compact {
+		return p.rowLines(c, o)
+	}
 	t, th := theme.Of(c), c.Theme()
 	row := ui.Row(c).Height(theme.RowHeight).FillWidth().AlignItems(ui.Center).Padding(0, theme.RowPadRight, 0, theme.RowPadLeft)
 	hovered := row.Hovered()
@@ -406,6 +465,34 @@ func (p *mailPage) rowLine(c *ui.Context, o rowOpts) ui.Element {
 			}
 			bar.Children(o.actions)
 		}
+	})
+}
+
+// rowLines is a row in the list beside an open mail, on two lines: the unread
+// dot, the sender and the date, then the subject and the start of the text.
+func (p *mailPage) rowLines(c *ui.Context, o rowOpts) ui.Element {
+	t, th := theme.Of(c), c.Theme()
+	return ui.Column(c).FillWidth().Padding(th.Space(2.5), th.Space(3), th.Space(2.5), 0).Gap(th.Space(1)).Children(func() {
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Children(func() {
+			ui.Row(c).Width(theme.RowDot).Shrink(0).Justify(ui.Center).AlignItems(ui.Center).Children(func() {
+				if o.unread > 0 {
+					kit.Dot(c, theme.RowDotSize, t.Accent).Label(i18n.Tf("mail.row.unread", o.unread))
+				}
+			})
+			ui.Row(c).Grow(1).Shrink(1).MinWidth(0).Gap(th.Space(1.5)).AlignItems(ui.Center).Children(o.who)
+			ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(th.Space(1.5)).Padding(0, 0, 0, th.Space(2)).Children(func() {
+				if o.starred {
+					ui.Icon(c, icons.Get("star-fill")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Attention).Label(i18n.T("mail.unified.starred"))
+				}
+				if o.attach {
+					ui.Icon(c, icons.Get("paperclip")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Faint).Label(i18n.T("mail.attachment"))
+				}
+				kit.Text(c, o.date, theme.TextDate).TextColor(t.Faint).SingleLine().Shrink(0)
+			})
+		})
+		ui.Row(c).FillWidth().Padding(0, 0, 0, theme.RowDot).Children(func() {
+			o.middle().Grow(1).Shrink(1).MinWidth(0)
+		})
 	})
 }
 

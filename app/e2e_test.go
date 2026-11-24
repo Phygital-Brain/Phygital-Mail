@@ -88,7 +88,7 @@ func TestE2EQuickReplyAndDraftsList(t *testing.T) {
 	}
 
 	h.advance(time.Second)
-	h.click("Back") // to the list
+	h.clickBack() // to the list
 	h.folder("Drafts")
 	h.see("Re: Lunch")
 	h.click("Re: Lunch")

@@ -388,7 +388,7 @@ func TestShots(t *testing.T) {
 		s.click("Q4 partnership proposal")
 		s.see("3 messages")
 		shot(s.harness, "AuroraRead")
-		s.click("Back")
+		s.clickBack()
 		s.see("Q4 partnership proposal")
 		shot(s.harness, "AuroraListBack")
 		r, _ := s.tt.Find("Sofia Rossi, Mark Chen, Alex Kim, Lena Fischer")

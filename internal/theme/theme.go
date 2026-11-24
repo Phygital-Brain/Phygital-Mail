@@ -166,6 +166,7 @@ const (
 	DisplayLineHeight     = 0.9  // its lines, set tight as the brand sets them
 	PickMaxWidth          = 640  // onboarding's first step: three provider tiles a row
 	ReaderNamedActions    = 640  // an open mail's top bar this wide shows Reply, Reply all and Forward by name
+	SplitListPad          = 8    // the list's left inset beside an open mail
 	ContentMaxWidth       = 1040 // settings pages
 	RuleAsideWidth        = 340  // the rule editor's side panel
 	RuleFieldWidth        = 108  // a rule condition's field select

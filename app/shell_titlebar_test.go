@@ -195,7 +195,7 @@ func TestBackLeavesSettingsWithoutHistory(t *testing.T) {
 	h, _ := withAccount(t)
 	h.openSettings("general")
 	h.post(func() { h.app.history, h.app.ahead = nil, nil })
-	h.click(i18n.T("shell.back"))
+	h.clickBack()
 	h.until("back in mail", func() bool { return h.app.route.Page == PageMail })
 }
 

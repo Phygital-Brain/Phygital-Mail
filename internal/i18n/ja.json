@@ -2404,5 +2404,6 @@
   "onboarding_other_server": "ほかのメールサーバー",
   "onboarding_open_source": "オープンソース。誰でもコードを読めます。",
   "reader_previous": "前のメール",
-  "reader_next": "次のメール"
+  "reader_next": "次のメール",
+  "mail_split_back": "{arg1} に戻る"
 }

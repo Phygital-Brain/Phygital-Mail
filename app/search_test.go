@@ -9,7 +9,6 @@ import (
 
 	"github.com/Phygital-Brain/phygital-mail/core"
 	"github.com/Phygital-Brain/phygital-mail/core/coretest"
-	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
 	"github.com/Phygital-Brain/phygital-mail/internal/theme"
 	"github.com/egoist/mygo/ui"
 )
@@ -156,7 +155,7 @@ func TestSearchBackReturnsToResults(t *testing.T) {
 	if !p.reading(false) {
 		t.Fatal("the mail is not open")
 	}
-	h.click(i18n.T("shell.back"))
+	h.clickBack()
 	h.until("the results again", func() bool { return !p.reading(false) && h.results(4) })
 	if p.query != "invoice" {
 		t.Fatalf("query %q", p.query)

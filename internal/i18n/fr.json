@@ -2404,5 +2404,6 @@
   "onboarding_other_server": "Autre serveur de messagerie",
   "onboarding_open_source": "Open source. Chacun peut lire le code.",
   "reader_previous": "E-mail précédent",
-  "reader_next": "E-mail suivant"
+  "reader_next": "E-mail suivant",
+  "mail_split_back": "Retour à {arg1}"
 }

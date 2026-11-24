@@ -2404,5 +2404,6 @@
   "onboarding_other_server": "Другой почтовый сервер",
   "onboarding_open_source": "Открытый код. Любой может прочитать его.",
   "reader_previous": "Предыдущее письмо",
-  "reader_next": "Следующее письмо"
+  "reader_next": "Следующее письмо",
+  "mail_split_back": "Назад: {arg1}"
 }

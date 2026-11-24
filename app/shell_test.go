@@ -77,7 +77,7 @@ func TestShellNavigation(t *testing.T) {
 	if h.app.gen == gen {
 		t.Fatal("navigate did not bump gen")
 	}
-	h.click("Back")
+	h.clickBack()
 	want("back", PageMail)
 	h.tt.Key(ui.Cmd, ui.KeyBracketRight) // the Mail page has no forward button: the key
 	h.drain()
@@ -95,7 +95,7 @@ func TestShellNavigation(t *testing.T) {
 	want("the page's Cmd+[", PageMail)
 	h.app.Navigate(1)
 	want("the page's Cmd+]", PageAssistant)
-	h.click("Back")
+	h.clickBack()
 	h.click("Settings") // a new route clears the forward stack
 	want("settings", PageSettings)
 	h.app.forward()

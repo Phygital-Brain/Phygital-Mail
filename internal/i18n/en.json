@@ -4138,5 +4138,6 @@
   "onboarding_other_server": "Other mail server",
   "onboarding_open_source": "Open source. Anyone can read the code.",
   "reader_previous": "Previous mail",
-  "reader_next": "Next mail"
+  "reader_next": "Next mail",
+  "mail_split_back": "Back to {arg1}"
 }

@@ -2404,5 +2404,6 @@
   "onboarding_other_server": "Máy chủ thư khác",
   "onboarding_open_source": "Mã nguồn mở. Ai cũng có thể đọc mã.",
   "reader_previous": "Thư trước",
-  "reader_next": "Thư tiếp theo"
+  "reader_next": "Thư tiếp theo",
+  "mail_split_back": "Quay lại {arg1}"
 }

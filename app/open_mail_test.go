@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/Phygital-Brain/phygital-mail/core/coretest"
@@ -22,8 +23,8 @@ func TestOpenMailReturnsToList(t *testing.T) {
 		t.Helper()
 		h.click("first")
 		h.until("the mail open", func() bool { return h.app.route.ThreadID != 0 && h.tt.HasText("Reply all") })
-		if h.tt.HasText("second") {
-			t.Fatalf("the list still shows beside the mail: %q", h.tt.Texts())
+		if !h.tt.HasText("second") { // the list stays beside the open mail
+			t.Fatalf("the list is gone beside the mail: %q", h.tt.Texts())
 		}
 	}
 	listed := func(how string) {
@@ -31,7 +32,7 @@ func TestOpenMailReturnsToList(t *testing.T) {
 		h.until("the list after "+how, func() bool { return h.app.route.ThreadID == 0 && h.tt.HasText("second") })
 	}
 	open()
-	h.click("Back")
+	h.clickBack()
 	listed("Back")
 	open()
 	h.tt.Key(0, ui.KeyEscape)
@@ -63,10 +64,23 @@ func TestOpenMailKeepsListScroll(t *testing.T) {
 	row := h.items()[first+4]
 	h.click(row.Subject)
 	h.until("the mail open", func() bool { return h.app.route.ThreadID != 0 })
-	h.click("Back")
+	h.clickBack()
 	h.until("the list", func() bool { return h.app.route.ThreadID == 0 && h.tt.HasText(row.Subject) })
 	h.tt.Frame()
 	if again, _ := h.app.mail.ls().list.Visible(); again != first {
 		t.Fatalf("the list is at row %d after Back, was at %d", again, first)
 	}
+}
+
+// clickBack returns from an open mail to its list: beside the list, a click on
+// the list's title ("Back to …"); a full-width reader's Back button otherwise.
+func (h *harness) clickBack() {
+	h.t.Helper()
+	for _, s := range h.tt.Texts() {
+		if strings.HasPrefix(s, "Back to ") {
+			h.click(s)
+			return
+		}
+	}
+	h.click("Back")
 }

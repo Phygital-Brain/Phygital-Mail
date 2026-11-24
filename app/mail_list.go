@@ -85,6 +85,9 @@ func displayName(from string) string {
 // column, and (later) the reader.
 type mailPage struct {
 	readerBarW float32 // the open mail's top bar width last frame: it names its answers when wide enough
+	compact    bool    // the list draws beside an open mail: narrow, two-line rows (splitView)
+	inSplit    bool    // the reader's bar draws beside the list (splitView)
+	splitKey   string  // the open mail the narrow list last chose for it
 	a          *App
 
 	devPath string    // dev: the HTML file just written, to copy
@@ -872,6 +875,9 @@ func (p *mailPage) listView(c *ui.Context) {
 	rows := p.shown()
 	ls := p.ls()
 	es := p.entries(rows)
+	if p.compact { // beside an open mail the list shows mail only: the search's people and folders wait for the wide list
+		es = slices.DeleteFunc(slices.Clone(es), func(e listEntry) bool { return e.hit })
+	}
 	p.shownEntries, p.shownRows = es, rows
 	p.purgeDialog(c)
 	p.listHeader(c) // the search's filters while searching; the title bar holds the field
@@ -879,6 +885,24 @@ func (p *mailPage) listView(c *ui.Context) {
 	// the date captions and a search's section headings are headers: never chosen, the keys skip them
 	ls.list.Header = func(i int) bool { return es[i].head != "" || es[i].sect != "" }
 	ls.list.Selected, ls.list.Selection = &ls.cur, &ls.sel
+	// Beside an open mail the list's choice is the open mail: it follows a
+	// step made from the reader's bar, and a step in the list opens its mail.
+	openKey, chosenBefore := "", ls.cur
+	if p.compact {
+		openKey = p.openKey()
+		if openKey != p.splitKey {
+			for j := range es {
+				if i := rowOf(es, j); i >= 0 && rows[i].key() == openKey {
+					ls.cur = j
+					ls.sel.Clear()
+					ls.sel.Add(openKey)
+					break
+				}
+			}
+			p.splitKey = openKey
+		}
+		chosenBefore = ls.cur
+	}
 	act, target := "", []mailItem(nil)
 	padR := theme.MainPadRight - th.Space(2)
 	if goos != "darwin" {
@@ -986,7 +1010,7 @@ func (p *mailPage) listView(c *ui.Context) {
 				}
 			}
 		})
-	}).Grow(1).Padding(0, padR, 0, theme.MainPadLeft).Gap(theme.Stroke) // rows a hairline apart: two chosen ones stay two
+	}).Grow(1).Padding(0, padR, 0, listPadLeft(p.compact)).Gap(theme.Stroke) // rows a hairline apart: two chosen ones stay two
 	if p.devPath != "" { // written off the UI thread; the clipboard needs a frame
 		c.WriteClipboard(p.devPath)
 		p.a.toast(p.devPath)
@@ -1020,6 +1044,12 @@ func (p *mailPage) listView(c *ui.Context) {
 			}
 		}
 	})
+	if p.compact && ls.cur != chosenBefore {
+		if i := rowOf(es, ls.cur); i >= 0 && rows[i].key() != openKey {
+			p.splitKey = rows[i].key()
+			p.open(rows, i)
+		}
+	}
 	if l.Submitted() { // Enter on the chosen row opens it, as a click does
 		if i := rowOf(es, ls.cur); i >= 0 {
 			p.openItem(rows[i])
@@ -1984,4 +2014,13 @@ func (p *mailPage) devHTML(it mailItem) {
 		}
 		p.devPath = path
 	})
+}
+
+// listPadLeft is the list's left inset: the main area's, or a step in beside
+// an open mail, where the column is narrow.
+func listPadLeft(compact bool) float32 {
+	if compact {
+		return theme.SplitListPad
+	}
+	return theme.MainPadLeft
 }
