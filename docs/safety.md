@@ -69,7 +69,7 @@ A plugin that wants to send data out shows **Let the plugin send data?** with th
 
 - **Other programs running as you.** They can read the Keychain key and the Local API token files (`api-token`, `ui-token`) in the data folder.
 - **Malware on the Mac.** It can read what you can read, including opened mail.
-- **A full-access program can approve cards.** A program with full Local API access can answer the Assistant's and plugins' approval cards. The approval card is only a strong guard against the Assistant and plugins, not against another program with the token.
+- **A program that poses as the app window.** Only the app window can answer approval cards, approve an MCP send, or grant a plugin or MCP server. The Local API's full access cannot. But a program running as you can read `ui-token` and connect as the window.
 - **A shared token.** The MCP helper and your own scripts use one token. A program with it can ask for full access, including sending mail and changing settings.
 - **A native plugin.** It runs with all the app's permissions.
 

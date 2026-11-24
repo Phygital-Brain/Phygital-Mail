@@ -12,6 +12,8 @@ ExportAccountsFile
 FetchAttachmentsStream
 ForgetImageFailure
 GetMessageLazyImages
+GrantMCPServer
+GrantPermission
 ImportAccountsFile
 InboxOnly
 InlineImagesStream
@@ -23,6 +25,12 @@ PreviewAccountImportFile
 RawMessageFile
 RecentLog
 ReplaceUIBackend
+ResolveAll
+ResolveApproval
+ResolveApprovalForConversation
+ResolveApprovalWithArgs
+ResolveMCPSend
+ResolveMCPSendAcknowledged
 SendLater
 SenderAvatar
 SetComposeOpen

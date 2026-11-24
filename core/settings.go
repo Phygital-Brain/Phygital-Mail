@@ -348,6 +348,8 @@ func (st Settings) validate(kept []mask.Rule) error {
 		return fmt.Errorf("image retention must be between 0 and %d days", MaxImageRetentionDays)
 	case st.SidebarOrder != "" && !validSidebarOrder(st.SidebarOrder):
 		return fmt.Errorf("invalid sidebar order %q", st.SidebarOrder)
+	case st.RailHidden != "" && slices.ContainsFunc(strings.Split(st.RailHidden, ","), func(id string) bool { return !slices.Contains(RailOptional, id) }):
+		return fmt.Errorf("invalid hidden rail buttons %q", st.RailHidden)
 	case !in(st.ListRowOrder, "", ListRowSender, ListRowSubject):
 		return fmt.Errorf("invalid list row order %q", st.ListRowOrder)
 	case !in(st.BackgroundSync, "", BackgroundSyncInbox, BackgroundSyncAll):

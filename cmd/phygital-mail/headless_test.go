@@ -494,7 +494,7 @@ func TestHeadlessGraphicalEngineOptions(t *testing.T) {
 	if err := c.Call(ctx, "ListApprovals", &approvals, conv.ID); err != nil || len(approvals) != 1 {
 		t.Fatalf("ListApprovals = %+v, %v; events = %v; model requests = %d", approvals, err, rawEvents, llm.Requests())
 	}
-	if err := c.Call(ctx, "ResolveApproval", nil, approvals[0].ID, true); err != nil {
+	if err := uic.Call(ctx, "ResolveApproval", nil, approvals[0].ID, true); err != nil { // approving is the interface's alone
 		t.Fatalf("ResolveApproval: %v", err)
 	}
 	if got := openedURL.Load(); got == nil || *got != "https://example.com/hello" {

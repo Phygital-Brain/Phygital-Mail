@@ -233,6 +233,11 @@ var hidden = map[string]bool{
 // testdata/ui_methods.txt. Every other non-hidden exported method reaches full
 // by default (testdata/full_methods.txt).
 var uiOnly = map[string]bool{
+	// Approving: the user's own yes, given in the interface. A program of the full role
+	// (or one that read api-token) must not approve the Assistant's or a plugin's cards,
+	// an MCP client's send, or grant a plugin or MCP server its permissions.
+	"ResolveApproval": true, "ResolveApprovalWithArgs": true, "ResolveApprovalForConversation": true, "ResolveAll": true,
+	"ResolveMCPSend": true, "ResolveMCPSendAcknowledged": true, "GrantMCPServer": true, "GrantPermission": true,
 	// Remote fetches for the interface's avatars and directory dialog.
 	"SenderAvatar": true, "ContactAvatar": true, "ModelServiceAvatar": true, "PluginReadme": true,
 	// Progress streams for the interface's downloads and directory installs.

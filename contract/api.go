@@ -56,8 +56,6 @@ type API interface {
 	NewConversation(ctx context.Context, kind string, draftID int64) (core.Conversation, error)
 	Ask(ctx context.Context, conversationID int64, input string) (<-chan core.AssistantEvent, error)
 	SubscribeConversation(id int64) (<-chan core.AssistantEvent, func())
-	ResolveApproval(ctx context.Context, id int64, accept bool) error
-	ResolveApprovalWithArgs(ctx context.Context, id int64, accept bool, args json.RawMessage) error
 	ListApprovals(ctx context.Context, conversationID int64) ([]core.Approval, error)
 	Subscribe() (<-chan events.Event, func())
 	RunAction(ctx context.Context, id string, t core.Target, opts core.RunActionOptions) (core.ActionResult, error)
@@ -68,6 +66,9 @@ type API interface {
 // UIAPI extends API with the methods exposed only to RoleUI.
 type UIAPI interface {
 	API
+	// Approving is the user's own yes, in the interface (rpcbind uiOnly).
+	ResolveApproval(ctx context.Context, id int64, accept bool) error
+	ResolveApprovalWithArgs(ctx context.Context, id int64, accept bool, args json.RawMessage) error
 	SetUIForeground(ctx context.Context, on bool) error
 	SetComposeOpen(ctx context.Context, draftIDs []int64) error
 	SetInboxOnly(on bool)

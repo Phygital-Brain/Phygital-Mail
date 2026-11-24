@@ -79,8 +79,6 @@ GetPluginConfig
 GetRawMessage
 GetSettings
 GetThread
-GrantMCPServer
-GrantPermission
 ImageCache
 ImageCacheSize
 ImagesAllowed
@@ -172,12 +170,6 @@ ReorderViews
 RequestMCPSend
 RescanLabels
 RescanSecurity
-ResolveAll
-ResolveApproval
-ResolveApprovalForConversation
-ResolveApprovalWithArgs
-ResolveMCPSend
-ResolveMCPSendAcknowledged
 ResolveOutbox
 RetryRuleRun
 RewriteSelection

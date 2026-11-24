@@ -228,7 +228,7 @@ func TestSettings(t *testing.T) {
 		require.NoError(t, err)
 		out["before"] = before
 		st := core.Settings{Theme: "light", Density: "comfortable", FontSize: 15, BodyFontSize: 17, CollapseQuotes: true, ImageRetentionDays: 14,
-			SidebarOrder: "accounts,labels,views", SidebarAccountsOpen: map[int64]bool{2: true}, ListRowOrder: core.ListRowSubject, ReaderWidth: core.ReaderWidthWide,
+			SidebarOrder: "accounts,labels,views", RailHidden: "junk", SidebarAccountsOpen: map[int64]bool{2: true}, ListRowOrder: core.ListRowSubject, ReaderWidth: core.ReaderWidthWide,
 			SecurityAI: true, RuleAI: true,
 			UILanguage: "en", ReadingLanguage: "de", ReplyLanguage: "reading", NoTranslate: []string{"fr", "es"},
 			LaunchAtLogin: true, BackgroundReceive: core.BackgroundReceiveStopOnClose, ShowTrayIcon: false, UnreadInMenuBar: true,
@@ -323,8 +323,9 @@ func TestRunSkill(t *testing.T) {
 	})
 }
 
+// Approving is the user's own yes, in the interface: the ui role only.
 func TestAskApproval(t *testing.T) {
-	runContract(t, func(t *testing.T, api contract.API, env *coretest.Env) any {
+	runUIContract(t, nil, func(t *testing.T, api contract.UIAPI, env *coretest.Env) any {
 		ctx := t.Context()
 		core.WithUISession(ctx, env.Svc) // an interface to take the approval (ErrNoUI)
 		l := env.LLM(t)

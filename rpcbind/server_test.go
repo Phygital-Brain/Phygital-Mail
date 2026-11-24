@@ -751,13 +751,16 @@ func TestAuditSendSettingsAndGrants(t *testing.T) {
 	cmd, args, env := coretest.MCPCommand(t)
 	var srv core.MCPServer
 	require.NoError(t, full.Call(ctx, "AddMCPServer", &srv, core.MCPServerInput{Name: "fake", Transport: "stdio", Command: cmd, Args: args, Env: env}))
-	require.NoError(t, full.Call(ctx, "GrantMCPServer", nil, srv.ID))
+	// Granting is the user's own yes in the interface: the full role cannot (rpcbind uiOnly).
+	var we *rpc.WireError
+	require.ErrorAs(t, full.Call(ctx, "GrantMCPServer", nil, srv.ID), &we)
+	require.NoError(t, e.Svc.GrantMCPServer(ctx, srv.ID))
 	require.NoError(t, full.Call(ctx, "SetMCPServerEnabled", nil, srv.ID, true))
 	require.NoError(t, full.Call(ctx, "SetMCPToolTrusted", nil, srv.ID, "lookup", true))
 	require.NoError(t, full.Call(ctx, "SetMCPToolTrusted", nil, srv.ID, "lookup", false)) // untrusting: tightening
 
 	require.NoError(t, full.Call(ctx, "InstallPlugin", nil, coretest.PluginFixture(t, "card-demo")))
-	require.NoError(t, full.Call(ctx, "GrantPermission", nil, "card-demo"))
+	require.ErrorAs(t, full.Call(ctx, "GrantPermission", nil, "card-demo"), &we)
 
 	for _, m := range []string{"SetSettings", "GrantMCPServer", "SetMCPToolTrusted", "GrantPermission"} {
 		var we *rpc.WireError
@@ -767,9 +770,7 @@ func TestAuditSendSettingsAndGrants(t *testing.T) {
 	assert.Equal(t, [][]any{
 		{"local_api", "SetSettings", nil, ""},
 		{"local_api", "SetSettings", nil, ""},
-		{"local_api", "GrantMCPServer", srv.ID, ""},
 		{"local_api", "SetMCPToolTrusted", srv.ID, "lookup"},
-		{"local_api", "GrantPermission", nil, "card-demo"},
 	}, auditRows(t, e.DataDir))
 }
 
@@ -787,7 +788,7 @@ func TestAuditGrantFailureStopsCall(t *testing.T) {
 	require.NoError(t, err)
 
 	cmd, args, env := coretest.MCPCommand(t)
-	ungranted, err := e.Svc.AddMCPServer(ctx, core.MCPServerInput{Name: "ungranted", Transport: "stdio", Command: cmd, Args: args, Env: env})
+	_, err = e.Svc.AddMCPServer(ctx, core.MCPServerInput{Name: "ungranted", Transport: "stdio", Command: cmd, Args: args, Env: env})
 	require.NoError(t, err)
 	started, err := e.Svc.AddMCPServer(ctx, core.MCPServerInput{Name: "started", Transport: "stdio", Command: cmd, Args: args, Env: env})
 	require.NoError(t, err)
@@ -813,9 +814,7 @@ func TestAuditGrantFailureStopsCall(t *testing.T) {
 		args   []any
 	}{
 		{"SetSettings", []any{widen}},
-		{"GrantMCPServer", []any{ungranted.ID}},
 		{"SetMCPToolTrusted", []any{started.ID, "lookup", true}},
-		{"GrantPermission", []any{"card-demo"}},
 	} {
 		var we *rpc.WireError
 		require.ErrorAs(t, full.Call(ctx, call.method, nil, call.args...), &we, call.method)

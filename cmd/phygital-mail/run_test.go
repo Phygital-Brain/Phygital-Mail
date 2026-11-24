@@ -308,7 +308,8 @@ func TestCallError(t *testing.T) {
 		args []string
 		want string
 	}{
-		{[]string{"GrantMCPServer", "[999]"}, "mcp_not_found: MCP server not found\n"},
+		{[]string{"SetMCPServerEnabled", "[999,true]"}, "mcp_not_found: MCP server not found\n"},
+		{[]string{"GrantMCPServer", "[999]"}, "-32601: "}, // granting is the interface's alone
 		{[]string{"NoSuchMethod"}, "-32601: "},
 	} {
 		var stdout, stderr bytes.Buffer
