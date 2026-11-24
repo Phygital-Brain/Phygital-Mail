@@ -12,4 +12,4 @@
 
 The **Report an issue** link on the **About** page in **Settings** opens the issue page too.
 
-Issues are public. Leave out passwords, keys and real mail. The maintainer answers within a week.
+Issues are public. Leave out passwords, keys and real mail. The maintainer reads every issue but cannot promise a reply time.

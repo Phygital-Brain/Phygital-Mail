@@ -158,7 +158,7 @@ Quit the app, delete the app, delete `~/Library/Application Support/Phygital Mai
 
 <details><summary><b>Is it fast to start?</b></summary>
 
-Yes. On an Apple M2 Max, the mail list shows about 0.42 s after launch without the encrypted disk, and opening the disk adds about 0.6 s. Reopening the window takes about 25 ms. Memory is about 285 MB over all processes. See [How it works](how-it-works.md#how-fast-and-how-big-it-is).
+Yes. On an Apple M2 Max, the mail list shows about 0.31 s after launch without the encrypted disk, and opening the disk adds about 0.6 s. Reopening the window takes about 25 ms. Memory is about 300 MB over all processes. See [How it works](how-it-works.md#how-fast-and-how-big-it-is).
 
 </details>
 

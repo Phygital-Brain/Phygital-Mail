@@ -10,9 +10,9 @@ Measured with `scripts/procbench` on 2026-11-24, with 2,000 test messages and 3 
 
 | What | Result |
 | --- | --- |
-| Cold start to mail list, without the encrypted disk | about 0.42 s (add about 0.6 s to open the encrypted disk) |
+| Cold start to mail list, without the encrypted disk | about 0.31 s (add about 0.6 s to open the encrypted disk) |
 | Window reopen | about 25 ms |
-| Memory, all processes together | about 285 MB |
+| Memory, all processes together | about 300 MB |
 | Helper processes | 3 |
 
 The Assistant page starts only the first time you open it, so it adds nothing until then. The tables further down are older baselines from the project's history, measured on another Mac (Apple M5 Max). They are kept to show how the numbers changed when the engine moved to its own process. They were not rerun here.

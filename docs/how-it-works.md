@@ -62,10 +62,10 @@ Numbers from `scripts/procbench`, with 2,000 test messages and 3 runs, on an App
 
 | What | Result |
 | --- | --- |
-| Cold start to the mail list, without the encrypted disk | about 0.42 s |
+| Cold start to the mail list, without the encrypted disk | about 0.31 s |
 | Opening the encrypted disk | about 0.6 s more |
 | Reopening the window while the engine runs | about 25 ms |
-| Memory, all processes together | about 285 MB |
+| Memory, all processes together | about 300 MB |
 | Helper processes | 3 |
 
 The Assistant page starts only the first time you open it. New mail on the inbox arrives by IMAP IDLE (push), so there is no wait for a timer. More in [Benchmarks](benchmarks.md).

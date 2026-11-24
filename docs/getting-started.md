@@ -11,7 +11,7 @@ This page is for someone opening Phygital Mail for the first time.
 
 Phygital Mail is a Mac app. You build it from source (see [Set up your computer](setup-computer.md)), then open `Phygital Mail.app` like any other app.
 
-The first time it starts, it makes an encrypted disk image for your mail. The key is random and sits in your macOS Keychain, so you do not type a password. On an Apple M2 Max the start took about 1.2 seconds, and about 0.6 seconds of that was opening the encrypted disk. Without the disk, the mail list showed after about 0.42 seconds. Opening the window again later took about 25 ms. The app used about 285 MB of memory in total, over 3 helper processes. The Assistant page starts only the first time you open it.
+The first time it starts, it makes an encrypted disk image for your mail. The key is random and sits in your macOS Keychain, so you do not type a password. On an Apple M2 Max, opening the encrypted disk took about 0.6 seconds of that first start. Without the disk, the mail list showed after about 0.31 seconds. Opening the window again later took about 25 ms. The app used about 300 MB of memory in total, over 3 helper processes. The Assistant page starts only the first time you open it.
 
 With no account yet, the app shows the first-run screen.
 

@@ -2,7 +2,7 @@
 
 This page is for developers and curious readers who want to measure how fast Phygital Mail syncs mail and raises a notification. The speed of the whole app (start, window, memory) is on [Process benchmark](process-benchmark.md).
 
-![A blue panel shows the app starts in 0.42 s, next to panels for 25 ms to reopen, 285 MB of memory and 57 MB for the whole app.](images/speed.png)
+![A blue panel shows the app starts in 0.31 s, next to panels for 25 ms to reopen, 300 MB of memory and 57 MB for the whole app.](images/speed.png)
 
 Benchmarks run entirely in-process against fake IMAP and SMTP servers (`core/internal/testmail`) with a mocked keychain and loopback-only HTTP. They never contact external mail providers or DNS, have no CI pass/fail thresholds, and keep no checked-in baseline files.
 
@@ -129,7 +129,7 @@ For PRs touching background sync, `IDLE`, event delivery, or notifications, comp
 
 ## What the whole app measures
 
-The two benchmarks above run inside Go tests. For the finished app, `scripts/procbench` measured, with 2,000 test messages and 3 runs: a cold start to the mail list in about 0.42 s without the encrypted disk (about 0.6 s more to open the disk), a window reopen in about 25 ms, and about 285 MB of memory over all processes (3 helper processes). Details: [Process benchmark](process-benchmark.md).
+The two benchmarks above run inside Go tests. For the finished app, `scripts/procbench` measured, with 2,000 test messages and 5 runs (2026-11-24): a cold start to the mail list in about 0.31 s without the encrypted disk (about 0.6 s more to open the disk), a window reopen in about 25 ms, and about 300 MB of memory over all processes (3 helper processes). Details: [Process benchmark](process-benchmark.md).
 
 ## What we tested
 

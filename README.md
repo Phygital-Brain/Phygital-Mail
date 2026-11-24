@@ -152,9 +152,9 @@ More in the [Glossary](docs/glossary.md).
 - Connect other AI apps through the MCP server, with 16 tools. See [Connect your AI](docs/connect-your-ai.md) and [Tools](docs/tools.md).
 - Extend it with plugins and extra MCP servers. See [Add-ons](docs/addons.md).
 - Check senders with the authentication results your provider adds. See [Sender security](docs/sender-security.md).
-- Speed. On an Apple M2 Max, a cold start to the mail list took about 0.42 s without the encrypted disk, and about 0.6 s more to open it. Reopening the window took about 25 ms.
+- Speed. On an Apple M2 Max, a cold start to the mail list took about 0.31 s without the encrypted disk, and about 0.6 s more to open it. Reopening the window took about 25 ms.
 
-![A blue panel shows the app starts in 0.42 s, next to panels for 25 ms to reopen, 285 MB of memory and 57 MB for the whole app.](docs/images/speed.png)
+![A blue panel shows the app starts in 0.31 s, next to panels for 25 ms to reopen, 300 MB of memory and 57 MB for the whole app.](docs/images/speed.png)
 
 ![A wall lists 21 things it can do for safety and privacy.](docs/images/features-safety-and-privacy.png)
 

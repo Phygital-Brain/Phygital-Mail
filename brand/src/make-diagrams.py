@@ -75,9 +75,9 @@ page("encryption", 900, f"""
 page("speed", 900, """
 <style>.g{display:grid;grid-template-columns:1.6fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:20px;height:100%}.n{font-size:72px}.s{font-size:26px;font-weight:600;margin-top:10px}</style>
 <div class="g">
- <div class="f blue" style="grid-row:span 3;display:flex;flex-direction:column;justify-content:space-between"><div class="d" style="font-size:72px">Starts in</div><div class="d" style="font-size:220px;line-height:.8">0.42<span style="font-size:100px">s</span></div></div>
+ <div class="f blue" style="grid-row:span 3;display:flex;flex-direction:column;justify-content:space-between"><div class="d" style="font-size:72px">Starts in</div><div class="d" style="font-size:220px;line-height:.8">0.31<span style="font-size:100px">s</span></div></div>
  <div class="f card"><div class="d n" style="color:#7FA9FF">25 ms</div><div class="s">to reopen</div></div>
- <div class="f paper"><div class="d n">285 MB</div><div class="s">of memory</div></div>
+ <div class="f paper"><div class="d n">300 MB</div><div class="s">of memory</div></div>
  <div class="f card"><div class="d n" style="color:#7FA9FF">57 MB</div><div class="s">the whole app</div></div>
 </div>""")
 

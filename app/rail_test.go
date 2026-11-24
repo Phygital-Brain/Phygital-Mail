@@ -14,6 +14,16 @@ func TestRailFolderButtons(t *testing.T) {
 		_ = h.env.IMAP(accs[0].ID).User.Create(name, nil)
 	}
 	h.syncNow(accs[0])
+	// The window learns the new folders on its next refresh; click only once
+	// it knows all four, or a button opens the fallback (the inbox).
+	h.waitMail("the sent, drafts, junk and trash folders", func() bool {
+		for _, role := range []string{"sent", "drafts", "junk", "trash"} {
+			if _, ok := h.app.roleRoute(role); !ok {
+				return false
+			}
+		}
+		return true
+	})
 	h.tt.Frame()
 	for label, role := range map[string]string{"Sent": "sent", "Drafts": "drafts", "Junk": "junk", "Trash": "trash"} {
 		h.click(label)
