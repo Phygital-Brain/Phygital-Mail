@@ -11,7 +11,7 @@ if (Boolean(provisioningProfile) !== Boolean(entitlements)) {
 export default {
   name: "Phygital Mail",
   identifier: "io.phygital.mail",
-  version: "1.39.3", // x-release-please-version
+  version: "0.1.0", // x-release-please-version
   copyright: "© 2026 Phygital Mail",
   icon: "assets/icon.png",
   main: "./cmd/phygital-mail",
@@ -32,5 +32,10 @@ export default {
     notarize: env.NOTARY_KEYCHAIN ? { keychainProfile: "notary", keychain: env.NOTARY_KEYCHAIN } : undefined,
   },
   windows: { signCommand: env.WINDOWS_SIGN_COMMAND },
-  // Phygital Mail: no update feed. Updates come from a local rebuild (see README).
+  // Updates from GitHub Releases, signed with our own key (mygo keygen), not Apple.
+  // The secret key stays out of the repo: MYGO_UPDATER_PRIVATE_KEY at build time (docs/updates.md).
+  updates: {
+    publicKey: "saDa1PkKoawOIO2m/SH4YcdLvAiDtTs29ivW51yLgPY=",
+    github: "Phygital-Brain/Phygital-Mail",
+  },
 };

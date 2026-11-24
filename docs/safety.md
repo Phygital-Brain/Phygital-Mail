@@ -83,7 +83,7 @@ Do not post it in a public issue. Use a private GitHub security advisory on the 
 
 ## What we tested
 
-We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The test suite confirms that a program with the full Local API role cannot approve or grant, and `govulncheck` found no known vulnerabilities in the Go dependencies. No outside audit was done.
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, on 2026-11-24, with fake mail servers only. The test suite confirms that a program with the full Local API role cannot approve or grant, and `govulncheck` found no known vulnerabilities in the Go dependencies. No outside audit was done.
 
 Phygital Mail is free software under AGPL-3.0, based on Godwit (Apache-2.0), and **Settings › About** shows both. We did not test a real mailbox, a real attacker, or other programs reading the Keychain key.
 

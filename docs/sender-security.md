@@ -125,7 +125,7 @@ control flow only.
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
 - Tested with made-up messages. Not tested: real mail from real providers, accuracy on real phishing, and the AI content scan with a real model.
 
 ## What next

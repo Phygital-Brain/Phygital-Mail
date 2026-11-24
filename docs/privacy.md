@@ -8,7 +8,7 @@ Contents: [What leaves your computer](#what-leaves-your-computer), [Encryption a
 
 - **Mail server traffic.** The app talks to your mail provider to read and send mail. That is its job.
 - **The AI model you pick.** Assistant and the other AI features send text to the model service you choose. Apple Intelligence and system translation run on the Mac and send nothing out. With no model set up, nothing goes to a model.
-- **Update checks.** A build from this repository has no update feed, so it sends no update checks. See [Updates](updates.md).
+- **Update checks.** The app asks GitHub for the latest release, about a minute after start and then every 6 hours. GitHub sees your IP address, as with any download. No account and no mail data are sent. You can turn off automatic checks in the update window. See [Updates](updates.md).
 - **Remote images.** Loaded only when you allow it. The default is **Ask each time**. Tracking pixels are always blocked.
 - **Sender logos and avatars.** Loading them may contact the sender's website and Gravatar. They follow the **Remote images** setting.
 - **Sender checks.** Only public DNS questions for DKIM keys and DMARC policy. No message text.
@@ -83,7 +83,7 @@ Mail on the server stays. Delete it with your mail provider. Details: [Where you
 
 ## What we tested
 
-We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The list of outside connections comes from reading the code, so a connection the review missed would not show here.
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, on 2026-11-24, with fake mail servers only. The list of outside connections comes from reading the code, so a connection the review missed would not show here.
 
 We did not test a real mailbox, the log folder `~/Library/Logs/Phygital Mail`, or the masking log location (both marked "not confirmed" above).
 

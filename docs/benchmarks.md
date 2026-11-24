@@ -133,7 +133,7 @@ The two benchmarks above run inside Go tests. For the finished app, `scripts/pro
 
 ## What we tested
 
-We measured the `procbench` numbers on macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The example output of `BenchmarkSyncRound` and `BenchmarkNotifyLatency` comes from an Apple M5 Max, and we did not rerun it on the M2 Max, so it shows the format only.
+We measured the `procbench` numbers on macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, on 2026-11-24, with fake mail servers only. The example output of `BenchmarkSyncRound` and `BenchmarkNotifyLatency` comes from an Apple M5 Max, and we did not rerun it on the M2 Max, so it shows the format only.
 
 We did not test a real mailbox, real providers, or any run that gates a release (there are no pass or fail thresholds).
 

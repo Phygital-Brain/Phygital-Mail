@@ -52,7 +52,7 @@ Use a private GitHub security advisory on `Phygital-Brain/phygital-mail`, not a 
 
 <details><summary><b>Does it send my data anywhere?</b></summary>
 
-Only where you point it. It talks to your mail provider and the AI model service you pick. Remote images load only when you allow them. A build from this repository sends no update checks. See [Privacy](privacy.md).
+Only where you point it. It talks to your mail provider and the AI model service you pick. Remote images load only when you allow them. It also asks GitHub if a new version exists. See [Privacy](privacy.md).
 
 </details>
 
@@ -146,7 +146,7 @@ It was tested on macOS 27.2 on an Apple M2 Max. The build described in the repos
 
 <details><summary><b>How do I update?</b></summary>
 
-You update by building the app again from a newer version of the code. A build from this repository has no update feed, so it never updates itself. See [Updates](updates.md).
+The app checks GitHub Releases for a new version and offers to install it. It installs only updates signed with our key. You can also build again from newer code. See [Updates](updates.md).
 
 </details>
 
@@ -234,7 +234,7 @@ It has no outside audit, was tested only on fake servers, and cannot protect aga
 
 ## What we tested
 
-We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. Each answer comes from the code, the screen texts, or the page it links to.
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, on 2026-11-24, with fake mail servers only. Each answer comes from the code, the screen texts, or the page it links to.
 
 We did not test a real mailbox, Intel Macs, or any system other than macOS.
 

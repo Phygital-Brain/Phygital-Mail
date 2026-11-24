@@ -31,7 +31,7 @@ The Wanted and Maybe items come from a code and security checkup of the project.
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only. None of the listed items is built, so none was tested.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only. None of the listed items is built, so none was tested.
 - Done since the first checkup: approvals work only from the app window, and the `govulncheck` scan (2026-11-24) found no known vulnerabilities.
 
 ## What next

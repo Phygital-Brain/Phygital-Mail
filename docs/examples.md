@@ -88,7 +88,7 @@ Two rule actions use the model: *have Assistant draft a reply*, and *have Assist
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
 - The tools behind each prompt (see [Tools](tools.md)) were tested with scripted clients and a scripted model.
 - Not tested: how well a real model understands each prompt.
 

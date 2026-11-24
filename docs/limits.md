@@ -95,8 +95,8 @@ This page is for anyone who wants to know what Phygital Mail does not do, and wh
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
-- The limits come from the code and the design notes (ADR), checked on macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
+- The limits come from the code and the design notes (ADR), checked on macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
 - **Not tested: real mailboxes**, and systems other than macOS 27.2 on Apple silicon.
 
 ## What next

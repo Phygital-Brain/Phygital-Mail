@@ -93,7 +93,7 @@ The window and the engine (the "backend") are two processes. Closing the window 
 
 ## Update by rebuilding
 
-This build has no update feed, so you update by building again (see [Updates](updates.md)).
+The app updates itself from GitHub Releases (see [Updates](updates.md)). If you build from source, you can also update by building again:
 
 1. Quit Phygital Mail. Use **Quit** from the menu.
 2. In the repository, get the version you want.
@@ -119,7 +119,7 @@ Other macOS files, such as notification permissions, were not checked. Not confi
 
 ## What we tested
 
-We wrote these steps from the code and the build files on macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The build and removal steps are not tested on a clean Mac, and no real mailbox was tested.
+We wrote these steps from the code and the build files on macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, on 2026-11-24, with fake mail servers only. The build and removal steps are not tested on a clean Mac, and no real mailbox was tested.
 
 ## What next
 

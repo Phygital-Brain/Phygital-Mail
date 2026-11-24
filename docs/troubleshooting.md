@@ -313,7 +313,7 @@ Open an issue at [github.com/Phygital-Brain/phygital-mail/issues](https://github
 
 ## What we tested
 
-We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The messages in quotes come from `internal/i18n/en.json` and the code, and we made most failures on purpose with fake servers.
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, on 2026-11-24, with fake mail servers only. The messages in quotes come from `internal/i18n/en.json` and the code, and we made most failures on purpose with fake servers.
 
 We did not test failures that only a real provider produces, such as rate limits, a locked account, or a server that changes its certificate.
 

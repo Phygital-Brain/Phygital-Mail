@@ -50,7 +50,7 @@ Two other problems were fixed in the review: a second profile could open your re
 
 ## What we tested
 
-The review of 2026-11-23 and the `govulncheck` run of 2026-11-24 used macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, and fake mail servers only. Finding 2 changed after the approvals rule moved to the app window.
+The review of 2026-11-23 and the `govulncheck` run of 2026-11-24 used macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, and fake mail servers only. Finding 2 changed after the approvals rule moved to the app window.
 
 We did not test a real mailbox, an outside audit, `bun audit`, or the review parts listed under "Not audited yet".
 

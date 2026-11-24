@@ -92,7 +92,7 @@ For the decisions behind this design, start with ADR 0002 (single owner and Loca
 
 ## What we tested
 
-We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The message paths and the folder map come from the code, and the speed numbers come from `scripts/procbench`.
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, on 2026-11-24, with fake mail servers only. The message paths and the folder map come from the code, and the speed numbers come from `scripts/procbench`.
 
 We did not test a real mailbox, other Mac models, or other mailbox sizes.
 

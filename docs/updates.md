@@ -6,6 +6,7 @@ This page is for anyone who wants to know how Phygital Mail gets a new version.
 - [Update by hand](#update-by-hand)
 - [Stay on one version](#stay-on-one-version)
 - [Go back to an older version](#go-back-to-an-older-version)
+- [For maintainers: publish a release](#for-maintainers-publish-a-release)
 - [What an update never touches](#what-an-update-never-touches)
 
 ## What the app does by itself
@@ -14,10 +15,12 @@ The app includes the MyGo updater plugin. Every build that is not a Microsoft St
 
 The app also reads the update source on its own schedule. It asks once about a minute after start and then every 6 hours. If a newer version exists, an **Update Available** card shows above **Settings** with the version number. When an update already installed itself, the card says **Relaunch to Update**. In **Settings**, **About** shows **Check for Updates**, which becomes **Update to {version}** when a newer version is known. The **Phygital Mail** menu in the window also has **Check for Updates**.
 
-> [!IMPORTANT]
-> A build made from this repository has no update feed. `mygo.config.ts` says so in a comment: "no update feed. Updates come from a local rebuild". The MyGo updater turns on only when the build has an update feed and signing key. Without them, the app never installs a new version by itself. What the **Check for Updates** window says in this case was not tested.
+The update source is the [GitHub Releases](https://github.com/Phygital-Brain/Phygital-Mail/releases) of this repository (`updates` in `mygo.config.ts`). Each release has the app as a `.tar.gz` file and a small update file for each platform, with the version, the release notes and a signature.
 
-So the daily GitHub check exists in the code, but your build does not use it unless it was built with an update feed.
+> [!IMPORTANT]
+> The app installs an update only if its signature matches the public key built into the app. We sign updates with our own key, not with Apple. So a changed or fake download is refused, even though the app has no Apple signature.
+
+Not tested yet: a full update from one published release to the next. The first release will be the first real test.
 
 ## Update by hand
 
@@ -33,9 +36,7 @@ One more rule protects you here. The window and the engine must run the same ver
 
 ## Stay on one version
 
-In this build you do not need to do anything. It stays on the version you built until you build again. Do not rebuild from a newer commit, and the app does not change.
-
-If you do run a build that has an update feed, the updater window lets you skip a version. The skipped version is saved in `updater.json`. You can also turn off automatic checks there. The exact labels of that window were not tested.
+When a new version shows, the update window lets you skip it. The skipped version is saved in `updater.json`. You can also turn off automatic checks and automatic installs there. The exact labels of that window were not tested.
 
 ## Go back to an older version
 
@@ -56,10 +57,20 @@ When a newer app opens the old data, it upgrades the database in place. That is 
 
 See [Where your data lives](where-your-data-lives.md) for the full list.
 
+## For maintainers: publish a release
+
+1. Add a `## x.y.z` section to `CHANGELOG.md`, and set `version` in `mygo.config.ts` to the same number. The section becomes the release notes.
+2. Build with the secret update key: `MYGO_UPDATER_PRIVATE_KEY="$(cat path/to/mygo-update.key)" go tool mygo build -upload`. It makes a draft GitHub release tagged `vx.y.z`, with the app, the update files and their signatures.
+3. Check the draft, then publish it. Installed apps see the newest published release.
+
+The secret key lives only in the maintainer's password manager (and in CI secrets, if a release workflow is added). Never put it in the repository. If it is lost, installed apps can never update again. Anyone who has it can ship code to every user.
+
+The repository must be public, because installed apps read the releases without signing in.
+
 ## What we tested
 
 We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
-Not tested: an update from a build that has an update feed, and going back to an older version.
+We built the app with the update key and checked that the build writes the update files. Not tested: a full update between two published releases, and going back to an older version.
 
 ## What next
 

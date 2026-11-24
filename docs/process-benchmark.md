@@ -276,7 +276,7 @@ Decision: closing the window hides the UI, which exits after 5 minutes hidden; s
 
 ## What we tested
 
-We measured the latest results on macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only (the in-process loopback servers that `procbench` starts). We did not rerun the older baseline tables.
+We measured the latest results on macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, on 2026-11-24, with fake mail servers only (the in-process loopback servers that `procbench` starts). We did not rerun the older baseline tables.
 
 We did not test the Windows and Linux commands on this page, a real mailbox, or mailboxes larger than the heavy scale.
 

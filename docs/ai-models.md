@@ -147,7 +147,7 @@ Deleting a service removes its key from the Keychain.
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
 - Tested with scripted fake model services. Not tested: a real API key, the ChatGPT and SuperGrok sign-in, Apple Intelligence, the local recognition model download, and on-device translation.
 
 ## What next

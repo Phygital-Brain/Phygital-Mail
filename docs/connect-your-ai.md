@@ -163,7 +163,7 @@ See [Troubleshooting](troubleshooting.md) for more.
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
 - Tested with scripted clients against a fake mailbox. Not tested: the real Claude, Claude Code, ChatGPT (Codex), Antigravity and Grok apps, and their current config file formats.
 
 ## What next

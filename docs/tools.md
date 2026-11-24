@@ -142,7 +142,7 @@ The rules around it:
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
 - Not tested: a connected AI app talking to the **Send this email?** window by hand.
 
 <!-- image to add: send-this-email.png (The Send this email? window showing a draft to Sam at example.org, the First time mark, and the Send button and the way to decline.) -->

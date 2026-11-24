@@ -166,7 +166,7 @@ A draft the Assistant wrote shows **Draft · not sent yet** with **Open in compo
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
 - Tested with a scripted model, not a real one. Not tested: answer quality with a real model, a real mailbox, and any cloud model service.
 
 ## What next

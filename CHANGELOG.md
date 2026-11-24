@@ -2,8 +2,12 @@
 
 ## Unreleased
 
-Everything below was done on the `phygital-mail` branch after the fork from Godwit. No Phygital Mail release has been tagged yet.
+## 0.1.0
 
+The first Phygital Mail release. Everything below was done after the fork from Godwit.
+
+- The app updates itself from GitHub Releases. It installs only updates signed with our own key (2026-11-24).
+- Cold start is about 20% faster: the engine opens your mail while the Mac's window system starts (2026-11-24).
 - Security: only the app window can approve Assistant cards, MCP sends and plugin or MCP server grants. A program with the Local API full role can no longer do these (2026-11-24).
 - Security: updated the Excel library (excelize) to v2.11.1, which fixes 10 known vulnerabilities reached through Excel attachments (2026-11-24).
 - Added tests for the rail's folder buttons and for hiding one (2026-11-24).

@@ -148,7 +148,7 @@ You grant a plugin's permissions, or approve an MCP server, only in the Phygital
 
 ## What we tested
 
-- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- macOS 27.2 on Apple M2 Max, Phygital Mail 0.1.0, 2026-11-24, with fake mail servers only.
 - Tested with test plugins and a scripted MCP server. Not tested: plugins from the reviewed directory over the network, real third-party MCP servers, and native plugins on a clean Mac.
 
 ![The plugins page with the Installed list, one plugin marked Native, one marked Needs approval, and its switch to enable it.](images/plugins-page.png)
