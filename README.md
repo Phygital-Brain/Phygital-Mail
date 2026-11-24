@@ -64,7 +64,7 @@ Free and open source under the AGPL-3.0 license. Use it, fork it and change it, 
 <table align="center">
 <tr>
 <td align="center"><img src="docs/images/main-window.png" alt="The mail window: the side rail on the left, the mail list in the middle and the reader on the right." width="420"><br><sub>The mail window: side rail, list and reader.</sub></td>
-<td align="center"><img src="docs/images/screenshot-assistant.png" alt="The Assistant page: a chat with the Assistant, and an approval card that asks you before it runs a tool." width="420"><br><sub>The Assistant asks before it runs a tool.</sub></td>
+<td align="center"><img src="docs/images/draft-approval.png" alt="A draft written by an AI program, waiting for your approval before it is sent." width="420"><br><sub>AI drafts wait for your OK before they send.</sub></td>
 </tr>
 </table>
 
