@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- A new setup window in the brand's night and blue: a large "Bring your mail in" title in the brand's display face, four facts (encrypted by default, straight to your server, passwords in the system keychain, the AI you pick), and on the right one question, the six popular providers, and links to more providers, another mail server and import (2026-11-24).
 - Every account page has one **Delete…** button under Export and delete. It asks what to delete: only this account, or everything. Everything signs out of every account, deletes all mail, passwords and keys from this computer, and restarts the app empty (2026-11-24).
 - Export on an account page saves only that account's settings (2026-11-24).
 - The side menu shows only the folder buttons your accounts have: no Junk button for an account without a Junk folder (2026-11-24).

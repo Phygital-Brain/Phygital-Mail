@@ -45,7 +45,7 @@ func TestOnboardingGraph(t *testing.T) {
 	o := h.firstRun()
 
 	// Non-Outlook providers never offer Microsoft Graph.
-	h.click("Other Mail")
+	h.clickOther()
 	if _, open := h.tt.Find("IMAP server"); !open {
 		h.click("Set up servers manually")
 	}

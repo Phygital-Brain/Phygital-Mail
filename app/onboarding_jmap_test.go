@@ -27,7 +27,7 @@ func experimentalJMAP(e *coretest.Env) {
 func TestOnboardingJMAP(t *testing.T) {
 	h := newHarness(t, experimentalJMAP)
 	o := h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", "new@example.com")
 	in := h.env.StartJMAPServers(h.t, "new@example.com")
 	if _, open := h.tt.Find("IMAP server"); !open {
@@ -67,7 +67,7 @@ func TestOnboardingJMAPAPIToken(t *testing.T) {
 	h := newHarness(t, experimentalJMAP)
 	h.firstRun()
 	h.see("Fastmail") // listed, with its JMAP entry's API token preset
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", "new@example.com")
 	in := h.env.StartJMAPServers(h.t, "new@example.com")
 	if _, open := h.tt.Find("IMAP server"); !open {
@@ -106,7 +106,7 @@ func TestOnboardingJMAPNoSubmission(t *testing.T) {
 	}
 	h.env.JMAP(seed.ID).DisableSubmission()
 
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", "nosend@example.com")
 	if _, open := h.tt.Find("IMAP server"); !open {
 		h.click("Set up servers manually")
@@ -173,7 +173,7 @@ func TestSettingsJMAPAPITokenAccount(t *testing.T) {
 func TestOnboardingNoJMAPByDefault(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	if _, open := h.tt.Find("IMAP server"); !open {
 		h.click("Set up servers manually")
 	}

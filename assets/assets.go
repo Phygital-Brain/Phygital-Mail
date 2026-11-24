@@ -12,3 +12,11 @@ var Logo []byte
 //
 //go:embed icon.png
 var Icon []byte
+
+// DisplayFont is Anybody (SIL Open Font License 1.1, fonts/Anybody-OFL.txt),
+// its widest, blackest instance cut from the variable font and subset to
+// Latin, Greek and Cyrillic: the brand's display face, for the setup
+// window's title.
+//
+//go:embed fonts/anybody-black-wide.ttf
+var DisplayFont []byte

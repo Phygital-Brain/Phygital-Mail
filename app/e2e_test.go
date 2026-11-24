@@ -18,7 +18,7 @@ func TestE2EOnboardToReply(t *testing.T) {
 	plaintext(t)
 	h := newHarness(t)
 	h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", "new@example.com")
 	h.manualServers()
 	h.fill("Password", "secret")

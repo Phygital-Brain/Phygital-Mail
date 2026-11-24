@@ -6,7 +6,7 @@ var names = []string{"mail", "router", "user", "sparkles", "sliders-horizontal",
 	"square-pen", "pen-line", "reply", "reply-all", "forward", "archive", "trash-2", "star", "mail-open", "mail-forbid", "search", "inbox",
 	"folder", "send", "file-pen", "paperclip", "play", "plus", "x", "check", "chevron-down", "chevron-right", "font-size", "expand-up-down",
 	"triangle-alert", "loader", "copy", "external-link", "eye", "eye-off", "image-off", "bold", "italic", "link", "list",
-	"list-ordered", "quote", "undo-2", "refresh-cw", "circle-check", "circle-x", "circle-alert", "shield", "shield-check", "puzzle", "lock", "monitor",
+	"list-ordered", "quote", "undo-2", "refresh-cw", "circle-check", "circle-x", "circle-alert", "shield", "shield-check", "puzzle", "lock", "key", "open-source", "chevron-up", "monitor",
 	"globe", "languages", "file-text", "wand-sparkles", "download", "ellipsis", "component", "spam", "outbox", "settings", "cpu", "brain-4", "info", "tag", "filter", "grip", "quill-pen", "code", "save", "printer",
 	"vip-diamond", "question", "skull", "mail-unread", "time", "at", "contacts", "flask", "sun", "moon", "menu"}
 

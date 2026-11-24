@@ -27,7 +27,7 @@ func experimentalPOP3(e *coretest.Env) {
 // openServers opens the server form for a new address.
 func (h *harness) openServers(email string) *onboarding {
 	o := h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", email)
 	if _, open := h.tt.Find("IMAP server"); !open {
 		h.click("Set up servers manually")

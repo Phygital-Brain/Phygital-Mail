@@ -70,9 +70,9 @@ func TestOnboardingPasswordFlow(t *testing.T) {
 	plaintext(t)
 	h := newHarness(t)
 	h.firstRun()
-	h.see("Bring your mail in")
+	h.see(strings.ToUpper(i18n.T("onboarding.headline")))
 	h.see(i18n.T("onboarding.promise.keychain"))
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", "new@example.com")
 	h.manualServers()
 	h.fill("Password", "secret")
@@ -137,7 +137,12 @@ func TestOnboardingProviderEmail(t *testing.T) {
 		t.Run(p.ID, func(t *testing.T) {
 			h := newHarness(t)
 			o := h.firstRun()
-			h.click(tileName(p))
+			h.click(i18n.T("onboarding.more_providers")) // the less used providers wait behind it
+			if p.ID == "other" {
+				h.clickOther()
+			} else {
+				h.click(tileName(p))
+			}
 			want := ""
 			if len(p.Domains) > 0 {
 				want = "@" + p.Domains[0]
@@ -277,7 +282,7 @@ func TestSecretZeroWidthCharacters(t *testing.T) {
 func TestOnboardingPasswordVisibility(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Password", "typed-secret")
 	h.click("Show password")
 	h.see("Hide password")
@@ -606,6 +611,7 @@ func TestOnboardingClientFile(t *testing.T) {
 	h.click("Choose file…")
 	h.see("Imported")
 	h.click("← Use another address")
+	h.click(i18n.T("onboarding.more_providers"))
 	h.click("QQ Mail")
 	h.click("← Use another address")
 	h.click("Gmail")
@@ -658,7 +664,7 @@ func TestAddAccountSheet(t *testing.T) {
 	h, _ := withAccount(t)
 	h.app.openAddAccount()
 	h.see("Add account")
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", "second@example.com")
 	h.manualServers()
 	h.fill("Password", "secret")
@@ -704,7 +710,7 @@ func TestAddAccountSheet(t *testing.T) {
 func (h *harness) toDone(email string) *onboarding {
 	h.t.Helper()
 	o := h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", email)
 	h.manualServers()
 	h.fill("Password", "secret")
@@ -775,7 +781,7 @@ func TestOnboardingSyncRangeRetry(t *testing.T) {
 func TestOnboardingSettingsErrors(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", "new@example.com")
 	h.fill("Password", "secret")
 	h.click("Connect")
@@ -849,7 +855,7 @@ func TestOnboardingDoneBadgeUsesSuccessTokens(t *testing.T) {
 func TestOnboardingManualLabels(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	if _, open := h.tt.Find("IMAP server"); !open {
 		h.click("Set up servers manually")
 	}
@@ -879,6 +885,7 @@ func TestOnboardingEmailRowRingsOnFocus(t *testing.T) {
 func TestOnboardingFeishuLarkTile(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
+	h.click(i18n.T("onboarding.more_providers"))
 	h.see("Feishu/Lark Mail")
 	if lark, _ := auth.ByID("lark"); listed(lark) {
 		t.Fatal("Lark has a tile of its own")
@@ -910,6 +917,7 @@ func TestOnboardingFeishuLarkTileAfterDetection(t *testing.T) {
 	lark, _ := auth.ByID("lark")
 	o.email = "a@corp.example"
 	o.found(lark, o.email) // detected on the pick screen
+	h.click(i18n.T("onboarding.more_providers"))
 	h.click("Feishu/Lark Mail")
 	if o.prov.ID != "lark" || o.imapHost != "imap.larksuite.com" {
 		t.Fatalf("tile chose %s on %s for a Lark address", o.prov.ID, o.imapHost)
@@ -919,7 +927,7 @@ func TestOnboardingFeishuLarkTileAfterDetection(t *testing.T) {
 func TestOnboardingOtherTileFillsDetectedServers(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 	o.email = "a@corp.example"
 
 	// A blind guess leaves the manual fields empty.
@@ -950,7 +958,7 @@ func TestOnboardingOtherTileFillsDetectedServers(t *testing.T) {
 func TestOnboardingOtherTileClearsServersOfPreviousAddress(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 
 	o.email = "a@corp.example"
 	o.detectedSrc = auth.SourceMX
@@ -982,7 +990,7 @@ func TestOnboardingOtherTileClearsServersOfPreviousAddress(t *testing.T) {
 func TestOnboardingOtherTileConnectWaitsForDetection(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 
 	o.email, o.secret = "a@corp.example", "secret"
 	o.detectedSrc = auth.SourceMX
@@ -1004,7 +1012,7 @@ func TestOnboardingOtherTileConnectWaitsForDetection(t *testing.T) {
 func TestOnboardingOtherTileAppliesServersWithSameIMAPHost(t *testing.T) {
 	h := newHarness(t)
 	o := h.firstRun()
-	h.click("Other Mail")
+	h.clickOther()
 
 	imap := auth.Server{Host: "mail.example", Port: 993, Security: core.SecurityTLS}
 	o.email = "a@one.example"
@@ -1079,7 +1087,7 @@ func TestAddAccountSheetNewAccountOffersDefaultSender(t *testing.T) {
 	plaintext(t)
 	h, first := withAccount(t)
 	h.app.openAddAccount()
-	h.click("Other Mail")
+	h.clickOther()
 	h.fill("Email address", "second@example.com")
 	h.manualServers()
 	h.fill("Password", "secret")
@@ -1110,20 +1118,20 @@ func TestAddAccountSheetNewAccountOffersDefaultSender(t *testing.T) {
 }
 
 // The pick step is the design's: Continue beside the address field, and the
-// import button on the line that introduces the providers.
+// import link on the line of Other mail server, under the providers.
 func TestOnboardingPickStepRows(t *testing.T) {
 	h := newHarness(t)
 	h.firstRun()
-	h.see("Bring your mail in")
+	h.see(i18n.T("onboarding.pick.question"))
 	field, ok1 := h.tt.Find("Email address")
 	next, ok2 := h.tt.Find("Continue")
 	if !ok1 || !ok2 || next.X < field.X+field.W || next.Y > field.Y+field.H || next.Y+next.H < field.Y {
 		t.Errorf("Continue %v (found %v) is not beside the address field %v (found %v)", next, ok2, field, ok1)
 	}
-	intro, ok1 := h.tt.Find("or pick a provider")
+	other, ok1 := h.tt.Find(i18n.T("onboarding.other_server"))
 	imp, ok2 := h.tt.Find("Import accounts…")
-	if !ok1 || !ok2 || imp.X < intro.X+intro.W || imp.Y > intro.Y+intro.H || imp.Y+imp.H < intro.Y {
-		t.Errorf("the import button %v (found %v) is not on the line of %v (found %v)", imp, ok2, intro, ok1)
+	if !ok1 || !ok2 || imp.X < other.X+other.W || imp.Y > other.Y+other.H || imp.Y+imp.H < other.Y {
+		t.Errorf("the import link %v (found %v) is not on the line of %v (found %v)", imp, ok2, other, ok1)
 	}
 }
 
@@ -1154,4 +1162,30 @@ func TestOnboardingCheckFailureActionsFootTheCard(t *testing.T) {
 	if got, want := retype.X+retype.W, last.X+last.W; math.Abs(float64(got-want)) > 1 { // the steps' text fills the card's width
 		t.Errorf("the actions end at %v, the steps at %v", got, want)
 	}
+}
+
+// The setup window lists the popular providers first; the others wait behind
+// More providers, and Fewer providers hides them again.
+func TestOnboardingMoreProviders(t *testing.T) {
+	h := newHarness(t)
+	h.firstRun()
+	h.see("Gmail")
+	if h.tt.HasText("QQ Mail") {
+		t.Fatal("QQ Mail shows before More providers")
+	}
+	h.click(i18n.T("onboarding.more_providers"))
+	h.see("QQ Mail")
+	h.click(i18n.T("onboarding.fewer_providers"))
+	h.until("QQ Mail hidden again", func() bool { return !h.tt.HasText("QQ Mail") })
+}
+
+// clickOther opens manual setup: the setup window's Other mail server link,
+// or the add-account sheet's Other Mail tile.
+func (h *harness) clickOther() {
+	h.t.Helper()
+	if h.tt.HasText(i18n.T("onboarding.other_server")) {
+		h.click(i18n.T("onboarding.other_server"))
+		return
+	}
+	h.click("Other Mail")
 }

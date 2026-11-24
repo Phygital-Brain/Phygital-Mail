@@ -645,7 +645,6 @@
   "onboarding_email": "Email address",
   "onboarding_email_invalid": "Enter a full email address.",
   "onboarding_email_placeholder": "you@example.com",
-  "onboarding_headline": "Bring your mail in",
   "onboarding_hint_app_password": "{arg1} signs in with an app password, not your account password",
   "@onboarding_hint_app_password": {
     "placeholders": {
@@ -706,8 +705,6 @@
     }
   },
   "onboarding_invalid_wrong_account": "you signed in to a different address",
-  "onboarding_lede": "IMAP, POP3, Exchange and more work, and you can add more than one account.",
-  "onboarding_license": "Phygital Mail is open source · AGPL-3.0",
   "onboarding_login_app_password": "App password",
   "onboarding_login_authorization_code": "Authorization code",
   "onboarding_login_client_password": "Password or authorization code",
@@ -771,14 +768,7 @@
   "onboarding_own_client_steps": "In the Google Cloud console, create a project and set the OAuth consent screen''s user type to External (Google Workspace accounts can also choose Internal)\nOn the Audience page, click Publish app. This only ends testing and does not submit the app for Google''s review; unpublished, Google''s sign-in expires after 7 days\nCreate an OAuth client of type Desktop app and download its JSON file",
   "onboarding_own_client_title": "Sign in with an OAuth client from your Google Cloud project",
   "onboarding_pick_sub": "We recognize the provider as you type, or pick one below.",
-  "onboarding_pick_title": "Your email address",
   "onboarding_port": "Port",
-  "onboarding_promise_ai": "AI features are off by default",
-  "onboarding_promise_ai_sub": "They turn on only once you set up a model service, and send only the message you work on.",
-  "onboarding_promise_keychain": "Passwords live only in the system keychain",
-  "onboarding_promise_keychain_sub": "Never written to config files, never shown in logs.",
-  "onboarding_promise_local": "Your mail stays on this computer",
-  "onboarding_promise_local_sub": "Phygital Mail talks to your mail server directly, with no server in between.",
   "onboarding_reason_auth": "wrong {arg1}",
   "@onboarding_reason_auth": {
     "placeholders": {
@@ -4129,5 +4119,22 @@
   "settings_delete_title": "What do you want to delete?",
   "settings_delete_only": "Only {arg1}",
   "settings_delete_all": "Everything: all accounts and settings",
-  "settings_delete_all_confirm": "Delete Everything"
+  "settings_delete_all_confirm": "Delete Everything",
+  "onboarding_promise_encrypted": "Encrypted by default",
+  "onboarding_promise_encrypted_sub": "Your mail lives in an encrypted disk on this Mac.",
+  "onboarding_promise_direct": "Straight to your server",
+  "onboarding_promise_direct_sub": "The app connects to your mail provider directly. You make no account with us.",
+  "onboarding_promise_keychain": "Passwords stay in the system keychain",
+  "onboarding_promise_keychain_sub": "Phygital Mail never writes them to a file or a log.",
+  "onboarding_promise_ai": "Powered by the AI you pick",
+  "onboarding_promise_ai_sub": "AI stays off until you choose a model, on your Mac or in the cloud. It gets only the message you work on.",
+  "onboarding_more_providers": "More providers",
+  "onboarding_fewer_providers": "Fewer providers",
+  "onboarding_headline": "Bring your mail",
+  "onboarding_headline_end": "in.",
+  "onboarding_lede": "A fast, private mail app with nothing between you and your mail server.",
+  "onboarding_pick_question": "What's your email address?",
+  "onboarding_pick_start": "Or start with your provider",
+  "onboarding_other_server": "Other mail server",
+  "onboarding_open_source": "Open source. Anyone can read the code."
 }

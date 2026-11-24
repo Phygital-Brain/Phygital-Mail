@@ -21,15 +21,16 @@ With no account yet, the app shows the first-run screen.
 
 The first-run screen has two columns.
 
-The left column shows the **Phygital Mail** name and the headline **Bring your mail in**. Below them is the line "IMAP, POP3, Exchange and more work, and you can add more than one account." Under it are three promises:
+The left column shows the **Phygital Mail** name and the headline **Bring your mail in.** Below it is the line "A fast, private mail app with nothing between you and your mail server." Under it are four facts:
 
-- **AI features are off by default.** They turn on only once you set up a model service, and send only the message you work on.
-- **Passwords live only in the system keychain.** They are never written to config files and never shown in logs.
-- **Your mail stays on this computer.** Phygital Mail talks to your mail server directly, with no server in between.
+- **Encrypted by default.** Your mail lives in an encrypted disk on this Mac. This one shows on macOS only.
+- **Straight to your server.** The app connects to your mail provider directly. You make no account with us.
+- **Passwords stay in the system keychain.** Phygital Mail never writes them to a file or a log.
+- **Powered by the AI you pick.** AI stays off until you choose a model, on your Mac or in the cloud. It gets only the message you work on.
 
 The right column walks you through these steps.
 
-1. **Your email address.** Type your address into **Email address**. The app recognizes the provider as you type and shows a badge such as **Recognized: Gmail**. Press **Continue**. You can also pick a provider from the list under **or pick a provider**. The list has **Other Mail** for any server not on it.
+1. **Your email address.** Type your address into **Email address**. The app recognizes the provider as you type and shows a badge such as **Recognized: Gmail**. Press **Continue**. You can also pick one of the six providers under **Or start with your provider**. **More providers** shows the rest, **Other mail server** sets up any server by hand, and **Import accounts…** loads an exported file.
 2. **Sign in.** The next screen depends on the provider. Some ask for a password, an **App password** or an **Authorization code**. Gmail and Outlook can sign in through your browser. The app shows a short hint with steps when the provider needs an app password. [Accounts](accounts.md) covers every kind in detail.
 3. **Set up servers manually** (optional). A collapsed section on the sign-in screen lets you type the server addresses yourself.
 4. **Connect.** The app checks the connection step by step. It shows **Connecting…**, then one line per step, for example **Signed in to IMAP** and **Authenticated with SMTP**.

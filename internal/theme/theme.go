@@ -160,8 +160,11 @@ const (
 	DialogWideWidth       = 640  // DialogLg
 	DialogWideMax         = 788  // DialogLg's tallest
 	SheetMaxHeight        = 760  // DialogSm's and DialogMd's tallest
-	AsideWidth            = 440  // onboarding's left panel
+	AsideWidth            = 520  // onboarding's left panel, the brand's
 	FormMaxWidth          = 520  // onboarding's form column
+	DisplaySize           = 72   // the setup window's title, in the display face
+	DisplayLineHeight     = 0.9  // its lines, set tight as the brand sets them
+	PickMaxWidth          = 640  // onboarding's first step: three provider tiles a row
 	ContentMaxWidth       = 1040 // settings pages
 	RuleAsideWidth        = 340  // the rule editor's side panel
 	RuleFieldWidth        = 108  // a rule condition's field select
@@ -436,6 +439,15 @@ func AccountDot(i int) ui.Color {
 	dots := [...]string{"#2D7CFF", "#A78BFA", "#34D399", "#F59E0B", "#F472B6", "#22D3EE"}
 	return ui.Hex(dots[i%len(dots)])
 }
+
+// The brand's own colours (brand/src), the same in every theme: the setup
+// window's brand panel keeps its night whatever the theme is.
+var (
+	BrandNight = ui.Hex("#0B0D12")
+	BrandPaper = ui.Hex("#F1EDE4")
+	BrandBlue  = ui.Hex("#2D7CFF")
+	BrandLine  = ui.Hex("#1C212B")
+)
 
 // auroraSet is the Aurora-only part of a palette.
 type auroraSet struct{ selected, field, faint, base, glowA, glowB, glass, rail ui.Color }

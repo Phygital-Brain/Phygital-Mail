@@ -48,8 +48,10 @@ Affiliation
 -----------
 
 Based on Godwit. Not made by or affiliated with Godwit or any mail provider.
-Names of mail providers and products are names and trademarks of their owners,
-used here only to say which services the program can connect to.
+Names and logos of mail providers and products are names and trademarks of
+their owners, used here only to say which services the program can connect to
+and to let users tell their accounts apart. Where each logo comes from is in
+internal/icons/brands/SOURCES.md.
 
 
 Credit
@@ -99,3 +101,9 @@ sonner, streamdown, tw-animate-css.
 
 The licenses of these packages were not re-checked one by one for this file.
 Check go.mod, web/package.json and each package before you redistribute.
+
+Fonts: the setup window's title uses Anybody (assets/fonts/anybody-black-wide.ttf),
+Copyright 2020 The Anybody Project Authors (https://github.com/Etcetera-Type-Co/Anybody),
+under the SIL Open Font License 1.1 (assets/fonts/Anybody-OFL.txt). The file is an
+instance of the variable font at width 150 and weight 900, subset to Latin, Greek
+and Cyrillic.

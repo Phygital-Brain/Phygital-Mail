@@ -53,11 +53,11 @@ func TestLocalizePlatformKeychainAndThemeHelp(t *testing.T) {
 	for _, tc := range []struct {
 		osName, lang, key, want string
 	}{
-		{"darwin", "zh-Hans", "onboarding.promise.keychain", "密码只存在系统钥匙串"},
-		{"windows", "zh-Hans", "onboarding.promise.keychain", "密码只存在系统凭据管理器"},
-		{"linux", "zh-Hans", "onboarding.promise.keychain", "密码只存在系统密钥环"},
-		{"windows", "en", "onboarding.promise.keychain", "Passwords live only in the Windows Credential Manager"},
-		{"linux", "en", "onboarding.promise.keychain", "Passwords live only in the system keyring"},
+		{"darwin", "zh-Hans", "onboarding.promise.keychain", "密码只保存在系统钥匙串中"},
+		{"windows", "zh-Hans", "onboarding.promise.keychain", "密码只保存在系统凭据管理器中"},
+		{"linux", "zh-Hans", "onboarding.promise.keychain", "密码只保存在系统密钥环中"},
+		{"windows", "en", "onboarding.promise.keychain", "Passwords stay in the Windows Credential Manager"},
+		{"linux", "en", "onboarding.promise.keychain", "Passwords stay in the system keyring"},
 	} {
 		goos = tc.osName
 		SetLanguage(tc.lang)

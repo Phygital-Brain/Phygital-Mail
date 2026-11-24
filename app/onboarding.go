@@ -4,11 +4,14 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"github.com/Phygital-Brain/phygital-mail/assets"
 	"net/mail"
 	"net/url"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 	"unicode"
 
@@ -60,10 +63,11 @@ func loginOf(p auth.Provider) string     { return p.Entry(auth.IMAP).Login }
 // sheet. Steps: pick a provider, then a password or a browser sign-in, then
 // the connection check, then the sender name and sync range.
 type onboarding struct {
-	a         *App
-	sheet     bool // the settings sheet; else the first-run window
-	open      bool // the sheet shows; Escape or a click outside clears it
-	providers []auth.Provider
+	moreProviders bool // the provider tiles show every provider, not only the popular ones
+	a             *App
+	sheet         bool // the settings sheet; else the first-run window
+	open          bool // the sheet shows; Escape or a click outside clears it
+	providers     []auth.Provider
 
 	step obStep
 	gen  int // bumped as the step changes: async results of an older gen are dropped
@@ -186,6 +190,48 @@ func providerName(p auth.Provider) string {
 // listed reports whether p has its own tile: Lark (Feishu outside China)
 // shares Feishu's, and the address's MX picks between them.
 func listed(p auth.Provider) bool { return p.ID != "lark" }
+
+// promises are the setup window's facts, the trust ones first: encryption is
+// the macOS locked folder's, so other systems leave it out.
+func promises(goos string) []struct{ icon, key string } {
+	ps := []struct{ icon, key string }{{"lock", "encrypted"}, {"shield-check", "direct"}, {"key", "keychain"}, {"sparkles", "ai"}} // open source: under the providers
+	if goos != "darwin" {
+		ps = ps[1:]
+	}
+	return ps
+}
+
+// popularProviders head the provider tiles, in this order; the others wait
+// behind More providers.
+var popularProviders = []string{"gmail", "outlook", "icloud", "yahoo", "fastmail", "aol"}
+
+// orderProviders puts the popular providers first and Other mail last; the
+// rest come between them only when more is set.
+func orderProviders(ps []auth.Provider, more bool) (shown []auth.Provider, hidden int) {
+	const rest, other = 100, 101
+	rank := func(p auth.Provider) int {
+		if i := slices.Index(popularProviders, p.ID); i >= 0 {
+			return i
+		}
+		if p.ID == "other" {
+			return other
+		}
+		return rest
+	}
+	sorted := slices.Clone(ps)
+	slices.SortStableFunc(sorted, func(x, y auth.Provider) int { return rank(x) - rank(y) })
+	for _, p := range sorted {
+		if !listed(p) {
+			continue
+		}
+		if rank(p) == rest && !more {
+			hidden++
+			continue
+		}
+		shown = append(shown, p)
+	}
+	return shown, hidden
+}
 
 // tileName is p's name on its tile: Feishu's is Feishu/Lark.
 func tileName(p auth.Provider) string {
@@ -690,40 +736,65 @@ func (o *onboarding) finish(again bool) {
 	})
 }
 
-// Content is the first-run window: the privacy promises on the window's
-// material on the left, the steps on a panel on the right.
+// displayFont is the brand's display face (assets.DisplayFont), registered
+// once on first use; text that asks for it before then, or where it fails,
+// gets the system face.
+const displayFont = "Phygital Display"
+
+var registerDisplay = sync.OnceFunc(func() { _ = ui.RegisterFont(assets.DisplayFont, displayFont) })
+
+// Content is the first-run window: the brand panel on the left (the title,
+// what Phygital Mail promises), the steps on the right.
 func (o *onboarding) Content(c *ui.Context) {
+	registerDisplay()
 	t, th := theme.Of(c), c.Theme()
-	ui.Row(c).Grow(1).AlignItems(ui.Stretch).Gap(th.Space(2)).Margin(0, th.Space(2), th.Space(2), th.Space(2)).Children(func() {
-		ui.Column(c).Width(theme.AsideWidth).Shrink(0).Padding(th.Space(12), th.Space(10)).Gap(th.Space(7)).Children(func() {
-			ui.Row(c).Gap(th.Space(2)).Children(func() {
-				ui.Box(c).Size(th.Space(11), th.Space(6.5)).Shrink(0).Center().Children(func() { // the mark's box is square: its bird is the width of this one
-					ui.Icon(c, logo).Size(th.Space(12.5), th.Space(12.5)).Shrink(0)
+	ui.Row(c).Grow(1).AlignItems(ui.Stretch).Children(func() {
+		ui.Column(c).Width(theme.AsideWidth).Shrink(0).Background(theme.BrandNight).Clip().Padding(th.Space(22), th.Space(16), th.Space(14), th.Space(16)).Children(func() {
+			// The glow at the bottom left, as the brand's night pictures have it.
+			ui.Box(c).Absolute().ZIndex(-1).Left(-th.Space(45)).Bottom(-th.Space(65)).Size(th.Space(190), th.Space(190)).PassThrough().RadialGradient(ui.RadialGradient{
+				Stops:  []ui.GradientStop{{Color: theme.BrandBlue.Alpha(0.2), At: 0}, {Color: theme.BrandBlue.Alpha(0), At: 0.65}},
+				Center: ui.Point{X: 0.5, Y: 0.5}, Radius: th.Space(95),
+			})
+			ui.Row(c).Gap(th.Space(3)).AlignItems(ui.Center).Children(func() { // the rail's mark: envelope and its two accent dots
+				ui.Box(c).Size(theme.RailLogo, theme.RailLogo).Shrink(0).Role(ui.RoleNone).Children(func() {
+					ui.Icon(c, railLogo).Size(theme.RailLogo, theme.RailLogo).TextColor(theme.BrandPaper).Role(ui.RoleNone)
+					ui.Icon(c, railLogoDots).Absolute().Left(0).Top(0).Size(theme.RailLogo, theme.RailLogo).TextColor(theme.BrandBlue).Role(ui.RoleNone)
 				})
-				kit.Text(c, i18n.T("onboarding.brand"), t.Text.Xl).FontWeight(600)
+				kit.Text(c, i18n.T("onboarding.brand"), t.Text.Base).FontWeight(700).TextColor(theme.BrandPaper)
 			})
-			ui.Column(c).Gap(th.Space(2.5)).Children(func() {
-				kit.Text(c, i18n.T("onboarding.headline"), t.Text.X3l).FontWeight(600)
-				lineText(c, i18n.T("onboarding.lede"), t.Text.Sm).TextColor(t.Muted)
+			// The title in the display face, its last line in the brand's blue.
+			ui.Column(c).Margin(th.Space(10), 0, th.Space(4), 0).Children(func() {
+				for _, line := range []struct {
+					key string
+					col ui.Color
+				}{{"onboarding.headline", theme.BrandPaper}, {"onboarding.headline.end", theme.BrandBlue}} {
+					ui.Text(c, strings.ToUpper(i18n.T(line.key))).Font(displayFont).FontSize(theme.DisplaySize).FontWeight(900).
+						LineHeight(theme.DisplayLineHeight).LetterSpacing(-1).TextColor(line.col)
+				}
 			})
+			kit.Text(c, i18n.T("onboarding.lede"), t.Text.Base).TextColor(theme.BrandPaper.Alpha(0.75))
+			ui.Spacer(c)
 			ui.Column(c).Gap(th.Space(4)).Children(func() {
-				for _, p := range []struct{ icon, key string }{{"lock", "keychain"}, {"monitor", "local"}, {"sparkles", "ai"}} {
-					ui.Row(c).Gap(th.Space(3)).AlignItems(ui.Start).Children(func() {
-						ui.Icon(c, icons.Get(p.icon)).Size(theme.IconMd, theme.IconMd).Margin(th.Space(0.5), 0, 0, 0).TextColor(t.Subdued)
+				for _, p := range promises(runtime.GOOS) {
+					ui.Row(c).Gap(th.Space(3.5)).AlignItems(ui.Start).Children(func() {
+						ui.Icon(c, icons.Get(p.icon)).Size(theme.IconMd, theme.IconMd).Margin(th.Space(0.5), 0, 0, 0).TextColor(theme.BrandBlue)
 						ui.Column(c).Gap(th.Space(0.5)).Shrink(1).Children(func() {
-							lineText(c, i18n.T("onboarding.promise."+p.key), t.Text.Sm).FontWeight(500)
-							kit.Text(c, i18n.T("onboarding.promise."+p.key+".sub"), t.Text.Xs).TextColor(t.Muted)
+							lineText(c, i18n.T("onboarding.promise."+p.key), t.Text.Sm).FontWeight(700).TextColor(theme.BrandPaper)
+							kit.Text(c, i18n.T("onboarding.promise."+p.key+".sub"), t.Text.Xs).TextColor(theme.BrandPaper.Alpha(0.7))
 						})
 					})
 				}
 			})
-			ui.Spacer(c)
-			lineText(c, i18n.T("onboarding.license"), t.Text.Xs).TextColor(t.Muted)
 		})
-		kit.Panel(c, panelRadius(c)).Grow(1).Shrink(1).Children(func() { // Windows rounds 8, as the main window
+		ui.Box(c).Width(theme.Hairline).Background(theme.BrandLine)
+		kit.Panel(c, 0).Grow(1).Shrink(1).Children(func() {
 			ui.Scroll(c).Grow(1).Children(func() {
-				ui.Column(c).FillWidth().AlignItems(ui.Center).Children(func() {
-					ui.Column(c).FillWidth().MaxWidth(theme.FormMaxWidth).Padding(th.Space(12), th.Space(8)).Gap(th.Space(5)).Children(func() { o.body(c) })
+				ui.Column(c).FillWidth().Grow(1).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+					maxW := float32(theme.FormMaxWidth)
+					if o.step == stepPick { // the provider tiles take three a row
+						maxW = theme.PickMaxWidth
+					}
+					ui.Column(c).FillWidth().MaxWidth(maxW).Padding(th.Space(12), th.Space(8)).Gap(th.Space(5)).Children(func() { o.body(c) })
 				})
 			})
 		})
@@ -782,16 +853,6 @@ func (o *onboarding) body(c *ui.Context) {
 	case stepDone:
 		o.doneView(c)
 	}
-}
-
-func heading(c *ui.Context, title, sub string) {
-	t, th := theme.Of(c), c.Theme()
-	ui.Column(c).Gap(th.Space(1.5)).Children(func() {
-		lineText(c, title, t.Text.Xl).FontWeight(600)
-		if sub != "" {
-			lineText(c, sub, t.Text.Sm).TextColor(t.Muted)
-		}
-	})
 }
 
 // lineText is s at size with the design's normal line: taller with CJK in it.
@@ -868,8 +929,8 @@ func (o *onboarding) emailSuggestions() []string {
 
 func (o *onboarding) pickView(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
-	if !o.sheet {
-		heading(c, i18n.T("onboarding.pick.title"), i18n.T("onboarding.pick.sub"))
+	if !o.sheet { // the window asks its one question; the brand panel says the rest
+		kit.Text(c, i18n.T("onboarding.pick.question"), t.Text.X3l).FontWeight(700)
 	}
 	ui.Column(c).Gap(th.Space(1.5)).Children(func() {
 		ui.Row(c).Gap(th.Space(2)).AlignItems(ui.Start).Children(func() {
@@ -920,11 +981,8 @@ func (o *onboarding) pickView(c *ui.Context) {
 		})
 	}
 	ui.Column(c).Gap(th.Space(2)).Children(func() {
-		if !o.sheet { // the window's providers hang under their title and the import button
-			ui.Row(c).AlignItems(ui.Center).Children(func() {
-				lineText(c, i18n.T("onboarding.or_pick"), t.Text.Xs).FontWeight(500).Grow(1)
-				kit.Button(c, i18n.T("settings.import_accounts"), kit.ButtonOpts{Variant: kit.Outline, Size: kit.SizeSm, Disabled: sp.importing}).OnClick(sp.importAccounts)
-			})
+		if !o.sheet {
+			lineText(c, i18n.T("onboarding.pick.start"), t.Text.Xs).TextColor(t.Muted).Margin(th.Space(3), 0, th.Space(1), 0)
 		}
 		type tile struct {
 			name, how string
@@ -932,8 +990,9 @@ func (o *onboarding) pickView(c *ui.Context) {
 			click     func()
 		}
 		var tiles []tile
-		for _, p := range o.providers {
-			if !listed(p) {
+		shown, hidden := orderProviders(o.providers, o.moreProviders)
+		for _, p := range shown {
+			if p.ID == "other" && !o.sheet { // the window's Other mail server is a link under the tiles
 				continue
 			}
 			how := i18n.T("onboarding.login." + loginOf(p))
@@ -946,9 +1005,13 @@ func (o *onboarding) pickView(c *ui.Context) {
 			tiles = append(tiles, tile{i18n.T("onboarding.contacts_only"), i18n.T("onboarding.contacts_only.sub"),
 				func(size float32) { presetMark(c, core.PresetCustom, size) }, func() { o.a.openAddressBook(core.PresetCustom, "", "") }})
 		}
-		for i := 0; i < len(tiles); i += 2 {
+		cols := 2
+		if !o.sheet {
+			cols = 3 // six popular providers fill two rows, six more two more; Other mail server is a link
+		}
+		for i := 0; i < len(tiles); i += cols {
 			ui.Row(c).Gap(th.Space(2)).AlignItems(ui.Stretch).Children(func() {
-				for _, tl := range tiles[i:min(i+2, len(tiles))] {
+				for _, tl := range tiles[i:min(i+cols, len(tiles))] {
 					card := kit.Pressable(c, kit.PressableOpts{Bare: true, OnClick: tl.click}).Label(tl.name).Grow(1).Basis(0).Gap(th.Space(2.5))
 					markSize := float32(theme.MarkMd)
 					if o.sheet { // the sheet's tiles are a fixed 48; the window's grow round a larger mark
@@ -960,11 +1023,35 @@ func (o *onboarding) pickView(c *ui.Context) {
 					kit.ChoiceCard(c, card, kit.ChoiceCardOpts{}, func() {
 						tl.mark(markSize)
 						ui.Column(c).Shrink(1).Children(func() {
+							if !o.sheet { // the window's tiles name the provider alone
+								lineText(c, tl.name, t.Text.Sm).FontWeight(500).SingleLine()
+								return
+							}
 							lineText(c, tl.name, t.Text.Sm).SingleLine()
 							lineText(c, tl.how, t.Text.Xs).TextColor(t.Muted).SingleLine()
 						})
 					})
 				}
+			})
+		}
+		ui.Row(c).Gap(th.Space(4)).AlignItems(ui.Center).Margin(th.Space(1), 0, 0, 0).Children(func() {
+			if hidden > 0 || o.moreProviders {
+				label, icon := i18n.T("onboarding.more_providers"), "chevron-down"
+				if o.moreProviders {
+					label, icon = i18n.T("onboarding.fewer_providers"), "chevron-up"
+				}
+				kit.Button(c, label, kit.ButtonOpts{Variant: kit.Link, Size: kit.SizeSm, Icon: icon}).OnClick(func() { o.moreProviders = !o.moreProviders })
+			}
+			if !o.sheet {
+				kit.Button(c, i18n.T("onboarding.other_server"), kit.ButtonOpts{Variant: kit.Link, Size: kit.SizeSm}).OnClick(func() { o.choose(otherProvider) })
+				ui.Spacer(c)
+				kit.Button(c, i18n.T("settings.import_accounts"), kit.ButtonOpts{Variant: kit.Link, Size: kit.SizeSm, Disabled: sp.importing}).OnClick(sp.importAccounts)
+			}
+		})
+		if !o.sheet {
+			ui.Row(c).Gap(th.Space(2.5)).AlignItems(ui.Center).Margin(th.Space(8), 0, 0, 0).Children(func() {
+				ui.Icon(c, icons.Get("open-source")).Size(theme.IconSm, theme.IconSm).TextColor(t.Muted)
+				lineText(c, i18n.T("onboarding.open_source"), t.Text.Xs).TextColor(t.Muted)
 			})
 		}
 	})

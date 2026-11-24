@@ -26,6 +26,7 @@ var RemixIcons = map[string]string{
 	"brain-4-fill":                   "node_modules/remixicon/icons/Health & Medical/brain-4-fill.svg",
 	"check":                          "node_modules/remixicon/icons/System/check-line.svg",
 	"chevron-down":                   "node_modules/remixicon/icons/Arrows/arrow-down-s-line.svg",
+	"chevron-up":                     "node_modules/remixicon/icons/Arrows/arrow-up-s-line.svg",
 	"chevron-right":                  "node_modules/remixicon/icons/Arrows/arrow-right-s-line.svg",
 	"circle-alert":                   "node_modules/remixicon/icons/System/error-warning-line.svg",
 	"circle-check":                   "node_modules/remixicon/icons/System/checkbox-circle-line.svg",
@@ -148,6 +149,8 @@ var RemixIcons = map[string]string{
 	"list-ordered":                   "node_modules/remixicon/icons/Editor/list-ordered.svg",
 	"loader":                         "node_modules/remixicon/icons/System/loader-4-line.svg",
 	"lock":                           "node_modules/remixicon/icons/System/lock-line.svg",
+	"key":                            "node_modules/remixicon/icons/Others/key-line.svg",
+	"open-source":                    "node_modules/remixicon/icons/Logos/open-source-line.svg",
 	"mail":                           "node_modules/remixicon/icons/Business/mail-line.svg",
 	"mail-fill":                      "node_modules/remixicon/icons/Business/mail-fill.svg",
 	"mail-forbid":                    "node_modules/remixicon/icons/Business/mail-forbid-line.svg",
@@ -246,6 +249,7 @@ var BrandIcons = map[string]string{
 //go:embed node_modules/@lobehub/icons-static-svg/icons/antigravity-color.svg
 //go:embed node_modules/@lobehub/icons-static-svg/icons/antigravity.svg
 //go:embed node_modules/remixicon/icons/Arrows/arrow-down-s-line.svg
+//go:embed node_modules/remixicon/icons/Arrows/arrow-up-s-line.svg
 //go:embed node_modules/remixicon/icons/Editor/font-size.svg
 //go:embed node_modules/remixicon/icons/Arrows/expand-up-down-line.svg
 //go:embed node_modules/remixicon/icons/Media/play-line.svg
@@ -370,6 +374,8 @@ var BrandIcons = map[string]string{
 //go:embed node_modules/remixicon/icons/System/information-line.svg
 //go:embed node_modules/remixicon/icons/System/loader-4-line.svg
 //go:embed node_modules/remixicon/icons/System/lock-line.svg
+//go:embed node_modules/remixicon/icons/Others/key-line.svg
+//go:embed node_modules/remixicon/icons/Logos/open-source-line.svg
 //go:embed node_modules/remixicon/icons/System/more-line.svg
 //go:embed node_modules/remixicon/icons/System/question-fill.svg
 //go:embed node_modules/remixicon/icons/System/question-line.svg
