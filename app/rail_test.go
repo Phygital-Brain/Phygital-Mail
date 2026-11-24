@@ -1,0 +1,43 @@
+package app
+
+import (
+	"testing"
+
+	"github.com/Phygital-Brain/phygital-mail/core"
+)
+
+// The rail's folder buttons open that folder of the account and light up;
+// a button the Side menu setting hides is gone.
+func TestRailFolderButtons(t *testing.T) {
+	h, accs := mailHarness(t, nil, "alice@example.com")
+	for _, name := range []string{"Drafts", "Junk", "Trash"} {
+		_ = h.env.IMAP(accs[0].ID).User.Create(name, nil)
+	}
+	h.syncNow(accs[0])
+	h.tt.Frame()
+	for label, role := range map[string]string{"Sent": "sent", "Drafts": "drafts", "Junk": "junk", "Trash": "trash"} {
+		h.click(label)
+		h.tt.Frame()
+		f, ok := h.app.mail.folder(h.app.route.View.FolderID)
+		if !ok || f.Role != role {
+			t.Fatalf("%s opened %+v, want the %s folder", label, h.app.route, role)
+		}
+		if got := h.app.railSection(); got != role {
+			t.Fatalf("%s lights %q", label, got)
+		}
+	}
+	h.click("Starred")
+	if h.app.route.View.Unified != "starred" {
+		t.Fatalf("Starred opened %+v", h.app.route)
+	}
+	st := h.app.settings
+	st.RailHidden = core.SetRailShown(st, "junk", false)
+	h.app.settings = st
+	h.tt.Frame()
+	if h.tt.HasText("Junk") {
+		t.Fatal("the hidden Junk button still shows")
+	}
+	if !h.tt.HasText("Trash") {
+		t.Fatal("Trash is always on the rail")
+	}
+}
