@@ -23,8 +23,8 @@ func asMac(t *testing.T) {
 // titleActionLabels are the top bar's actions on the open message, as an inbox
 // shows them; star and junk are in its More actions menu.
 func titleActionLabels() []string {
-	return []string{i18n.T("reader.reply"), i18n.T("reader.reply_all"), i18n.T("reader.forward"),
-		i18n.T("mail.action.archive"), i18n.T("mail.action.delete"), i18n.T("reader.more")}
+	return []string{i18n.T("mail.action.archive"), i18n.T("mail.action.delete"), i18n.T("reader.more"),
+		i18n.T("reader.forward"), i18n.T("reader.reply_all"), i18n.T("reader.reply")}
 }
 
 // TestTitleActionsNeedAnOpenMessage: the reply and organise groups are in the

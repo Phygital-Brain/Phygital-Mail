@@ -2402,5 +2402,7 @@
   "onboarding_pick_question": "你的邮箱地址是？",
   "onboarding_pick_start": "或从你的服务商开始",
   "onboarding_other_server": "其他邮件服务器",
-  "onboarding_open_source": "开源。任何人都能查看代码。"
+  "onboarding_open_source": "开源。任何人都能查看代码。",
+  "reader_previous": "上一封邮件",
+  "reader_next": "下一封邮件"
 }

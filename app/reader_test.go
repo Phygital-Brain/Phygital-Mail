@@ -1444,7 +1444,7 @@ func TestReaderToolbarAt16(t *testing.T) {
 			h.openThread(m.ThreadID)
 			h.seeBody(m.ID)
 			var prev ui.Rect
-			for i, label := range []string{"Reply", "Reply all", "Forward", "Archive", "Delete", "Summary", "Translate"} {
+			for i, label := range []string{"Archive", "Delete", "Forward", "Reply all", "Reply", "Summary", "Translate"} {
 				r, ok := h.tt.Find(label)
 				if !ok {
 					t.Fatalf("no %q", label)

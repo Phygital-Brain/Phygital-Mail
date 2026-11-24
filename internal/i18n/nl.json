@@ -2402,5 +2402,7 @@
   "onboarding_pick_question": "Wat is je e-mailadres?",
   "onboarding_pick_start": "Of begin met je provider",
   "onboarding_other_server": "Andere mailserver",
-  "onboarding_open_source": "Open source. Iedereen kan de code lezen."
+  "onboarding_open_source": "Open source. Iedereen kan de code lezen.",
+  "reader_previous": "Vorige e-mail",
+  "reader_next": "Volgende e-mail"
 }

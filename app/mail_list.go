@@ -84,7 +84,8 @@ func displayName(from string) string {
 // mailPage is the Mail section: the sidebar of views and folders, the list
 // column, and (later) the reader.
 type mailPage struct {
-	a *App
+	readerBarW float32 // the open mail's top bar width last frame: it names its answers when wide enough
+	a          *App
 
 	devPath string    // dev: the HTML file just written, to copy
 	view    core.View // what the list shows

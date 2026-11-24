@@ -239,18 +239,53 @@ func (p *mailPage) readerBar(c *ui.Context, isDrafts bool) {
 			}
 		}
 	}
-	p.bar(c).Children(func() {
+	bar := p.bar(c).Children(func() {
 		kit.TileButton(c, "arrow-left", i18n.T("shell.back"), kit.TileOpts{Size: theme.TileSize, Radius: theme.ControlRadius, Icon: theme.BarIcon, Field: true}).OnClick(p.closeReader)
+		if !isDrafts {
+			p.readerNav(c)
+		}
 		ui.Spacer(c)
 		if isDrafts {
 			return
 		}
 		p.readerActions(c)
 	})
+	p.readerBarW = bar.LayoutBounds().W
 }
 
-// readerActions are the open mail's actions in its top bar: reply, reply all
-// and forward; archive and delete; and a menu of the rest.
+// readerNav steps to the list's previous and next mail without going back
+// to it, as the list's arrow keys do.
+func (p *mailPage) readerNav(c *ui.Context) {
+	rows := p.shown()
+	i := p.openIndex(rows)
+	opts := kit.TileOpts{Size: theme.TileSize, Radius: theme.ControlRadius, Icon: theme.BarIcon}
+	for _, s := range []struct {
+		icon, key string
+		d         int
+	}{{"chevron-up", "reader.previous", -1}, {"chevron-down", "reader.next", 1}} {
+		o := opts
+		o.Disabled = i < 0 || i+s.d < 0 || i+s.d >= len(rows)
+		b := kit.TileButton(c, s.icon, i18n.T(s.key), o)
+		if !o.Disabled {
+			b.OnClick(func() { p.open(rows, i+s.d) })
+		}
+	}
+}
+
+// openIndex is the open mail's place in rows, -1 when it is not among them.
+func (p *mailPage) openIndex(rows []mailItem) int {
+	rt := p.a.route
+	open := mailItem{ID: rt.ThreadID, Thread: true}.key()
+	if rt.MessageID != 0 {
+		open = mailItem{ID: rt.MessageID}.key()
+	}
+	return slices.IndexFunc(rows, func(r mailItem) bool { return r.key() == open })
+}
+
+// readerActions are the open mail's actions in its top bar, the answers last,
+// where the eye ends the line: archive, delete, star and a menu of the rest,
+// then forward, reply all and reply, the one filled button. On a bar too narrow
+// for their names the three answers show as icons.
 func (p *mailPage) readerActions(c *ui.Context) {
 	r, ok := p.openReader()
 	if !ok {
@@ -259,11 +294,9 @@ func (p *mailPage) readerActions(c *ui.Context) {
 	th := c.Theme()
 	opts := kit.TileOpts{Size: theme.TileSize, Radius: theme.ControlRadius, Icon: theme.BarIcon}
 	tile := func(icon, label string) ui.Element { return kit.TileButton(c, icon, label, opts) }
+	named := p.readerBarW == 0 || p.readerBarW >= theme.ReaderNamedActions
 	// While a switch builds, the pane keeps the thread before it and ignores input; so do its actions.
 	ui.Row(c).Shrink(0).AlignItems(ui.Center).Gap(th.Space(0.5)).IgnoreInput(p.reader.prev != nil).Children(func() {
-		for _, m := range []struct{ icon, key, mode string }{{"reply", "reader.reply", "reply"}, {"reply-all", "reader.reply_all", "reply_all"}, {"forward", "reader.forward", "forward"}} {
-			tile(m.icon, i18n.T(m.key)).OnClick(func() { r.draft(m.mode) })
-		}
 		role := p.currentFolderRole()
 		act := func(icon, label, act string) {
 			if why := p.cannot(r.items(), act); why != "" {
@@ -278,13 +311,14 @@ func (p *mailPage) readerActions(c *ui.Context) {
 			act("archive", i18n.T("mail.action.archive"), "archive")
 		}
 		act("trash-2", i18n.T("mail.action.delete"), "delete")
+		starIcon, starTip := "star", i18n.T("mail.action.star")
+		if r.starred() {
+			starIcon, starTip = "star-fill", i18n.T("mail.action.unstar")
+		}
+		act(starIcon, starTip, "toggle_star")
 		more := tile("ellipsis", i18n.T("reader.more"))
 		more.Menu(func(m *ui.Menu) {
-			starIcon, starTip := "star", i18n.T("mail.action.star")
-			if r.starred() {
-				starIcon, starTip = "star-fill", i18n.T("mail.action.unstar")
-			}
-			items := []struct{ icon, label, act string }{{starIcon, starTip, "toggle_star"}}
+			var items []struct{ icon, label, act string }
 			if role != "inbox" {
 				items = append(items, struct{ icon, label, act string }{"inbox", i18n.T("mail.action.inbox"), "inbox"})
 			}
@@ -297,7 +331,9 @@ func (p *mailPage) readerActions(c *ui.Context) {
 					r.act(it.act)
 				}
 			}
-			m.Separator()
+			if len(items) > 0 {
+				m.Separator()
+			}
 			if m.Item(i18n.T("reader.save")).Icon(menuIcon("save")).Chosen() {
 				r.saveMail()
 			}
@@ -305,6 +341,17 @@ func (p *mailPage) readerActions(c *ui.Context) {
 				r.printMail()
 			}
 		})
+		kit.Separator(c, true).Height(theme.BarIcon).Margin(0, th.Space(1.5), 0, th.Space(1.5))
+		for _, m := range []struct {
+			icon, key, mode string
+			v               kit.Variant
+		}{{"forward", "reader.forward", "forward", kit.Secondary}, {"reply-all", "reader.reply_all", "reply_all", kit.Secondary}, {"reply", "reader.reply", "reply", kit.Default}} {
+			if !named {
+				tile(m.icon, i18n.T(m.key)).OnClick(func() { r.draft(m.mode) })
+				continue
+			}
+			kit.Button(c, i18n.T(m.key), kit.ButtonOpts{Variant: m.v, Size: kit.SizeSm, Icon: m.icon}).OnClick(func() { r.draft(m.mode) })
+		}
 	})
 }
 

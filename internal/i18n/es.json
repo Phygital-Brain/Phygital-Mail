@@ -2402,5 +2402,7 @@
   "onboarding_pick_question": "¿Cuál es tu dirección de correo?",
   "onboarding_pick_start": "O empieza con tu proveedor",
   "onboarding_other_server": "Otro servidor de correo",
-  "onboarding_open_source": "Código abierto. Cualquiera puede leer el código."
+  "onboarding_open_source": "Código abierto. Cualquiera puede leer el código.",
+  "reader_previous": "Correo anterior",
+  "reader_next": "Correo siguiente"
 }

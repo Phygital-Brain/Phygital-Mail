@@ -4136,5 +4136,7 @@
   "onboarding_pick_question": "What's your email address?",
   "onboarding_pick_start": "Or start with your provider",
   "onboarding_other_server": "Other mail server",
-  "onboarding_open_source": "Open source. Anyone can read the code."
+  "onboarding_open_source": "Open source. Anyone can read the code.",
+  "reader_previous": "Previous mail",
+  "reader_next": "Next mail"
 }

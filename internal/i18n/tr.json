@@ -2402,5 +2402,7 @@
   "onboarding_pick_question": "E-posta adresiniz nedir?",
   "onboarding_pick_start": "Ya da sağlayıcınızla başlayın",
   "onboarding_other_server": "Başka bir posta sunucusu",
-  "onboarding_open_source": "Açık kaynak. Herkes kodu okuyabilir."
+  "onboarding_open_source": "Açık kaynak. Herkes kodu okuyabilir.",
+  "reader_previous": "Önceki e-posta",
+  "reader_next": "Sonraki e-posta"
 }

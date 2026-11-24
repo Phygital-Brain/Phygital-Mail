@@ -2402,5 +2402,7 @@
   "onboarding_pick_question": "Địa chỉ email của bạn là gì?",
   "onboarding_pick_start": "Hoặc bắt đầu với nhà cung cấp của bạn",
   "onboarding_other_server": "Máy chủ thư khác",
-  "onboarding_open_source": "Mã nguồn mở. Ai cũng có thể đọc mã."
+  "onboarding_open_source": "Mã nguồn mở. Ai cũng có thể đọc mã.",
+  "reader_previous": "Thư trước",
+  "reader_next": "Thư tiếp theo"
 }

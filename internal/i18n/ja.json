@@ -2402,5 +2402,7 @@
   "onboarding_pick_question": "メールアドレスは？",
   "onboarding_pick_start": "またはプロバイダから始める",
   "onboarding_other_server": "ほかのメールサーバー",
-  "onboarding_open_source": "オープンソース。誰でもコードを読めます。"
+  "onboarding_open_source": "オープンソース。誰でもコードを読めます。",
+  "reader_previous": "前のメール",
+  "reader_next": "次のメール"
 }

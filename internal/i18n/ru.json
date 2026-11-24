@@ -2402,5 +2402,7 @@
   "onboarding_pick_question": "Какой у вас адрес почты?",
   "onboarding_pick_start": "Или начните с вашего сервиса",
   "onboarding_other_server": "Другой почтовый сервер",
-  "onboarding_open_source": "Открытый код. Любой может прочитать его."
+  "onboarding_open_source": "Открытый код. Любой может прочитать его.",
+  "reader_previous": "Предыдущее письмо",
+  "reader_next": "Следующее письмо"
 }
