@@ -29,7 +29,7 @@ Only one process may own the data folder at a time. The engine holds a lock file
 ## When mail arrives
 
 1. The engine keeps a connection to each mail server. For IMAP it watches the inbox with IMAP IDLE (push), so the server tells it as soon as new mail arrives. Other kinds poll when the server cannot push.
-2. The engine copies the new message from the server into the local store (`core/mailsync`). Only the range you chose is copied, **Latest 2,000 per folder** by default. Older mail loads when you scroll to it.
+2. The engine copies the new message from the server into the local store (`core/mailsync`). Only the range you chose is copied, **Latest 500 per folder** by default. The inbox gets the whole range. Other folders start with a fifth of it (at least 100 messages), and Junk and Archive with a tenth (at least 50). Older mail loads when you scroll to it.
 3. The engine's mail code (`core/mail`) reads the message, cleans the HTML, finds sign-in codes and links, and checks who really sent it.
 4. Your rules and labels run on the new mail (ADR 0030, 0014). They run on this computer, not on the server.
 5. The engine sends a small event on its message bus. The window sees it and updates the list and unread counts. A notification can show.

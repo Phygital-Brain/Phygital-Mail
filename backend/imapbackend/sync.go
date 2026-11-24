@@ -111,6 +111,23 @@ func (r *Receiver) Sync(ctx context.Context, req backend.SyncRequest, commit fun
 	return s.more, nil
 }
 
+// newest is how many of f's newest messages a count window keeps: all of
+// Window.Newest for the inbox; for Junk and Archive a tenth of it, at least 50;
+// for the other folders a fifth, at least 100 (a window smaller than that is
+// kept whole). Nobody reads hundreds of old Trash or Spam; what is left out
+// loads as the user scrolls (Older), and mail already held stays. A months or
+// all window (Newest 0) is not cut.
+func (s *syncer) newest(f *folder) int {
+	n := s.req.Window.Newest
+	switch {
+	case n <= 0, f.role == backend.RoleInbox:
+		return n
+	case f.role == backend.RoleJunk, f.role == backend.RoleArchive:
+		return max(n/10, min(n, 50))
+	}
+	return max(n/5, min(n, 100))
+}
+
 // syncRank orders the folders of a round: the inbox, then Sent and Drafts,
 // then the rest in the server's order.
 func syncRank(r backend.Role) int {
@@ -198,7 +215,7 @@ func (s *syncer) put(f *folder, changes []backend.Change, state bool) error {
 // sync completed is new mail, whatever its date (a folder synced empty
 // included); completing one marks it synced.
 func (s *syncer) fetchNew(ctx context.Context, f *folder, n uint32) error {
-	limit := s.req.Window.Newest
+	limit := s.newest(f)
 	if n == 0 {
 		return s.advance(f, f.last, nil)
 	}
@@ -428,7 +445,7 @@ func byUID(x, y *imapclient.FetchMessageBuffer) int { return cmp.Compare(x.UID, 
 // after a months window left gaps above it (old-dated mail with high UIDs),
 // those stay unfilled, which Older and an all window still reach.
 func (s *syncer) backfill(ctx context.Context, f *folder, n uint32) error {
-	limit := s.req.Window.Newest
+	limit := s.newest(f)
 	if f.last == 0 {
 		return nil
 	}

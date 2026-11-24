@@ -236,7 +236,7 @@ The account page has these parts:
 
 - **Basics**: **Sender name**, **Name in the sidebar**, **Account icon**, and **Default sending account** (used when you write from All Inboxes).
 - **Sign-in and servers**: shows **Sign-in method**. For password accounts it shows "{secret} · kept in the system keychain" and an **Update** button. Use it after you change your password at the provider. **Server settings** has an **Edit** button for addresses, ports and encryption.
-- **Sync**: **Sync range** (**Latest 2,000 per folder**, **Last N months**, or **All**), **Sync now** and **Sync status**.
+- **Sync**: **Sync range** (**Latest 500 per folder**, **Latest 2,000 per folder**, **Last 3 months**, or **All**), **Sync now** and **Sync status**.
 - **Mailbox behaviour**: which folders are Drafts, Sent and Junk. Change one here if the app picked wrong.
 - **Sync labels as IMAP keywords**: shows your labels to other mail apps. The server must allow custom keywords.
 - **Assistant Instructions**: personal facts and drafting guidelines for this account.

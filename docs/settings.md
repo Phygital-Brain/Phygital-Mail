@@ -52,7 +52,7 @@ Each mail account has its own page in the Settings sidebar. Use **Add account** 
 | **Default sending account** | Set per account | Used when you write from All Inboxes. |
 | **Signature** and **Default signature** | No signature | The signature added to new mail, replies and forwards. You make signatures on the **Signatures** page. |
 | **Assistant Instructions** | Empty | Personal facts and drafting guidelines for this account, such as your name, role and tone. At most 2,000 characters. |
-| **Sync range** | **Latest 2,000 per folder** | How much mail to sync. Other choices are a number of messages per folder, the last months, or **All**. Older mail loads when you scroll to it. |
+| **Sync range** | **Latest 500 per folder** | How much mail to sync. Other choices are **Latest 2,000 per folder**, **Last 3 months** or **All**. The inbox gets the whole range; other folders start with a fifth of it (at least 100), Junk and Archive with a tenth (at least 50). Older mail loads when you scroll to it, and mail already on this computer stays. |
 | **Sync labels as IMAP keywords** | Off | Labels you set show to other mail apps on the server, and the server's keywords show here as labels. The server must allow custom keywords. |
 | **Sync status** and **Sync now** | Not a setting | Shows the last sync and starts one. |
 | **Sign-in method** | Set when you add the account | Shows password, app password or **Browser sign-in (OAuth)**. You can update the password or sign in again here. |

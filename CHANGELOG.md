@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The first sync is lighter: the inbox keeps the whole sync range (500 by default), other folders start with a fifth of it (at least 100), Junk and Archive with a tenth (at least 50). Older mail loads when you scroll, and mail already on this computer stays (2026-11-24).
 - A new account syncs its Inbox first, then Sent and Drafts, then the other folders. Before, a server that lists Trash or Archive first made you wait for those before any inbox mail showed (2026-11-24).
 - A new setup window in the brand's night and blue: a large "Bring your mail in" title in the brand's display face, four facts (encrypted by default, straight to your server, passwords in the system keychain, the AI you pick), and on the right one question, the six popular providers, and links to more providers, another mail server and import (2026-11-24).
 - Every account page has one **Delete…** button under Export and delete. It asks what to delete: only this account, or everything. Everything signs out of every account, deletes all mail, passwords and keys from this computer, and restarts the app empty (2026-11-24).

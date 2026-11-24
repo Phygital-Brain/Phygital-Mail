@@ -365,8 +365,9 @@ func TestBackfillResumesAfterDrop(t *testing.T) {
 	lim := 2
 	_, err := e.s.UpdateAccount(bg, e.acc.ID, AccountPatch{Sync: &SyncRange{Limit: lim}})
 	require.NoError(t, err)
+	require.NoError(t, e.im.User.Create("Projects", nil))
 	for i := range 60 {
-		e.put(t, "Archive", msg(fmt.Sprintf("a%02d@x", i)))
+		e.put(t, "Projects", msg(fmt.Sprintf("a%02d@x", i))) // a plain folder: Archive keeps a tenth of the window
 	}
 	e.sync(t)
 	all := "SELECT id FROM messages ORDER BY id"

@@ -34,7 +34,7 @@ The right column walks you through these steps.
 2. **Sign in.** The next screen depends on the provider. Some ask for a password, an **App password** or an **Authorization code**. Gmail and Outlook can sign in through your browser. The app shows a short hint with steps when the provider needs an app password. [Accounts](accounts.md) covers every kind in detail.
 3. **Set up servers manually** (optional). A collapsed section on the sign-in screen lets you type the server addresses yourself.
 4. **Connect.** The app checks the connection step by step. It shows **Connecting…**, then one line per step, for example **Signed in to IMAP** and **Authenticated with SMTP**.
-5. **Connected.** You see a check mark, your address and your folders. Fill in **Sender name** (the name recipients see). Under **How much mail to sync first**, the default is **Latest 2,000 per folder (recommended)**. Older mail loads when you scroll to it.
+5. **Connected.** You see a check mark, your address and your folders. Fill in **Sender name** (the name recipients see). Under **How much mail to sync first**, the default is **Latest 500 per folder**. The inbox syncs first and gets the whole range; other folders start with fewer messages. Older mail loads when you scroll to it.
 6. Press **Get started** to open the main window. Press **Add another account** to repeat the steps for a second address.
 
 If sending does not pass the check, the app offers **Add anyway (receive only)**. The account then receives mail but cannot send until you fix sending in the account settings.

@@ -48,3 +48,25 @@ func TestSyncOrderInboxFirst(t *testing.T) {
 		t.Fatalf("order %q, want %q", strings.Join(got, " "), want)
 	}
 }
+
+// A count window keeps all of it for the inbox, a fifth (at least 100) for the
+// other folders and a tenth (at least 50) for Junk and Archive; a smaller
+// window, and a months or all window, are not cut.
+func TestNewestPerFolder(t *testing.T) {
+	for _, tc := range []struct {
+		window int
+		role   backend.Role
+		want   int
+	}{
+		{500, backend.RoleInbox, 500}, {500, backend.RoleSent, 100}, {500, backend.RoleTrash, 100}, {500, "", 100},
+		{500, backend.RoleJunk, 50}, {500, backend.RoleArchive, 50},
+		{2000, backend.RoleSent, 400}, {2000, backend.RoleJunk, 200}, {2000, backend.RoleInbox, 2000},
+		{60, backend.RoleSent, 60}, {60, backend.RoleJunk, 50}, {5, backend.RoleArchive, 5},
+		{0, backend.RoleSent, 0},
+	} {
+		s := &syncer{req: backend.SyncRequest{Window: backend.Window{Newest: tc.window}}}
+		if got := s.newest(&folder{role: tc.role}); got != tc.want {
+			t.Errorf("window %d, %q: %d, want %d", tc.window, tc.role, got, tc.want)
+		}
+	}
+}
