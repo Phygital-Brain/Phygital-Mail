@@ -185,14 +185,55 @@ func headless(ctx context.Context, dataDir string, stderr io.Writer, uiStarted b
 		return 1
 	}
 	if d := chooseHeadlessDesktop(); d != nil && d.run != nil {
+		// The Service and the Local API start now, beside AppKit's launch. The
+		// quit the launch hands over comes later: a stop asked before it waits.
+		var stopMu sync.Mutex
+		var quit func()
+		stopAsked := false
+		lazyStop := func() {
+			stopMu.Lock()
+			q := quit
+			stopAsked = q == nil
+			stopMu.Unlock()
+			if q != nil {
+				q()
+			}
+		}
+		type coreResult struct {
+			hs   *headlessServer
+			code int
+		}
+		coreCh := make(chan coreResult, 1)
+		go func() {
+			hs, code := startHeadlessCore(ctx, dataDir, stderr, lang, reg, d, lazyStop, uiStarted)
+			coreCh <- coreResult{hs, code}
+		}()
+		coreDone := sync.OnceValue(func() coreResult { return <-coreCh })
 		var shutdown func() int
 		code := 0
 		started, err := d.run(ctx, func(stop func()) {
-			shutdown, code = startHeadlessServer(ctx, dataDir, stderr, lang, reg, d, stop, uiStarted)
-			if shutdown == nil {
+			stopMu.Lock()
+			quit = stop
+			asked := stopAsked
+			stopMu.Unlock()
+			r := coreDone()
+			code = r.code
+			if r.hs == nil {
+				stop()
+				return
+			}
+			shutdown = r.hs.shutdown
+			r.hs.attach()
+			if asked {
 				stop()
 			}
 		})
+		if !started {
+			// AppKit never became ready: stop what started early, then serve without a desktop.
+			if r := coreDone(); r.hs != nil {
+				r.hs.shutdown()
+			}
+		}
 		if started {
 			if shutdown != nil {
 				code = shutdown()
@@ -218,6 +259,27 @@ func headless(ctx context.Context, dataDir string, stderr io.Writer, uiStarted b
 }
 
 func startHeadlessServer(ctx context.Context, dataDir string, stderr io.Writer, lang string, reg *core.RegistrySource, d *headlessDesktop, onStop func(), uiStarted bool) (func() int, int) {
+	hs, code := startHeadlessCore(ctx, dataDir, stderr, lang, reg, d, onStop, uiStarted)
+	if hs == nil {
+		return nil, code
+	}
+	hs.attach()
+	return hs.shutdown, 0
+}
+
+// headlessServer is a started Service and Local API whose desktop parts (the
+// platform, tray and notifier) wait for attach.
+type headlessServer struct {
+	attach   func() // builds the platform, tray and notifier; call once, on the main thread
+	shutdown func() int
+}
+
+// startHeadlessCore starts the Service and serves the Local API without any
+// AppKit call, so it can run while the application launches. The desktop parts
+// follow in attach. Until then the two hooks the platform answers (TrayShown,
+// NotifyMCPSend) wait for it, and the event pump holds events back (the bus
+// queues them), so no call or event sees a half-built desktop.
+func startHeadlessCore(ctx context.Context, dataDir string, stderr io.Writer, lang string, reg *core.RegistrySource, d *headlessDesktop, onStop func(), uiStarted bool) (*headlessServer, int) {
 	opts := core.Options{
 		DataDir:           dataDir,
 		AutoSync:          true,
@@ -238,15 +300,22 @@ func startHeadlessServer(ctx context.Context, dataDir string, stderr io.Writer, 
 		opts.OpenURL = d.openURL
 		opts.PrintPDF = d.printPDF
 	}
-	var trayShown func() bool // set with the platform, before the Local API serves
+	attached := make(chan struct{}) // closed once the platform is set or will never be
+	var trayShown func() bool       // set with the platform, before attached closes
+	waitAttached := func() {
+		select {
+		case <-attached:
+		case <-ctx.Done():
+		}
+	}
 	if uiStarted {
 		opts.StopUIBackend = onStop
 		opts.StopWithUI = os.Getenv("MYGO_ENV") == "development" // mygo dev runs the interface so; we inherit it
 	}
-	opts.TrayShown = func() bool { return trayShown != nil && trayShown() }
-	var notifyMCP func(id int64) bool // set with the platform, before the Local API serves
+	opts.TrayShown = func() bool { waitAttached(); return trayShown != nil && trayShown() }
+	var notifyMCP func(id int64) bool // set with the platform, before attached closes
 	if d != nil && d.newPlatform != nil {
-		opts.NotifyMCPSend = func(id int64) bool { return notifyMCP != nil && notifyMCP(id) }
+		opts.NotifyMCPSend = func(id int64) bool { waitAttached(); return notifyMCP != nil && notifyMCP(id) }
 	}
 	kr, err := keyringFromEnv()
 	if err != nil {
@@ -287,47 +356,56 @@ func startHeadlessServer(ctx context.Context, dataDir string, stderr io.Writer, 
 		return nil, 1
 	}
 
-	var sink app.NotificationSink = noNotifySink{}
-	var post func(func())
-	var clock app.Clock
+	var notifier *app.MailNotifier
 	var tray *backendTray
-	logWarn := func(format string, args ...any) { slog.Warn(fmt.Sprintf(format, args...)) }
-	if d != nil {
-		clock = d.clock
-		post = d.post
-		if post == nil {
-			var postMu sync.Mutex
-			post = func(fn func()) {
-				postMu.Lock()
-				defer postMu.Unlock()
-				fn()
-			}
-		}
-		if d.newPlatform != nil {
-			if plat := d.newPlatform(dataDir, svc); plat != nil {
-				sink = plat
-				notifyMCP = func(id int64) bool { return notifyMCPSend(plat, id) }
-				if ts, ok := plat.(interface{ TrayShown() bool }); ok {
-					trayShown = ts.TrayShown
+	var attachOnce sync.Once
+	closeAttached := func() { attachOnce.Do(func() { close(attached) }) }
+	// attach runs on the main thread once AppKit is ready; it is the only part
+	// that needs the platform, so the Local API already serves before it.
+	attach := func() {
+		defer closeAttached()
+		var sink app.NotificationSink = noNotifySink{}
+		var post func(func())
+		var clock app.Clock
+		logWarn := func(format string, args ...any) { slog.Warn(fmt.Sprintf(format, args...)) }
+		if d != nil {
+			clock = d.clock
+			post = d.post
+			if post == nil {
+				var postMu sync.Mutex
+				post = func(fn func()) {
+					postMu.Lock()
+					defer postMu.Unlock()
+					fn()
 				}
-				tray = newBackendTray(svc, plat, lang, post, clock, logWarn, func(what string) { showUI(svc, dataDir, what) },
-					func() { quitFromTray(svc, onStop) })
+			}
+			if d.newPlatform != nil {
+				if plat := d.newPlatform(dataDir, svc); plat != nil {
+					sink = plat
+					notifyMCP = func(id int64) bool { return notifyMCPSend(plat, id) }
+					if ts, ok := plat.(interface{ TrayShown() bool }); ok {
+						trayShown = ts.TrayShown
+					}
+					tray = newBackendTray(svc, plat, lang, post, clock, logWarn, func(what string) { showUI(svc, dataDir, what) },
+						func() { quitFromTray(svc, onStop) })
+				}
 			}
 		}
+		notifier = app.NewMailNotifier(app.MailNotifierDeps{
+			Svc:        svc,
+			Sink:       sink,
+			Clock:      clock,
+			Foreground: svc.UIForeground,
+			Language:   func() string { return lang },
+			Post:       post,
+			Logf:       logWarn,
+		})
+		if tray != nil {
+			post(tray.Start)
+		}
 	}
-	notifier := app.NewMailNotifier(app.MailNotifierDeps{
-		Svc:        svc,
-		Sink:       sink,
-		Clock:      clock,
-		Foreground: svc.UIForeground,
-		Language:   func() string { return lang },
-		Post:       post,
-		Logf:       logWarn,
-	})
+	// Subscribed now: the bus queues what arrives before attach, in order.
 	ch, unsub := svc.Subscribe()
-	if tray != nil {
-		post(tray.Start)
-	}
 	pumpDone := make(chan struct{})
 	go func() {
 		defer close(pumpDone)
@@ -335,7 +413,10 @@ func startHeadlessServer(ctx context.Context, dataDir string, stderr io.Writer, 
 			if uiStarted && ev.Type == events.SettingsChanged {
 				go followLocalAPI(ctx, svc, srv) // it may wait for dropped clients' calls: not on the pump
 			}
-			notifier.HandleEvent(ev)
+			<-attached // the notifier and tray exist (or never will)
+			if notifier != nil {
+				notifier.HandleEvent(ev)
+			}
 			if tray != nil {
 				tray.HandleEvent(ev)
 			}
@@ -356,12 +437,15 @@ func startHeadlessServer(ctx context.Context, dataDir string, stderr io.Writer, 
 		}
 	}()
 
-	return func() int {
+	return &headlessServer{attach: attach, shutdown: func() int {
 		stopServe()
 		err := <-serveDone
 		unsub()
+		closeAttached() // frees a pump still waiting for a desktop that never came
 		<-pumpDone
-		notifier.Close()
+		if notifier != nil {
+			notifier.Close()
+		}
 		if tray != nil {
 			tray.Close()
 		}
@@ -373,7 +457,7 @@ func startHeadlessServer(ctx context.Context, dataDir string, stderr io.Writer, 
 			return 1
 		}
 		return 0
-	}, 0
+	}}, 0
 }
 
 // notifyMCPSend posts send request id's notification on sink, naming no mail
