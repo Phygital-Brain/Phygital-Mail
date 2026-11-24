@@ -1,6 +1,8 @@
 # Where your data lives
 
-This page is for anyone who wants to find, back up or remove the files Phygital Mail makes. You leave with every place the app stores something on a Mac.
+This page is for anyone who wants to find, back up or remove the files Phygital Mail makes.
+
+![A blue panel reads AES 256 and a lock, with the line: your mail, locked in an encrypted disk on Mac, and a beige panel that says the key is in the Keychain and the disk is closed when you quit.](images/encryption.png)
 
 Contents: [Inside the locked folder](#inside-the-locked-folder), [Outside the locked folder](#outside-the-locked-folder), [Keychain items](#keychain-items), [Caches and logs](#caches-and-logs), [External folder](#external-folder)
 
@@ -48,6 +50,11 @@ The app's own recent log is in memory only.
 ## External folder
 
 `~/.phygital-mail/external` is where an agent gateway writes files that Phygital Mail mirrors. Only the default data folder reads it. See `externalDir` in `cmd/phygital-mail/datadir.go`. It sits outside the locked folder.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: the contents of the cache and log folders, and where the app framework puts `window-state.json` and `updater.json` on a real Mac.
 
 ## What next
 

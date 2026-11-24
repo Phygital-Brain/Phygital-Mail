@@ -1,5 +1,101 @@
+Phygital Mail
+Copyright (C) 2026 The Phygital Mail Authors
+Source: https://github.com/Phygital-Brain/Phygital-Mail
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, version 3 of the License (AGPL-3.0-only).
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+details. You should have received a copy of it in the file LICENSE; if not,
+see <https://www.gnu.org/licenses/>.
+
+
+Godwit
+------
+
 Godwit
 Copyright 2026 The Godwit Authors
 
 This product includes software developed by The Godwit Authors
 (https://github.com/godwit-email/godwit).
+
+Phygital Mail is based on Godwit, which is under the Apache License 2.0. The
+Apache License text is in the file LICENSE-APACHE-2.0. The parts that come from
+Godwit stay under that license. The changes and additions made for Phygital
+Mail are under the AGPL-3.0-only.
+
+
+In plain words
+--------------
+
+You may use, study, change and share this project, also for money. In return:
+
+  - Keep this NOTICE file, the LICENSE files and the copyright lines.
+  - If you share a changed version, or run a changed version that other people
+    use over a network (for example as a hosted service), you must offer them
+    its full source code under the same license.
+  - Mark your version as changed.
+  - The Godwit parts also carry the Apache-2.0 terms: keep its license text
+    and its notices.
+
+This summary helps you read the licenses; it doesn't replace them.
+
+
+Affiliation
+-----------
+
+Based on Godwit. Not made by or affiliated with Godwit or any mail provider.
+Names of mail providers and products are names and trademarks of their owners,
+used here only to say which services the program can connect to.
+
+
+Credit
+------
+
+To cite the project, use GitHub's "Cite this repository" button, which reads
+CITATION.cff.
+
+
+Third-party software
+--------------------
+
+The program uses these packages under their own licenses. Their license
+files come with each package. The full list with exact versions is in go.mod
+and go.sum (Go) and in web/package.json and web/bun.lock (web page code).
+
+Go packages, direct dependencies:
+
+  - git.sr.ht/~rockorager/go-jmap
+  - github.com/Azure/go-ntlmssp
+  - github.com/MoeForge/moejs
+  - github.com/clipperhouse/uax29
+  - github.com/ebitengine/purego
+  - github.com/egoist/mygo
+  - github.com/emersion/go-imap, go-message, go-msgauth, go-sasl, go-smtp
+  - github.com/evanw/esbuild
+  - github.com/fyne-io/image
+  - github.com/goccy/go-yaml
+  - github.com/godwit-email/mailservers and markitdown-go
+  - github.com/google/jsonschema-go
+  - github.com/gorilla/css
+  - github.com/knadh/go-pop3
+  - github.com/microcosm-cc/bluemonday
+  - github.com/modelcontextprotocol/go-sdk
+  - github.com/pelletier/go-toml
+  - github.com/stretchr/testify
+  - github.com/tdewolff/parse
+  - github.com/zalando/go-keyring
+  - golang.org/x/crypto, image, net, oauth2, sys, text
+
+Web packages, direct dependencies: @ai-sdk/react, @base-ui/react,
+@lobehub/icons-static-svg, @platejs/basic-nodes, @platejs/link,
+@platejs/list-classic, @remixicon/react, @shadcn/react, ai,
+class-variance-authority, cn, date-fns, mygo-runtime, next-themes, platejs,
+react, react-day-picker, react-dom, react-resizable-panels, remixicon, shadcn,
+sonner, streamdown, tw-animate-css.
+
+The licenses of these packages were not re-checked one by one for this file.
+Check go.mod, web/package.json and each package before you redistribute.

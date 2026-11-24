@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem (private)
+    url: https://github.com/Phygital-Brain/Phygital-Mail/security/advisories/new
+    about: Do not open a public issue for a security problem. Only the maintainer sees a private advisory.
+  - name: Troubleshooting
+    url: https://github.com/Phygital-Brain/Phygital-Mail/blob/main/docs/troubleshooting.md
+    about: Fixes for the problems people hit most often.

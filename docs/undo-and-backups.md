@@ -1,6 +1,6 @@
 # Undo and backups
 
-This page is for anyone who wants to know what they can take back, and how to keep a copy of their mail data. You leave knowing what is safe to try and how to back up and restore.
+This page is for anyone who wants to know what they can take back, and how to keep a copy of their mail data.
 
 Contents: [What you can undo](#what-you-can-undo), [What cannot be undone](#what-cannot-be-undone), [Back up the locked folder](#back-up-the-locked-folder), [Restore a backup](#restore-a-backup)
 
@@ -45,6 +45,11 @@ Time Machine copies the file when the app is quit.
 4. Open the app. If the key does not match, the app says the folder exists but its key is not in the Keychain, and it will not open it.
 
 On a new Mac, the key must come along. A new Keychain with no key cannot open the old image. Restoring on a new Mac was not tested.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: restoring a backup on a new Mac, how far back the Assistant draft **Undo** goes, and a real Time Machine backup.
 
 ## What next
 

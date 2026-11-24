@@ -1,19 +1,23 @@
 # How it works
 
-This page is for anyone who wants a picture of what runs on their Mac and where their mail goes. You leave with a map of the pieces, the path of an incoming and an outgoing message, and a guide to the code folders.
+This page is for anyone who wants a picture of what runs on their Mac and where their mail goes.
+
+![Three panels show the app, your data and the outside: the window and engine on your computer, an encrypted disk on Mac with keys in the Keychain, and your mail server plus an AI only if you add one.](images/how-it-works.png)
 
 - [The pieces](#the-pieces)
 - [When mail arrives](#when-mail-arrives)
 - [When you send](#when-you-send)
 - [What is stored](#what-is-stored)
+- [How fast and how big it is](#how-fast-and-how-big-it-is)
 - [A map of the code](#a-map-of-the-code)
+- [What we tested](#what-we-tested)
 
 ## The pieces
 
 Phygital Mail is one app made of several parts. Each has one job.
 
 - **The window.** The part you see. The rail, the mail list and settings are drawn natively on the Mac. The message body, the compose editor, the Assistant page and the signature editor are web pages shown inside the window (ADR 0012).
-- **The engine (the "backend").** A second process. It owns your accounts, your mail, labels, rules, search, sending and the Assistant. The window only asks it to do things. Closing the window can leave the engine running, so mail keeps arriving. The **Background receiving** setting decides this.
+- **The engine (the "backend").** A second process. It owns your accounts, your mail, labels, rules, search, sending and the Assistant. The window only asks it to do things. Only the window can answer approval cards and approve an MCP send. Closing the window can leave the engine running, so mail keeps arriving. The **Background receiving** setting decides this.
 - **The web pages.** Compose, reader, Assistant and signature editor, each with its own trust level. None of them may make requests to the internet. Mail HTML sits in a sandboxed frame inside the reader.
 - **The Local API.** A socket file named `mail.sock` in the data folder. Other programs on this Mac talk to the engine through it. It is only for your own user. The switch **Allow external apps and scripts** is off by default. Without it, only Phygital Mail's own window connects (ADR 0002).
 - **The MCP server.** Started by `phygital-mail mcp`. It lets other AI apps read your mail and write drafts through the Local API. It has 16 tools, and `send_draft` works only if you set **Send through MCP**. See [Connect your AI](connect-your-ai.md) and [Tools](tools.md).
@@ -52,6 +56,20 @@ An AI app that talks to the MCP server can write drafts. It sends only through *
 
 See [Where your data lives](where-your-data-lives.md) for the full list.
 
+## How fast and how big it is
+
+Numbers from `scripts/procbench`, with 2,000 test messages and 3 runs, on an Apple M2 Max:
+
+| What | Result |
+| --- | --- |
+| Cold start to the mail list, without the encrypted disk | about 0.42 s |
+| Opening the encrypted disk | about 0.6 s more |
+| Reopening the window while the engine runs | about 25 ms |
+| Memory, all processes together | about 285 MB |
+| Helper processes | 3 |
+
+The Assistant page starts only the first time you open it. New mail on the inbox arrives by IMAP IDLE (push), so there is no wait for a timer. More in [Benchmarks](benchmarks.md).
+
 ## A map of the code
 
 The full folder list is in [the README](../README.md), and the rules for people and tools that change the code are in [AGENTS.md](../AGENTS.md). Short map:
@@ -71,6 +89,12 @@ The full folder list is in [the README](../README.md), and the rules for people 
 | `docs/adr` | The written design decisions |
 
 For the decisions behind this design, start with ADR 0002 (single owner and Local API), 0003 (no extension can send), 0006 (send at most once), 0010 (AI off by default) and 0025 (mask at cloud egress). They are in `docs/adr`.
+
+## What we tested
+
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The message paths and the folder map come from the code, and the speed numbers come from `scripts/procbench`.
+
+We did not test a real mailbox, other Mac models, or other mailbox sizes.
 
 ## What next
 

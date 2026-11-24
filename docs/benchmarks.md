@@ -1,5 +1,9 @@
 # Benchmarks
 
+This page is for developers and curious readers who want to measure how fast Phygital Mail syncs mail and raises a notification. The speed of the whole app (start, window, memory) is on [Process benchmark](process-benchmark.md).
+
+![A blue panel shows the app starts in 0.42 s, next to panels for 25 ms to reopen, 285 MB of memory and 57 MB for the whole app.](images/speed.png)
+
 Benchmarks run entirely in-process against fake IMAP and SMTP servers (`core/internal/testmail`) with a mocked keychain and loopback-only HTTP. They never contact external mail providers or DNS, have no CI pass/fail thresholds, and keep no checked-in baseline files.
 
 ## Sync round (`BenchmarkSyncRound`)
@@ -20,15 +24,15 @@ Each tier (`testmail.Scales()`) varies account count, folders per account (`INBO
 
 Every tier runs three round kinds:
 
-- `initial` — first sync on an empty local database (discovers folders and imports all seeded messages; account creation traffic is excluded).
-- `noop` — full sync across all folders when nothing on the server has changed since the last sync.
-- `inbox_only` — narrowed background round checking `INBOX` only (`Service.SetInboxOnly` / worker inbox-only path).
+- `initial`: first sync on an empty local database (discovers folders and imports all seeded messages; account creation traffic is excluded).
+- `noop`: full sync across all folders when nothing on the server has changed since the last sync.
+- `inbox_only`: narrowed background round checking `INBOX` only (`Service.SetInboxOnly` / worker inbox-only path).
 
 Each sub-benchmark reports:
 
-- `ns/op` — wall time for one round across all accounts in the tier.
-- `bytes-down/op` — server-to-client IMAP bytes written during that round alone (per-round delta of `IMAP.BytesSent()`, not cumulative across setup or prior iterations).
-- `B/op` and `allocs/op` — heap bytes and allocations per round (`b.ReportAllocs()`).
+- `ns/op`: wall time for one round across all accounts in the tier.
+- `bytes-down/op`: server-to-client IMAP bytes written during that round alone (per-round delta of `IMAP.BytesSent()`, not cumulative across setup or prior iterations).
+- `B/op` and `allocs/op`: heap bytes and allocations per round (`b.ReportAllocs()`).
 
 ### Running once
 
@@ -88,13 +92,13 @@ Paste the `benchstat` output into the PR description, and remove the temporary `
 
 `BenchmarkNotifyLatency` in `app/notify_bench_test.go` measures end-to-end latency from a new message landing in `INBOX` on the fake IMAP server (`IMAP.User.Append`) until `app.Platform.Notify` receives the formatted notification. Asserting at `Platform.Notify` keeps the benchmark independent of whether notification filtering and batching run in the UI process or in a separate backend process.
 
-Each sub-benchmark pre-populates one account with the same deterministic mailbox builder as `BenchmarkSyncRound` (`coretest.Seeded(coretest.ScaleSmall, coretest.DefaultSeed)` — 5 folders, 50 messages, seed `716`) and completes the initial sync and `App` load before starting the timer, so seeded messages never trigger notifications.
+Each sub-benchmark pre-populates one account with the same deterministic mailbox builder as `BenchmarkSyncRound` (`coretest.Seeded(coretest.ScaleSmall, coretest.DefaultSeed)`: 5 folders, 50 messages, seed `716`) and completes the initial sync and `App` load before starting the timer, so seeded messages never trigger notifications.
 
 ### Push (`idle`) vs polling (`poll`) and what `ns/op` means
 
 - **Fixed `1s` batching wait (`NotifyWait`) is deducted.** In production (`app/mail_notifier.go`), `MailNotifier` arms a fixed `NotifyWait = 1s` timer before querying inbox arrivals, filtering blocked senders and sign-in codes, and calling `Platform.Notify`. `BenchmarkNotifyLatency` drives `App` with `fakeClock` and advances `1s` immediately as soon as that batch timer is armed. Reported `ns/op` is therefore pure pipeline latency without the constant `1s` sleep; user-visible wall delay for a lone arrival is `ns/op + 1s`.
-- **`idle` (IMAP `IDLE` push):** `imapbackend.PollInterval` stays at its `5m` production default so wakes come strictly from IMAP `IDLE` (`core.SetChatterWithinForTest(b, 0)` disables `#453`'s multi-second chatter backoff across back-to-back benchmark iterations). Note that `core/internal/testmail`'s in-memory `IDLE` polls `Session.Poll` on a `10ms` ticker, contributing ~5 ms on average before unilateral `* EXISTS` reaches the client.
-- **`poll` (`WithoutIdle()` fallback):** `coretest.WithoutIdle()` removes `IDLE` from `CAPABILITY`, so `Receiver.Watch` returns `backend.ErrUnsupported` and the worker sleeps for `imapbackend.PollInterval` between rounds. To measure protocol, SQLite, and notification overhead without sleeping 5 minutes per iteration, the benchmark sets `imapbackend.PollInterval` to `50ms` by default (override with `PHYGITAL_MAIL_BENCH_POLL`, e.g. `PHYGITAL_MAIL_BENCH_POLL=1ms` to minimize timer sleep). Reported `ns/op` includes one configured poll wait plus the narrowed `INBOX` sync and notification delivery; in production (`5m` poll interval), polling adds `0–5m` (`2.5m` on average) plus `1s` (`notifyWait`).
+- **`idle` (IMAP `IDLE` push):** `imapbackend.PollInterval` stays at its `5m` production default so wakes come strictly from IMAP `IDLE` (`core.SetChatterWithinForTest(b, 0)` disables `#453`'s multi-second chatter backoff across back-to-back benchmark iterations). The in-memory `IDLE` of `core/internal/testmail` polls `Session.Poll` on a `10ms` ticker. This adds ~5 ms on average before unilateral `* EXISTS` reaches the client.
+- **`poll` (`WithoutIdle()` fallback):** `coretest.WithoutIdle()` removes `IDLE` from `CAPABILITY`, so `Receiver.Watch` returns `backend.ErrUnsupported` and the worker sleeps for `imapbackend.PollInterval` between rounds. The benchmark sets `imapbackend.PollInterval` to `50ms` by default, so it measures protocol, SQLite, and notification overhead without sleeping 5 minutes per iteration. Override it with `PHYGITAL_MAIL_BENCH_POLL`, e.g. `PHYGITAL_MAIL_BENCH_POLL=1ms` to minimize timer sleep. Reported `ns/op` includes one configured poll wait plus the narrowed `INBOX` sync and notification delivery. In production (`5m` poll interval), polling adds `0–5m` (`2.5m` on average) plus `1s` (`notifyWait`).
 - **`bytes-down/op`, `B/op`, `allocs/op`:** Per-arrival server-to-client IMAP bytes and Go heap allocations (`idle` opens both the `Watch` session and the `syncNow` session, whereas `poll` opens only `syncNow`).
 
 ### Running once
@@ -122,3 +126,20 @@ BenchmarkNotifyLatency/poll-18         	      21	  56152907 ns/op	      2576 byt
 ```
 
 For PRs touching background sync, `IDLE`, event delivery, or notifications, compare 6 samples before and after with `benchstat` the same way as `BenchmarkSyncRound`, substituting `./app` and `-bench='^BenchmarkNotifyLatency$'`.
+
+## What the whole app measures
+
+The two benchmarks above run inside Go tests. For the finished app, `scripts/procbench` measured, with 2,000 test messages and 3 runs: a cold start to the mail list in about 0.42 s without the encrypted disk (about 0.6 s more to open the disk), a window reopen in about 25 ms, and about 285 MB of memory over all processes (3 helper processes). Details: [Process benchmark](process-benchmark.md).
+
+## What we tested
+
+We measured the `procbench` numbers on macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The example output of `BenchmarkSyncRound` and `BenchmarkNotifyLatency` comes from an Apple M5 Max, and we did not rerun it on the M2 Max, so it shows the format only.
+
+We did not test a real mailbox, real providers, or any run that gates a release (there are no pass or fail thresholds).
+
+## What next
+
+- [Process benchmark](process-benchmark.md): app start, window and memory.
+- [Limits](limits.md): what the app does not do.
+- [How it works](how-it-works.md): the pieces behind these numbers.
+- [The docs index](README.md)

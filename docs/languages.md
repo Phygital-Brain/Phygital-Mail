@@ -1,6 +1,6 @@
 # Languages
 
-This page is for anyone who wants to change the language of Phygital Mail, or who wants to fix or add a translation. You leave knowing which language you see and why.
+This page is for anyone who wants to change the language of Phygital Mail, or who wants to fix or add a translation.
 
 ## Which language you see
 
@@ -87,6 +87,11 @@ If the meaning of an English text changes, the other languages need to be kept i
 3. Run `go tool mygo generate`, then the tests.
 
 The language does not appear in the app until a new version is built and released.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: reading every shipped translation on screen, and translation quality.
 
 ## What next
 

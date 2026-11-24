@@ -1,8 +1,8 @@
 # Privacy
 
-This page is for anyone who wants to know what leaves their Mac and what stays. You leave knowing each outside connection, what is stored and who can read it, and how to remove it all.
+This page is for anyone who wants to know what leaves their Mac and what stays.
 
-Contents: [What leaves your computer](#what-leaves-your-computer), [Encryption at a glance](#encryption-at-a-glance), [What is kept](#what-is-kept), [What the AI sees and masking](#what-the-ai-sees-and-masking), [Logs](#logs), [Deleting everything](#deleting-everything)
+Contents: [What leaves your computer](#what-leaves-your-computer), [Encryption at a glance](#encryption-at-a-glance), [What is kept](#what-is-kept), [What the AI sees and masking](#what-the-ai-sees-and-masking), [Logs](#logs), [Deleting everything](#deleting-everything), [What we tested](#what-we-tested)
 
 ## What leaves your computer
 
@@ -15,7 +15,9 @@ Contents: [What leaves your computer](#what-leaves-your-computer), [Encryption a
 - **Recognition model download.** If you turn on the recognition model in privacy masking, the app downloads its files (39 MB) from Hugging Face, or its mirror.
 - **Plugin traffic.** A plugin that sends data out needs your approval and the card names the host. A native plugin is not limited: see [Safety](safety.md).
 
-The code review found no analytics or tracking code. It was a review only, not a network capture.
+![A beige panel reads stays with you, and a dark panel says your mail only leaves for your mail server, an AI you add and images you allow, with no analytics and no cloud copy.](images/local.png)
+
+The code review found no analytics or tracking code. The review read the code. It did not capture network traffic.
 
 ## Encryption at a glance
 
@@ -24,9 +26,13 @@ The code review found no analytics or tracking code. It was a review only, not a
 - Mail in transit uses the TLS settings of your account (for example IMAP 993 TLS). The code has no `InsecureSkipVerify`.
 - The key can be read by any program running as you: [Threat model](threat-model.md).
 
+![A blue panel reads AES 256 and a lock, with the line: your mail, locked in an encrypted disk on Mac, and a beige panel that says the key is in the Keychain and the disk is closed when you quit.](images/encryption.png)
+
 ## What is kept
 
 The data folder is `~/Library/Application Support/Phygital Mail/Mail` (the opened locked folder).
+
+![Two panels compare a message you see with the same message as the AI sees it, where the phone number, card number, code and email name are swapped for the labels PHONE, BANK_CARD, CODE and EMAIL.](images/masking.png)
 
 | Item | Where | Who can read it |
 | --- | --- | --- |
@@ -73,4 +79,17 @@ Mail on the server stays. Delete it with your mail provider. Details: [Where you
 - [Safety](safety.md)
 - [Where your data lives](where-your-data-lives.md)
 - [AI models](ai-models.md)
+- [The docs index](README.md)
+
+## What we tested
+
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The list of outside connections comes from reading the code, so a connection the review missed would not show here.
+
+We did not test a real mailbox, the log folder `~/Library/Logs/Phygital Mail`, or the masking log location (both marked "not confirmed" above).
+
+## What next
+
+- [Safety](safety.md): what the app protects and what it does not.
+- [Threat model](threat-model.md): the open findings.
+- [AI models](ai-models.md): masking and the model services.
 - [The docs index](README.md)

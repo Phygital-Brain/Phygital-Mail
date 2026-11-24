@@ -1,6 +1,6 @@
 # Settings reference
 
-This page is for anyone who wants to know what each setting does and what it is set to at first. You leave with the name, default value and effect of every setting in Phygital Mail.
+This page is for anyone who wants to know what each setting in Phygital Mail does and what it is set to at first.
 
 ## Contents
 
@@ -70,9 +70,13 @@ Address books (CardDAV, read only) and Local archive accounts also appear in thi
 
 ## General
 
+The page has these groups: **Appearance**, **Side menu**, **Interface language**, startup, notifications, mail and **Network proxy**. You choose light or dark here and nowhere else. The side rail has no theme button.
+
+![The General page in Settings, with the Appearance group showing the System, Light and Dark theme tiles and the Side menu switches below.](images/settings-general.png)
+
 | Setting | Default | What it does |
 |---|---|---|
-| **Theme** | Dark | Choose System, Light or Dark. System follows your Mac's appearance. |
+| **Theme** | Dark | In the **Appearance** group. Pick a tile: System, Light or Dark. System follows your Mac's appearance. |
 | **Density** | **Standard** | **Standard** or **Comfortable**. Changes the spacing of lists. |
 | **Font size** | 14 px | Interface text size. Choices: 13, 14, 15 or 16 px. |
 | **Mail body font size** | **Same as interface** | Only the body of the mail you read. Choices: same as interface, 16 or 18 px. |
@@ -141,7 +145,7 @@ A rule sorts mail as it arrives, on this computer. See [Organizing mail](organiz
 | **Show recent hits** | Not a setting | Shows what the rule did in the last 7 days. You can undo most hits. Forwards and exports cannot be undone. |
 | Limits per rule | Not a setting | At most 100 characters in the name, 20 conditions, 20 actions and 500 characters in a condition value. |
 
-Emptying Trash and Junk on a schedule is not a rule. Use **Purge junk** and **Purge deleted mail** in the account's settings.
+To empty Trash and Junk on a schedule, use **Purge junk** and **Purge deleted mail** in the account's settings.
 
 ## Models
 
@@ -151,7 +155,7 @@ Here you add model services and choose which model does which job. The page star
 |---|---|---|
 | **Add service** | Not a setting | Adds a model service. You can use an API key, or sign in with a ChatGPT or SuperGrok plan you already have. OpenAI, Anthropic, TypeSafe and compatible services such as OpenRouter or a local gateway are supported. |
 | **Connect a local gateway** | Not a setting | Adds a service running on this computer. |
-| **Capabilities** (**Generate**, **Judge**) | Per service | **Generate** writes text. **Judge** only answers fixed yes or no questions, about ten times faster. |
+| **Capabilities** (**Generate**, **Judge**) | Per service | **Generate** writes text. **Judge** only answers fixed questions, an order of magnitude faster than generating. |
 | **API key** | Empty | Kept in the system keychain. Never shown in the interface or logs. |
 | **Test connection** | Not a setting | Checks that the service answers and shows the time it took. |
 | **Generate** (Usage) | Not set | The default model for summaries, translation, writing and Assistant chats. |
@@ -184,7 +188,7 @@ A skill is a prompt file the Assistant or the reader can use. A skill cannot run
 
 ## MCP
 
-This page is about MCP servers you connect to the Assistant, so it can use their tools. It is not the page that lets other AI apps reach your mail (that is [AI apps](#ai-apps)).
+This page is about MCP servers you connect to the Assistant, so it can use their tools. For other AI apps that reach your mail, see [AI apps](#ai-apps).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -226,9 +230,13 @@ This page lets other AI apps and scripts on your Mac use Phygital Mail through t
 > [!WARNING]
 > Mail an AI tool has read may hide text that talks it into sending. **Send directly** lets it send in your name without your confirmation, including to addresses you do not know.
 
+Only the app window can answer an approval card, approve an MCP send or grant a plugin or MCP server. A program that uses the Local API with the full role cannot.
+
 If the background process was started with `phygital-mail --headless`, the Local API is always on, and the switch shows a note instead.
 
 ## Privacy masking
+
+![The Privacy masking page with the switches for the kinds of private data that the app hides before a message goes to a model.](images/privacy-masking.png)
 
 Masking swaps private values for placeholders before text goes to a model off this device, and swaps them back in the answer. See [Privacy](privacy.md).
 
@@ -297,7 +305,8 @@ Features still being tried out. They may change or go away. Each is a switch and
 |---|---|
 | **Version** | Shows the version number. |
 | **Check for Updates** | Looks for a new version. When one exists, the button says **Update to** and the version. See [Updates](updates.md). |
-| **License** | AGPL-3.0. Opens the license. A small line under it says the app is based on Godwit, under Apache-2.0. |
+| **License** | Shows **AGPL-3.0** and opens the license. A small line under it reads "Based on Godwit, Apache-2.0". |
+| **Star** | Stars the project on GitHub using the GitHub command-line tool if you have it. Without it, the button opens the project page so you can star it there. |
 | **Source code** | Opens the code on GitHub. |
 | **Website** | Opens the website. |
 | **Release notes** | Opens the list of changes. |
@@ -334,6 +343,11 @@ The command is `phygital-mail`. The usage text shows:
 | `phygital-mail --version` | Prints the version. |
 
 `--data-dir DIR` points the command at another data folder. On a Mac, the app opens the locked folder from its default location.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: every switch in the interface, proxy with a real proxy server, and the headless and `call` commands on a real mailbox.
 
 ## What next
 

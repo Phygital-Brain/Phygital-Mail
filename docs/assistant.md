@@ -1,6 +1,8 @@
 # The Assistant
 
-This page is for anyone who wants to ask Phygital Mail questions about their mail in plain words. You leave knowing what the Assistant can do, what it asks you before it acts, and what it never does.
+This page is for anyone who wants to ask Phygital Mail questions about their mail in plain words.
+
+![A wall lists 24 things it can do for the Assistant, such as conversations, approval cards, bulk classification, local models and Apple Intelligence.](images/features-the-assistant.png)
 
 - [Open the Assistant](#open-the-assistant)
 - [What the Assistant can do](#what-the-assistant-can-do)
@@ -10,6 +12,7 @@ This page is for anyone who wants to ask Phygital Mail questions about their mai
 - [Skills](#skills)
 - [What is sent to the model](#what-is-sent-to-the-model)
 - [What the Assistant cannot do](#what-the-assistant-cannot-do)
+- [What we tested](#what-we-tested)
 
 ## Open the Assistant
 
@@ -17,7 +20,7 @@ The Assistant needs a model first (the AI service that writes the answers). With
 
 You can reach the Assistant in four ways:
 
-1. Click **Assistant** in the sidebar. This opens the Assistant page.
+1. Click **Assistant** in the side rail. This opens the Assistant page. The Assistant starts only the first time you open it, so the first open takes a moment. If the button is missing, **Settings › General › Side menu** has a switch that hides or shows it.
 2. In the reader, click **Ask Assistant** to ask about the mail you are reading.
 3. In a search with no good hit, click **Ask Assistant to find it**.
 4. On a message, choose **Ask Assistant to reply to** a sender. This starts a reply draft.
@@ -26,7 +29,7 @@ The compose window has its own, smaller Assistant beside your draft. It rewrites
 
 ## What the Assistant can do
 
-The Assistant reads the mail of all your accounts. It works through built-in tools (small actions it can call). The full list is in [Tools](tools.md). In short, it can:
+The Assistant reads the mail of all your accounts. It works through built-in tools (small actions it can call). The full list is in [Tools](tools.md). It can:
 
 - Search mail, read a message, read a whole thread, and read the text of an attachment (PDF, Word, Excel, PowerPoint, CSV, HTML or plain text).
 - Search your contacts.
@@ -88,7 +91,14 @@ Buttons on a card:
 - **Allow for this conversation** lets the Assistant repeat the same action in this conversation without asking again.
 - When several actions wait together, **Allow all** and **Reject all** appear above them. The count reads for example "3 actions await you".
 
-What asks first: writing a draft, a reply or a forward; deleting a draft; moving mail to Trash, Archive or Spam; marking read, unread or starred; unsubscribing; opening a link; creating a Skill; proposing a rule; and every tool from a plugin or an MCP server you added.
+The Assistant asks first before each of these:
+
+- Writing a draft, a reply or a forward.
+- Deleting a draft.
+- Moving mail to Trash, Archive or Spam.
+- Marking mail read, unread or starred.
+- Unsubscribing, opening a link, creating a Skill or proposing a rule.
+- Using any tool from a plugin or an MCP server you added.
 
 **Allow for this conversation** is narrow on purpose. It shows only when all of these are true:
 
@@ -101,6 +111,10 @@ The permission lives in memory. It ends when you close the app or the conversati
 A card also goes stale. If the tool, plugin or MCP server changed after the Assistant proposed the action, the action does not run. The card shows **Didn't finish**, and the Assistant is told why.
 
 After you decide, the card shows **Allowed**, **Rejected** or **Didn't finish**.
+
+You can answer a card only in the Phygital Mail window. A script or program that uses the Local API, even with full access, cannot press **Allow** for you.
+
+<!-- image to add: assistant-approval-card.png (An Assistant approval card reading Assistant wants to, with a draft to Sam at example.org, the To, Cc and Subject lines, and the Allow and Reject buttons.) -->
 
 ## Skills
 
@@ -151,6 +165,11 @@ If a message contains text that tries to give the Assistant orders, the app mark
 - It cannot do anything outside your mail on its own. Tools from plugins and MCP servers you add are the only way to reach more, and each asks first.
 
 A draft the Assistant wrote shows **Draft · not sent yet** with **Open in compose**. Drafts written by a program are marked so you can tell.
+
+## What we tested
+
+- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- Tested with a scripted model, not a real one. Not tested: answer quality with a real model, a real mailbox, and any cloud model service.
 
 ## What next
 

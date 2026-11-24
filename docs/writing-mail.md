@@ -1,6 +1,8 @@
 # Writing mail
 
-This page is for anyone who writes, replies to or forwards mail in Phygital Mail. You leave knowing how drafts are saved, how sending, undo and scheduling work, and what to do when a message does not go out.
+This page is for anyone who writes, replies to or forwards mail in Phygital Mail.
+
+![A wall lists 18 things it can do for writing and sending, such as autosaved drafts, signatures, send later, send now with undo and a pre-send check.](images/features-writing-and-sending.png)
 
 On this page:
 
@@ -16,6 +18,8 @@ On this page:
 - [Writing with the Assistant](#writing-with-the-assistant)
 
 ## Start a message
+
+![The compose page with a recipient, a subject, some text and the Send button.](images/compose.png)
 
 The compose page opens inside the main window, in place of the mail list. A top bar shows what you are writing (**New message**, **Reply**, **Reply all** or **Forward**), the save status, and a close button. Press **Back**, the close button or Escape to leave. Leaving saves the draft first. If a save fails, the app asks before it closes.
 
@@ -80,7 +84,7 @@ In the **Drafts** list:
 
 - Click a draft to preview it. **Continue editing** (or a double click, or Enter) opens it in the compose page. **Delete draft** removes it.
 - **Editing** marks a draft that is open in the compose page.
-- **Draft from a program** marks a draft that an AI app, a script, a plugin or the Assistant wrote or changed. Read the recipients and text before you send it. The button **Approve and send** sends only the version you saw. See [Connect your AI](connect-your-ai.md).
+- **Draft from a program** marks a draft that an AI app, a script, a plugin or the Assistant wrote or changed. Read the recipients and text before you send it. The button **Approve and send** sends only the version you saw. Only the app window can approve a send. A program cannot approve its own draft. See [Connect your AI](connect-your-ai.md).
 
 If the draft changes somewhere else while you edit (another window, or a program), a dialog titled **This draft was changed elsewhere** asks you to choose **Keep my version** or **Use the latest version**.
 
@@ -147,6 +151,11 @@ A plugin can check a message before it goes. The page then says **Check before s
 ## Writing with the Assistant
 
 The compose page has an Assistant panel for drafting and rewriting. It needs a model. Without one, you can only translate the draft with a translation plugin. The panel's **Quote an email** picker (**Search mail**) reads mail from every account, so it works only after you add a model. Without a model it finds nothing. See [The Assistant](assistant.md) and [AI models](ai-models.md).
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: delivery to a real recipient. A fake server may handle retries and the copy in Sent differently.
 
 ## What next
 

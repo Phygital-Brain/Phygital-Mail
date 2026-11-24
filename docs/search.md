@@ -1,6 +1,8 @@
 # Search
 
-This page is for anyone who needs to find a message, a contact, an attachment or a setting. You leave knowing how search works in the window, what it covers, and what it does not do.
+This page is for anyone who needs to find a message, a contact, an attachment or a setting.
+
+![A wall lists 13 things it can do for search and contacts, such as command-K search, filters, search that works offline, a contacts page and address book sync.](images/features-search-and-contacts.png)
 
 On this page:
 
@@ -14,6 +16,8 @@ On this page:
 - [Search in settings](#search-in-settings)
 
 ## Search your mail
+
+<!-- image to add: search.png (The search window with a word typed in and a list of matching example messages below it.) -->
 
 Search happens inside the main window. There is no pop-up. The results replace the mail list, in the same place.
 
@@ -98,6 +102,11 @@ The compose page has a **Quote an email** picker with **Search mail**. It finds 
 The Settings sidebar has a **Search settings** field. Type a word. The sidebar then lists only the pages with a title or setting that holds it, in the language of the app. It also finds an account by its email address. Clear the field to see every page again. See [Settings](settings.md).
 
 The **Contacts** page has its own **Filter by name or address** field.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: search on a large real mailbox, and search on the mail server of a real provider.
 
 ## What next
 

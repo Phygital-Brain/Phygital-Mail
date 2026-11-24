@@ -1,6 +1,6 @@
 # Tools
 
-This page is for anyone who wants to know exactly what the Assistant and a connected AI app can do with your mail. You leave with two lists, the limits, and the one setting that decides whether an AI app can send.
+This page is for anyone who wants to know what the Assistant and a connected AI app can do with your mail.
 
 A tool is a small action an AI can call, such as "search mail" or "create a draft". The AI picks the tool. The app runs it and checks the rules.
 
@@ -10,6 +10,7 @@ A tool is a small action an AI can call, such as "search mail" or "create a draf
 - [Limits](#limits)
 - [Asking first](#asking-first)
 - [The Send through MCP setting](#the-send-through-mcp-setting)
+- [What we tested](#what-we-tested)
 
 ## The 16 tools
 
@@ -36,7 +37,7 @@ These tools belong to the MCP server (`phygital-mail mcp`). MCP is a standard wa
 
 All other tools only read. No tool deletes, moves or marks mail, changes settings, or touches accounts.
 
-Text that comes from a mail (subjects, bodies, names) is wrapped in a marker that says it is untrusted. This tells the AI to treat it as data, not as orders.
+Text that comes from a mail (subjects, bodies, names) is wrapped in a marker that says it is untrusted. This tells the AI to treat it as data only.
 
 A draft written by an AI app is marked in the drafts list, so you can tell. Check the recipients and text before you send.
 
@@ -109,7 +110,7 @@ Over MCP there is no card for drafts. `create_draft` and `update_draft` save a d
 
 ## The Send through MCP setting
 
-By default, an AI app cannot send your mail without you. You choose how `send_draft` behaves in **Settings**, group **Intelligence & extensions**, page **AI apps**, row **Send through MCP**. This page appears with the **Local API** section, and the setting reads "What happens when an AI tool such as Claude or ChatGPT asks over MCP to send a draft."
+By default, an AI app cannot send your mail without you. You choose how `send_draft` behaves in **Settings**, group **Intelligence & extensions**, page **AI apps**, row **Send through MCP**. The page also holds the **Local API** section. The setting reads "What happens when an AI tool such as Claude or ChatGPT asks over MCP to send a draft."
 
 | Choice | What happens |
 |---|---|
@@ -123,7 +124,7 @@ By default, an AI app cannot send your mail without you. You choose how `send_dr
 Details of **Confirm each time**:
 
 1. The AI app calls `send_draft`.
-2. Phygital Mail brings its window forward, shows **Send this email?**, and posts a notification.
+2. Phygital Mail shows **Send this email?** in the app window. Only the app window can answer it. A program that uses the Local API with full access cannot approve a send.
 3. The window says that an AI tool asks to send this draft, and shows the recipients. Recipients you have never written to from that account are marked **First time**.
 4. The **Send** button is off for 2 seconds after a request appears, so you cannot press it by habit.
 5. You send or decline.
@@ -138,6 +139,13 @@ The rules around it:
 - If no window is open and no notification can be posted, the AI is told to ask again once you open Phygital Mail.
 - If a plugin warns about the message, the window asks you to answer the warning (**Send anyway**) first.
 - Each decision is recorded as an MCP send in the audit log.
+
+## What we tested
+
+- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- Not tested: a connected AI app talking to the **Send this email?** window by hand.
+
+<!-- image to add: send-this-email.png (The Send this email? window showing a draft to Sam at example.org, the First time mark, and the Send button and the way to decline.) -->
 
 ## What next
 

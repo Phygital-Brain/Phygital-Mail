@@ -1,0 +1,32 @@
+# Changelog
+
+## Unreleased
+
+Everything below was done on the `phygital-mail` branch after the fork from Godwit. No Phygital Mail release has been tagged yet.
+
+- Security: only the app window can approve Assistant cards, MCP sends and plugin or MCP server grants. A program with the Local API full role can no longer do these (2026-11-24).
+- Security: updated the Excel library (excelize) to v2.11.1, which fixes 10 known vulnerabilities reached through Excel attachments (2026-11-24).
+- Added tests for the rail's folder buttons and for hiding one (2026-11-24).
+- About now shows the AGPL-3.0 licence, with a line crediting Godwit (Apache-2.0) (2026-11-23).
+- The Assistant page starts on first use, not at app start. In a test with 2,000 messages, memory fell from 523 to 285 MiB, helper processes from 8 to 3, and cold start from 502 to 416 ms (2026-11-23).
+- The rail gets **Drafts**, **Junk** and **Trash** buttons. A new **Side menu** setting hides the optional buttons (2026-11-23).
+- The **Labs** settings page is now called **Beta** (2026-11-23).
+- Contacts moves into the new look: filters on top, a list, and the contact's card. A new filter, **Waiting on you**, shows contacts with unread mail (2026-11-23).
+- Writing mail moves into the main window with a new layout: subject first, buttons at the top right (2026-11-23).
+- The theme is chosen in **Settings › General › Appearance** only. The rail has no theme switch (2026-11-23).
+- The message body sits on the window's glow, with no dark box behind it (2026-11-23).
+- The logo is the **Mail** button. Date captions and the sync banner no longer show as dark blocks (2026-11-23).
+- Added user docs: 29 pages in `docs/` (2026-11-23).
+- Test runs leave the locked folder shut. A second profile can no longer open your real mail. Start time in the test went from 1256 to 544 ms because a run no longer mounts the real folder (2026-11-23).
+- English is the default language. All 15 languages stay. Notes and tests moved from Chinese to English (2026-11-22).
+- The server list knows Namecheap Private Email, for its own addresses and for custom domains (2026-11-22).
+- Writing mail: links ask first, and mailbox search needs the Assistant (2026-11-22).
+- Search happens inside the window. Results replace the list, and the popup is gone (2026-11-22).
+- Compose, reply and forward open inside the main window. The separate compose window is gone (2026-11-22).
+- Privacy: remote images and sender logos ask first. The logo certificate fetch reaches public addresses only (2026-11-22).
+- New look called Aurora: an icon rail replaces the sidebar, one mail list, mail opens in place, dark by default (2026-11-22).
+- First commit: the fork of Godwit as Phygital Mail (2026-11-21).
+
+## Earlier history
+
+Earlier history, including the tags v0.0.0 to v1.39.3 and the version in `mygo.config.ts`, is Godwit's. Those tags are not part of this branch's history, and this file does not describe them.

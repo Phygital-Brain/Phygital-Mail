@@ -1,6 +1,8 @@
 # AI models
 
-This page is for anyone who wants the Assistant, summaries, translation and writing help to work. You leave knowing how to add a model, which choices exist, and what stays on your Mac.
+This page is for anyone who wants the Assistant, summaries, translation and writing help to work.
+
+![Two panels compare a message you see with the same message as the AI sees it, where the phone number, card number, code and email name are swapped for the labels PHONE, BANK_CARD, CODE and EMAIL.](images/masking.png)
 
 - [What a model is for](#what-a-model-is-for)
 - [Open the models page](#open-the-models-page)
@@ -14,6 +16,7 @@ This page is for anyone who wants the Assistant, summaries, translation and writ
 - [On-device translation](#on-device-translation)
 - [The model catalog](#the-model-catalog)
 - [Where your keys are kept](#where-your-keys-are-kept)
+- [What we tested](#what-we-tested)
 
 ## What a model is for
 
@@ -32,6 +35,8 @@ If no service can generate, those features are unavailable and the Assistant tel
 2. In the group **Intelligence & extensions**, click **Models**.
 
 The page is titled **Models**. A **Services** list shows each service with its status: **OK**, **Untested** or **Key invalid**. Right-click a service and choose **Test connection** to check it. A good test reads for example "Connected · 240 ms".
+
+<!-- image to add: models-page.png (The Models page with a Services list that shows one service marked OK and one marked Untested, and the Usage card with Generate, Judge and Small tasks.) -->
 
 ## Add a cloud service with an API key
 
@@ -90,7 +95,7 @@ In an Assistant conversation you can pick another model or **Reasoning effort** 
 
 ## Apple Intelligence
 
-On a Mac, the **Services** list can show **Apple Intelligence** with the line **On-device intelligence · Generate · Judge**. It runs on your Mac and nothing leaves it. It is not masked, because nothing is sent out.
+On a Mac, the **Services** list can show **Apple Intelligence** with the line **On-device intelligence · Generate · Judge**. It runs on your Mac and nothing leaves it, so it is not masked.
 
 - It appears only when the app build includes its helper. Whether the Mac's system model is ready is checked when it is used.
 - It offers two models: one for **Small tasks** (the code describes it as on-device summaries and quick replies) and one for **Judge** (on-device classification and labeling).
@@ -139,6 +144,11 @@ Deleting a service removes its key from the Keychain.
 
 > [!NOTE]
 > A cloud model sees the text you give it. Masking replaces private values before sending. A model you run through a gateway, a plugin or an AI app you connect has its own rules. See [Privacy](privacy.md) and [Safety](safety.md).
+
+## What we tested
+
+- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- Tested with scripted fake model services. Not tested: a real API key, the ChatGPT and SuperGrok sign-in, Apple Intelligence, the local recognition model download, and on-device translation.
 
 ## What next
 

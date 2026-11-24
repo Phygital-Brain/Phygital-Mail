@@ -1,6 +1,6 @@
 # Getting started
 
-This page is for someone opening Phygital Mail for the first time. You leave with one working mail account and a short tour of the main window.
+This page is for someone opening Phygital Mail for the first time.
 
 - [Open the app](#open-the-app)
 - [The first-run screens](#the-first-run-screens)
@@ -11,15 +11,17 @@ This page is for someone opening Phygital Mail for the first time. You leave wit
 
 Phygital Mail is a Mac app. You build it from source (see [Set up your computer](setup-computer.md)), then open `Phygital Mail.app` like any other app.
 
-The first time it starts, it makes an encrypted disk image for your mail. The key is random and sits in your macOS Keychain, so you do not type a password. On an Apple M2 Max the start took about 1.2 seconds, and about 0.6 seconds of that was opening the encrypted disk. Opening the window again later took about 22 ms.
+The first time it starts, it makes an encrypted disk image for your mail. The key is random and sits in your macOS Keychain, so you do not type a password. On an Apple M2 Max the start took about 1.2 seconds, and about 0.6 seconds of that was opening the encrypted disk. Without the disk, the mail list showed after about 0.42 seconds. Opening the window again later took about 25 ms. The app used about 285 MB of memory in total, over 3 helper processes. The Assistant page starts only the first time you open it.
 
 With no account yet, the app shows the first-run screen.
 
 ## The first-run screens
 
+<!-- image to add: first-run.png (The first-run screen with the Phygital Mail promises on the left and the Email address field with the Continue button on the right.) -->
+
 The first-run screen has two columns.
 
-The left column shows the **Phygital Mail** name, the headline **Bring your mail in**, and the line "IMAP, POP3, Exchange and more work, and you can add more than one account." Under it are three promises:
+The left column shows the **Phygital Mail** name and the headline **Bring your mail in**. Below them is the line "IMAP, POP3, Exchange and more work, and you can add more than one account." Under it are three promises:
 
 - **AI features are off by default.** They turn on only once you set up a model service, and send only the message you work on.
 - **Passwords live only in the system keychain.** They are never written to config files and never shown in logs.
@@ -43,11 +45,13 @@ Later, you add accounts from the **Add account** button in the app (see [Account
 
 ## The main window
 
+![The main window with the icon rail on the left, the mail list in the middle and a message open in the reader.](images/main-window.png)
+
 The main window has three parts.
 
 - **The icon rail.** A narrow column on the left. From top to bottom it has **Mail** (All Inboxes, shown as the app logo), **Sent**, **Drafts**, **Starred**, **Junk**, **Trash**, **Contacts** and **Assistant**. At the bottom is **Settings**. Sent, Drafts, Junk and Trash open that folder of the account you are in. You can hide Starred, Junk, Contacts and Assistant in **Settings › General › Side menu**. You choose light or dark in **Settings › General › Appearance**.
 - **The mail list.** Next to the rail. A menu under the title lets you switch between **All Inboxes**, each account's inbox, **Folders**, **Views**, **Labels** and **Other folders**. At the bottom of that menu are **Add account** and **Sync all now**.
-- **The reader.** It shows the message you pick. The message body is a web page inside the window. The list, rail and settings are native Mac drawing.
+- **The reader.** It shows the message you pick. The message body is a web page inside the window. The list, rail and settings use native Mac controls.
 
 When a newer version is known, an **Update Available** card appears above Settings. See [Updates](updates.md) for what that means in this build.
 
@@ -75,6 +79,11 @@ Keyboard shortcuts found in the code:
 5. Open **Compose** from the app menu (the **Phygital Mail** menu at the top of the window) and write a short message to yourself. See [Writing mail](writing-mail.md).
 6. Open **Assistant** in the rail. AI is off until you add a model. See [AI models](ai-models.md) and [Assistant](assistant.md).
 7. Open **Settings** and look through the pages. See [Settings](settings.md).
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: signing in to a real provider such as Gmail or Outlook.
 
 ## What next
 

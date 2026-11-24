@@ -1,6 +1,8 @@
 # Connect your AI
 
-This page is for anyone who uses an AI app such as Claude and wants it to read their mail and write drafts. You leave with the app connected, and you know what it can and cannot do.
+This page is for anyone who uses an AI app such as Claude and wants it to read their mail and write drafts.
+
+![A wall lists 12 things it can do for connecting your AI, such as the MCP server, draft tools, Send through MCP and Claude and Codex connections.](images/features-connect-your-ai.png)
 
 - [How the connection works](#how-the-connection-works)
 - [Turn on the Local API](#turn-on-the-local-api)
@@ -12,12 +14,13 @@ This page is for anyone who uses an AI app such as Claude and wants it to read t
 - [Other MCP apps](#other-mcp-apps)
 - [The Local API for your own programs](#the-local-api-for-your-own-programs)
 - [If it does not connect](#if-it-does-not-connect)
+- [What we tested](#what-we-tested)
 
 ## How the connection works
 
 Phygital Mail has an MCP server. MCP is a standard way for an AI app to use outside tools. The AI app starts the command `phygital-mail mcp`. That command talks to the running Phygital Mail on your Mac, through a local socket (a private file-based connection that never leaves your computer).
 
-Over MCP, an AI app can read mail and write drafts. It cannot delete, move, change settings or handle accounts. Sending depends on the **Send through MCP** setting, which asks you each time by default. See [Tools](tools.md) for the 16 tools.
+Over MCP, an AI app can read mail and write drafts. It cannot delete, move, change settings or handle accounts. Sending depends on the **Send through MCP** setting, which asks you each time by default. The question appears in the Phygital Mail window, and only you can answer it there: an AI app cannot approve its own send. See [Tools](tools.md) for the 16 tools.
 
 Three facts to know first:
 
@@ -36,6 +39,8 @@ The Local API is off by default.
 The help text reads: lets AI tools (`phygital-mail mcp`) and scripts (`phygital-mail call`) on this computer connect. Turn it on only if you trust what runs on this computer.
 
 After you turn it on, a **Socket** row shows the path of the local socket with **Copy path**. A section **Apps** appears below it.
+
+![The AI apps page with Allow external apps and scripts switched on, the Socket row with Copy path, and the Apps list with a Connected and a Not connected row.](images/ai-apps-page.png)
 
 If you start the background process yourself with `phygital-mail --headless`, the Local API is always on, and the page says so.
 
@@ -157,6 +162,11 @@ MCP and the Local API are different roles. The MCP server can only read mail and
 - If Phygital Mail quits or updates, the MCP server ends. The AI app shows it stopped, and you can start it again.
 
 See [Troubleshooting](troubleshooting.md) for more.
+
+## What we tested
+
+- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- Tested with scripted clients against a fake mailbox. Not tested: the real Claude, Claude Code, ChatGPT (Codex), Antigravity and Grok apps, and their current config file formats.
 
 ## What next
 

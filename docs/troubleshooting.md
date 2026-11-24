@@ -1,6 +1,6 @@
 # Troubleshooting
 
-If something goes wrong, find the place where it fails below. Each problem shows what you see, why it happens and what to do. The texts in quotes are the exact messages from the app.
+This page is for anyone whose Phygital Mail does not do what they expect. Find the place where it fails below. The texts in quotes are the exact messages from the app.
 
 ## Contents
 
@@ -13,12 +13,13 @@ If something goes wrong, find the place where it fails below. Each problem shows
 - [Connected AI apps](#connected-ai-apps)
 - [Plugins](#plugins)
 - [Still stuck?](#still-stuck)
+- [What we tested](#what-we-tested)
 
 ## Install and first start
 
 **The window does not open.**
 
-- Why: the app could not open its data. The most common cause is the locked folder (next section).
+- Why: the app could not open its data. Check the locked folder first (next section).
 - Fix: read the next section. The app prints its start-up errors on a line that begins `phygital-mail:`. This is shown when you start the command from a terminal. How Finder shows it is not tested.
 
 **"Phygital Mail's background process stopped unexpectedly. Open Phygital Mail again to restart it."**
@@ -51,13 +52,13 @@ On a Mac, the app keeps all its data in one encrypted disk image. A random key o
 
 **"locked folder: Mail.sparsebundle exists but its key is not in the Keychain"** (the message shows the full path of the image)
 
-- Why: the image is there, but the Keychain item for it is not. The item is named `phygital-mail-vault`. It may be on another Mac, in another keychain, or removed.
+- Why: the image is there, but the Keychain item for it is not. The item is named `phygital-mail-vault`. Check another Mac, another keychain, or a removal.
 - What it means for your mail: mail on your mail server is safe. A fresh copy of the app can download it again when you add the account. Mail that exists only in the image, such as a **Local archive** or drafts and settings, stays in the image and cannot be read without the key.
 - Fix: open Keychain Access and search for `phygital-mail-vault`. If you have a backup of your login keychain, restore the item from it. Leave the image where it is. Ask for help in GitHub Issues if the item is gone.
 
 **"locked folder: read the key from the Keychain: ..."**
 
-- Why: the Keychain refused or could not answer. It may be locked.
+- Why: the Keychain refused or could not answer. Check that it is unlocked.
 - Fix: unlock your login keychain, or log out and in again. Then open the app.
 
 **"locked folder: store the key in the Keychain: ..."**
@@ -133,7 +134,7 @@ The sync status shows in the main window. It reads **Synced**, **Syncing…**, *
 
 **"{password} refused"**
 
-- Why: the server does not accept the saved password. It may have changed or expired.
+- Why: the server does not accept the saved password. Check whether it changed or expired.
 - Fix: update it in the account's settings.
 
 **"Keychain unavailable"**
@@ -146,7 +147,7 @@ The sync status shows in the main window. It reads **Synced**, **Syncing…**, *
 
 **"Retrying"** with a reason such as "Cannot find the server ..." or "... is not responding"
 
-- Why: the network or server is down for now. The app keeps retrying, and this often clears by itself.
+- Why: the network or server is down for now. The app keeps retrying until the network or server answers.
 - Fix: check your network. If it stays, check the server address and port. Click **Retry now** or **Sync all now**.
 
 **New mail arrives late.**
@@ -185,7 +186,7 @@ Mail you send waits 10 seconds so you can undo it. Then it moves through these s
 
 **The account cannot send.**
 
-- Why: it may be **Receive only**. Fix: see [Adding an account and sign-in](#adding-an-account-and-sign-in).
+- Why: check whether it is **Receive only**. Fix: see [Adding an account and sign-in](#adding-an-account-and-sign-in).
 
 **"This draft still holds a placeholder that stood in for private information. Replace it with the real text before sending."**
 
@@ -270,6 +271,11 @@ Mail you send waits 10 seconds so you can undo it. Then it moves through these s
 
 - Fix: answer the waiting confirmations. At most 5 can wait, and each goes stale after 10 minutes.
 
+**An approval card or an MCP send waits and nothing happens.**
+
+- Why: only the Phygital Mail window can answer approval cards and MCP sends. A script or program that uses the Local API, even with full access, cannot.
+- Fix: open the Phygital Mail window and answer there.
+
 **"The draft is open in a compose window in Phygital Mail; the user can send it there."**
 
 - Fix: send it from the window yourself.
@@ -304,6 +310,12 @@ Mail you send waits 10 seconds so you can undo it. Then it moves through these s
 ## Still stuck?
 
 Open an issue at [github.com/Phygital-Brain/phygital-mail/issues](https://github.com/Phygital-Brain/phygital-mail/issues). The **Report an issue** link on the **About** page opens the same place. Write the exact message you saw and the steps before it. Do not paste passwords, API keys or private mail.
+
+## What we tested
+
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The messages in quotes come from `internal/i18n/en.json` and the code, and we made most failures on purpose with fake servers.
+
+We did not test failures that only a real provider produces, such as rate limits, a locked account, or a server that changes its certificate.
 
 ## What next
 

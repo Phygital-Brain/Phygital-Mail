@@ -1,6 +1,8 @@
 # Notifications and sync
 
-This page is for anyone who wants new mail to arrive on time and to know what the app does when the window is closed. You leave knowing how mail arrives, what the sync status means, when a notification shows and how to turn it off.
+This page is for anyone who wants new mail to arrive on time and to know what the app does when the window is closed.
+
+![A wall lists 14 things it can do for Mac integration, such as the menu bar icon, new mail notifications, Dock unread count, push sync and open at login.](images/features-mac-integration.png)
 
 On this page:
 
@@ -113,6 +115,8 @@ First-time sync of a new account: whether it sends a flood of notifications is n
 
 ## The menu bar icon
 
+<!-- image to add: menu-bar.png (The menu bar icon opened, showing the unread count and a recent sign-in code.) -->
+
 **Show icon in menu bar** in **General** (**Startup and window**) is on by default. The icon menu has:
 
 - **Open Phygital Mail**
@@ -146,6 +150,11 @@ The app is two processes. The window draws what you see. The engine (the backend
 > Phygital Mail sends scheduled mail only while it is running, in a window or in the background. If it is not running at the time, the message goes out the next time it starts.
 
 If a download or import is running, a hidden window waits before it exits.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: macOS notification banners on a real mailbox, and a first sync of a large new account.
 
 ## What next
 

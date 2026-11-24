@@ -1,6 +1,6 @@
 # Glossary
 
-This page is for anyone who meets a word in Phygital Mail or in these docs and wants to know what it means. Terms are in alphabetical order.
+This page is for anyone who meets a word in Phygital Mail or in these docs and wants to know what it means. Each term has a plain-word meaning and a pointer to the page to read next. Terms are in alphabetical order.
 
 ## A to C
 
@@ -8,11 +8,13 @@ This page is for anyone who meets a word in Phygital Mail or in these docs and w
 
 **Address book**: A contacts list on a CardDAV server that you connect in Settings. The app only reads it. You cannot add or edit contacts in the app.
 
-**Approval**: A question the app asks before something runs, for example when the Assistant wants to use a tool. The action runs only after you say yes. If the action changes after it was proposed, the app asks again.
+**Approval**: A question the app asks before something runs, for example when the Assistant wants to use a tool. The action runs only after you say yes. If the action changes after it was proposed, the app asks again. Only the app window can answer.
 
 **Assistant**: The AI helper built into the app. The side panel next to the compose window and the Assistant page are the same helper. It is off until you add a model service. See [Assistant](assistant.md).
 
 **Backend process**: The background process of the app. It holds your accounts and data, syncs mail, runs rules and keeps receiving mail when the window is closed. The window talks to it. Do not confuse it with a protocol backend.
+
+**Beta**: The **Settings** page for features still being tried out. It holds switches for JMAP, Exchange (EWS), POP3, Microsoft Graph and Gmail API accounts. All are off by default. See [Settings reference](settings.md).
 
 **Blocked sender**: A sender whose new mail goes to Junk automatically. You manage the list in **Blocked Senders**.
 
@@ -72,9 +74,11 @@ This page is for anyone who meets a word in Phygital Mail or in these docs and w
 
 **Rescan**: Running label sorting or the security check again on mail you already have. You start it yourself.
 
-**Rule**: A saved "when, if, then" that sorts mail on this computer: one trigger, some conditions, and a list of actions. The app never creates a rule for you. It only offers templates.
+**Rule**: A saved "when, if, then" that sorts mail on this computer: one trigger, some conditions, and a list of actions. The app only offers rule templates.
 
 **Send later**: Mail that waits in the outbox until a time you pick. It goes out only while the app is running.
+
+**Side rail**: The column of buttons at the left edge: **Mail**, **Sent**, **Drafts**, **Starred**, **Junk**, **Trash**, **Contacts** and **Assistant**, with **Settings** at the bottom. **Settings › General › Side menu** hides **Starred**, **Junk**, **Contacts** or **Assistant**.
 
 **Signature**: Text added to the end of mail you write. Several accounts can share one.
 

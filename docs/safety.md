@@ -1,8 +1,10 @@
 # Safety
 
-This page is for anyone who wants to know what could go wrong with a mail app that has an AI Assistant, and what Phygital Mail does about it. You leave knowing the protections, the approvals, what to do yourself, and what the app cannot stop.
+This page is for anyone who wants to know what could go wrong with a mail app that has an AI Assistant, and what Phygital Mail does about it.
 
-Contents: [Risks and what the app does](#risks-and-what-the-app-does), [Approvals in detail](#approvals-in-detail), [What you should do](#what-you-should-do), [What this does not protect against](#what-this-does-not-protect-against), [Found a security problem?](#found-a-security-problem)
+![A wall lists 21 things it can do for safety and privacy, such as a locked folder, sender checks, tracker blocking, privacy masking and approval cards.](images/features-safety-and-privacy.png)
+
+Contents: [Risks and what the app does](#risks-and-what-the-app-does), [Approvals in detail](#approvals-in-detail), [What you should do](#what-you-should-do), [What this does not protect against](#what-this-does-not-protect-against), [Found a security problem?](#found-a-security-problem), [What we tested](#what-we-tested)
 
 ## Risks and what the app does
 
@@ -27,7 +29,7 @@ On the Mac, the app keeps its data in `~/Library/Application Support/Phygital Ma
 
 ### Sender checks
 
-The checks run on your computer. Green needs a passing result from the receiving server or a DKIM signature the app verified itself. The app asks public DNS for the signing keys and the DMARC policy. It does not send your message text to a checking service. A green badge does not mean the content is harmless. Details: [Sender security](sender-security.md).
+The checks run on your computer. Green needs a passing result from the receiving server or a DKIM signature the app verified itself. The app asks public DNS for the signing keys and the DMARC policy. It does not send your message text to a checking service. A green badge checks the sender only. It does not scan the content. Details: [Sender security](sender-security.md).
 
 ### Plugins: sandbox or native
 
@@ -35,7 +37,7 @@ Script plugins run in a sandbox. Native plugins do not. The app says it plainly:
 
 ### MCP sending
 
-**Send through MCP** (in **Local API** settings) has three levels: **Not allowed**, **Confirm each time** (the default) and **Send directly**. The app warns about the last one: mail an AI tool has read may hide text that talks it into sending, and it could then send in your name, including to addresses you do not know. Keep it on **Confirm each time** or **Not allowed**. The Local API itself is off by default (**Allow external apps and scripts**). See [Connect your AI](connect-your-ai.md).
+**Send through MCP** (in **Settings**, **AI apps**) has three levels: **Not allowed**, **Confirm each time** (the default) and **Send directly**. The app warns about the last one: mail an AI tool has read may hide text that talks it into sending, and it could then send in your name, including to addresses you do not know. Keep it on **Confirm each time** or **Not allowed**. The Local API itself is off by default (**Allow external apps and scripts**). See [Connect your AI](connect-your-ai.md).
 
 ## Approvals in detail
 
@@ -50,7 +52,7 @@ A card in the Assistant shows what it wants to do, and for drafts the **To**, **
 
 The Assistant cannot send mail. The card says **You still send it yourself from the compose page**. A draft written by a program, a plugin or the Assistant shows a mark, and the Drafts folder offers **Approve and send**. It sends only the version you saw.
 
-A plugin that wants to send data out shows **Let the plugin send data?** with the host list and **Allow once**. An MCP send under **Confirm each time** opens **Send this email?** in the Phygital Mail window. If no window is open and the app cannot show a notification, it refuses and tells you.
+A plugin that wants to send data out shows **Let the plugin send data?** with the host list and **Allow once**. An MCP send under **Confirm each time** opens **Send this email?** in the Phygital Mail window. You can answer these only in the app window. A program that talks to the Local API with full access cannot approve a card, approve an MCP send, or grant a plugin or MCP server. If no window is open and the app cannot show a notification, it refuses and tells you.
 
 ## What you should do
 
@@ -78,6 +80,12 @@ These are open findings from the review of 2026-11-23. See [Threat model](threat
 ## Found a security problem?
 
 Do not post it in a public issue. Use a private GitHub security advisory on the repository `Phygital-Brain/phygital-mail` (the **Security** tab, then **Report a vulnerability**). There is no `SECURITY.md` file in the repository yet, so the advisory form is the way. Ordinary bugs go to **Report an issue** in **Settings › About**.
+
+## What we tested
+
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The test suite confirms that a program with the full Local API role cannot approve or grant, and `govulncheck` found no known vulnerabilities in the Go dependencies. No outside audit was done.
+
+Phygital Mail is free software under AGPL-3.0, based on Godwit (Apache-2.0), and **Settings › About** shows both. We did not test a real mailbox, a real attacker, or other programs reading the Keychain key.
 
 ## What next
 

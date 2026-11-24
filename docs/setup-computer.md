@@ -1,6 +1,6 @@
 # Set up your computer
 
-This page is for someone who wants to run Phygital Mail on a Mac. You leave with the app built from source, installed in Applications, and a clear list of what to delete if you ever remove it.
+This page is for someone who wants to run Phygital Mail on a Mac.
 
 - [What you need](#what-you-need)
 - [Build the app](#build-the-app)
@@ -115,14 +115,11 @@ Removing the app alone leaves your encrypted data and Keychain items behind. To 
 > [!CAUTION]
 > Deleting the sparsebundle deletes your local mail cache, drafts, outbox and attachments for good. Mail on your servers is not touched. If you delete the Keychain key `phygital-mail-vault` and keep the image, nobody can open the image again, you included.
 
-Other macOS files, such as notification permissions, were not checked. macOS may keep small entries for them.
+Other macOS files, such as notification permissions, were not checked. Not confirmed: whether macOS keeps small entries for them.
 
 ## What we tested
 
-- The app was tested on macOS 27.2 (Apple M2 Max) on 2026-11-23, with fake mail servers only. No real mailbox was tested.
-- Starting the app took about 1.2 seconds. About 0.6 seconds of that is opening the encrypted disk. Opening the window again took about 22 ms.
-- New mail on the inbox arrives by IMAP IDLE (push).
-- The steps on this page were written from the code and the build files. We did not run the build or the removal steps while writing. Treat them as not tested on a clean Mac.
+We wrote these steps from the code and the build files on macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. The build and removal steps are not tested on a clean Mac, and no real mailbox was tested.
 
 ## What next
 

@@ -1,6 +1,8 @@
 # Frequently asked questions
 
-This page is for anyone with a quick question about Phygital Mail. You get a short answer and a link to the page that covers it.
+This page is for anyone with a quick question about Phygital Mail.
+
+Contents: [The basics](#the-basics), [Your data and safety](#your-data-and-safety), [Compatibility](#compatibility), [Running it](#running-it), [Passwords and keys](#passwords-and-keys), [Still have a question?](#still-have-a-question), [What we tested](#what-we-tested)
 
 ## The basics
 
@@ -12,7 +14,7 @@ A private, local-first mail app for the Mac with a built-in AI Assistant. Your m
 
 <details><summary><b>Is it free?</b></summary>
 
-The code is released under the GNU Affero General Public License 3.0 (AGPL 3.0), a free software licence. You may use, study and change it under that licence. The AI model service you connect may charge its own fees.
+Yes. The code is free software under the GNU Affero General Public License 3.0 (AGPL-3.0). You may use, study and change it under that licence. It is based on Godwit, which is under Apache-2.0. **Settings › About** shows both. The AI model service you connect may charge its own fees.
 
 </details>
 
@@ -24,7 +26,7 @@ No. You add an account, read and write mail, and talk to the Assistant in plain 
 
 <details><summary><b>Is it affiliated with Godwit or any mail provider?</b></summary>
 
-It is a fork of the open source app Godwit, and the project notice credits the Godwit Authors. Nothing in the code ties it to any mail provider. Provider names appear only so the app can detect their settings. See [Accounts](accounts.md).
+No. It is a fork of the open source app Godwit, and the project notice credits the Godwit Authors. Nothing in the code ties it to any mail provider. Provider names appear only so the app can detect their settings. See [Accounts](accounts.md).
 
 </details>
 
@@ -50,25 +52,25 @@ Use a private GitHub security advisory on `Phygital-Brain/phygital-mail`, not a 
 
 <details><summary><b>Does it send my data anywhere?</b></summary>
 
-Only where you point it. It talks to your mail provider, the AI model service you pick, GitHub for update checks, and remote images only when you allow them. See [Privacy](privacy.md).
+Only where you point it. It talks to your mail provider and the AI model service you pick. Remote images load only when you allow them. A build from this repository sends no update checks. See [Privacy](privacy.md).
 
 </details>
 
 <details><summary><b>Where is my mail stored?</b></summary>
 
-On your Mac, in an encrypted disk image called `Mail.sparsebundle`. For IMAP accounts the server still holds the mail too. See [Where your data lives](where-your-data-lives.md).
+On your Mac, in an encrypted disk image called `Mail.sparsebundle`, in `~/Library/Application Support/Phygital Mail`. For IMAP accounts the server still holds the mail too. See [Where your data lives](where-your-data-lives.md).
 
 </details>
 
 <details><summary><b>Is my mail encrypted?</b></summary>
 
-On the drive, yes: AES-256 with a random key kept in the macOS Keychain. Any program running as you can read that key. See [Threat model](threat-model.md).
+On the drive, yes: AES-256 with a random key kept in the macOS Keychain. The limit is that any program running as you can read that key. See [Threat model](threat-model.md).
 
 </details>
 
 <details><summary><b>What can the AI not do?</b></summary>
 
-The Assistant cannot send mail: you send from the compose page. Actions that send data out need your approval. Other AI apps connected over MCP can read mail and write drafts, and sending is behind the **Send through MCP** setting. See [Assistant](assistant.md).
+It cannot send mail. The Assistant writes drafts, and you send from the compose page. Actions that send data out need your approval. Other AI apps connected over MCP can read mail and write drafts, and sending is behind the **Send through MCP** setting. See [Assistant](assistant.md).
 
 </details>
 
@@ -80,7 +82,7 @@ The text a feature sends to the model, such as the message you ask about. **Mask
 
 <details><summary><b>Can the AI send mail without asking me?</b></summary>
 
-Not by default. **Send through MCP** is set to **Confirm each time**. It has a **Send directly** level, which the app warns about. See [Connect your AI](connect-your-ai.md).
+No, not by default. **Send through MCP** is set to **Confirm each time**, and you answer in the Phygital Mail window. It has a **Send directly** level, which the app warns about. See [Tools](tools.md#the-send-through-mcp-setting).
 
 </details>
 
@@ -92,13 +94,19 @@ Some changes, yes. Send has a 10-second **Undo**, permanent delete has a 10-seco
 
 <details><summary><b>Has it had a security audit?</b></summary>
 
-No outside audit. There was one code review on 2026-11-23 with open findings. See [Threat model](threat-model.md).
+No. There was no outside audit. There was one code review on 2026-11-23 with open findings. A scan of the code libraries (`govulncheck`, 2026-11-24) found no known vulnerabilities. See [Threat model](threat-model.md).
+
+</details>
+
+<details><summary><b>Can another program approve the Assistant's cards for me?</b></summary>
+
+No. Only the Phygital Mail window can answer approval cards, approve an MCP send, or grant a plugin or MCP server. A program using the Local API with full access cannot. One gap stays open: a program running as you can read `ui-token` and connect as the window. See [Safety](safety.md).
 
 </details>
 
 <details><summary><b>Do websites know when I open a message?</b></summary>
 
-Not through remote images by default. They ask first, and tracking pixels are always blocked. See [Reading mail](reading-mail.md).
+No, not through remote images by default. They ask first, and tracking pixels are always blocked. See [Reading mail](reading-mail.md).
 
 </details>
 
@@ -118,13 +126,13 @@ The model presets include ChatGPT, Anthropic, Grok, a local gateway, Apple Intel
 
 <details><summary><b>Which mail accounts work?</b></summary>
 
-The code has backends for IMAP, SMTP, POP3, JMAP, Exchange, Microsoft Graph and Gmail. POP3 is experimental and off until you turn it on in **Settings**. Only fake servers were tested, so a real mailbox may behave differently. See [Accounts](accounts.md).
+The code has backends for IMAP, SMTP, POP3, JMAP, Exchange, Microsoft Graph and Gmail. JMAP, POP3, Exchange (EWS), Microsoft Graph and Gmail API accounts are off until you turn them on in **Settings › Beta**. Only fake servers were tested. Real mailboxes are not tested. See [Accounts](accounts.md).
 
 </details>
 
 <details><summary><b>Does it work on Windows, Linux or iPhone?</b></summary>
 
-This guide covers the Mac only. The locked folder code is for macOS. See [Limits](limits.md).
+Not supported. This guide covers the Mac only, because the locked folder code is for macOS. See [Limits](limits.md).
 
 </details>
 
@@ -150,19 +158,19 @@ Quit the app, delete the app, delete `~/Library/Application Support/Phygital Mai
 
 <details><summary><b>Is it fast to start?</b></summary>
 
-About 1.2 seconds on an Apple M2 Max. About 0.6 s of that is opening the encrypted disk. Reopening the window takes about 22 ms. See [How it works](how-it-works.md).
+Yes. On an Apple M2 Max, the mail list shows about 0.42 s after launch without the encrypted disk, and opening the disk adds about 0.6 s. Reopening the window takes about 25 ms. Memory is about 285 MB over all processes. See [How it works](how-it-works.md#how-fast-and-how-big-it-is).
 
 </details>
 
 <details><summary><b>Why is something still running after I close the window?</b></summary>
 
-The window and the engine are two processes. Closing the window can leave the engine running in the background so mail keeps arriving. See [Notifications and sync](notifications-and-sync.md).
+That is the engine. The window and the engine are two processes. Closing the window can leave the engine running in the background so mail keeps arriving. See [Notifications and sync](notifications-and-sync.md).
 
 </details>
 
 <details><summary><b>How does new mail arrive?</b></summary>
 
-The app keeps an IMAP IDLE (push) line open on the inbox, so new mail shows at once. See [Notifications and sync](notifications-and-sync.md).
+By push. The app keeps an IMAP IDLE line open on the inbox, so the server tells it at once. See [Notifications and sync](notifications-and-sync.md).
 
 </details>
 
@@ -200,11 +208,17 @@ The locked folder cannot be opened and the data inside is not recoverable by the
 
 <details><summary><b>Does the app keep API keys for AI services?</b></summary>
 
-Mail passwords and MCP server values go to the Keychain. Where model service keys go was not confirmed here. See [AI models](ai-models.md).
+Yes, in the macOS Keychain, not in the app's files. See [AI models](ai-models.md#where-your-keys-are-kept).
 
 </details>
 
 ## Still have a question?
+
+<details><summary><b>Can I hide buttons in the side rail?</b></summary>
+
+Yes, some. **Settings › General › Side menu** hides **Starred**, **Junk**, **Contacts** or **Assistant**. **Mail**, **Sent**, **Drafts**, **Trash** and **Settings** always show. A folder button is greyed when the account has no such folder. See [Settings](settings.md).
+
+</details>
 
 <details><summary><b>Where do I look next?</b></summary>
 
@@ -217,6 +231,12 @@ Start at [the docs index](README.md), then try [Troubleshooting](troubleshooting
 It has no outside audit, was tested only on fake servers, and cannot protect against programs running as you. See [Limits](limits.md) and [Roadmap](roadmap.md).
 
 </details>
+
+## What we tested
+
+We tested macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only. Each answer comes from the code, the screen texts, or the page it links to.
+
+We did not test a real mailbox, Intel Macs, or any system other than macOS.
 
 ## What next
 

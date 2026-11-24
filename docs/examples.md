@@ -1,6 +1,6 @@
 # Examples
 
-This page is for anyone who has the Assistant or a connected AI app and wonders what to ask. You leave with prompts you can copy and change. Every prompt here uses only tools the app has.
+This page is for anyone who has the Assistant or a connected AI app and wonders what to ask. It gives prompts you can copy and change for finding mail, writing replies, tidying and rules. Every prompt here uses only tools the app has.
 
 Two labels help you pick:
 
@@ -14,6 +14,7 @@ Names and addresses below are made up. Use your own.
 - [Tidy and organize](#tidy-and-organize)
 - [Rules and labels](#rules-and-labels)
 - [Tips for better answers](#tips-for-better-answers)
+- [What we tested](#what-we-tested)
 
 ## Find and read
 
@@ -84,6 +85,12 @@ Two rule actions use the model: *have Assistant draft a reply*, and *have Assist
 - Quote a mail with `@` so the Assistant reads exactly that one.
 - Start with `/` to use a Skill, such as */proofread* followed by your text.
 - Say *do not draft anything yet* when you only want facts.
+
+## What we tested
+
+- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- The tools behind each prompt (see [Tools](tools.md)) were tested with scripted clients and a scripted model.
+- Not tested: how well a real model understands each prompt.
 
 ## What next
 

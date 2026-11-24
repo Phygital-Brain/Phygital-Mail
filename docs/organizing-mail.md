@@ -1,6 +1,8 @@
 # Organizing mail
 
-This page is for anyone who wants to keep a busy mailbox tidy. You leave knowing what you can do with folders, labels, views and rules, and what the app does not do.
+This page is for anyone who wants to keep a busy mailbox tidy.
+
+![A wall lists 22 things it can do for organizing mail, such as folders, labels, saved views, local rules and rule templates.](images/features-organizing-mail.png)
 
 On this page:
 
@@ -84,6 +86,8 @@ Edit or delete a view with its **View options** menu (**Edit…**, **Delete…**
 
 ## Rules
 
+<!-- image to add: rules-editor.png (The rule editor with one condition and one action filled in with example values.) -->
+
 A rule sorts mail for you as it arrives. It has a trigger, conditions and actions. Rules run on your computer, from top to bottom. The app never turns a rule on by itself.
 
 Open **Settings**, **Rules**.
@@ -92,7 +96,7 @@ Open **Settings**, **Rules**.
 
 The quickest start is to right-click a message and choose **Create Rule for Similar Mail…**. The editor opens with the sender filled in.
 
-Or choose **New rule**, or pick one under **Start from a template**: **File bills**, **Keep newsletters out of the inbox**, **Move suspicious mail to Junk**, **Forward invoices to your accountant**, **Save contract attachments** and **Draft replies to clients**. A template only fills the editor. Change it, then save.
+Or choose **New rule**. You can also pick one under **Start from a template**: **File bills**, **Keep newsletters out of the inbox**, **Move suspicious mail to Junk**, **Forward invoices to your accountant**, **Save contract attachments** and **Draft replies to clients**. A template only fills the editor. Change it, then save.
 
 1. Type a **Name**.
 2. Choose a **Trigger**: **New mail arrives**, **A label is applied**, **The security check flags it**, or **First sync of the day**.
@@ -117,7 +121,7 @@ Facts to know:
 - The file actions never overwrite a file. A name already taken gets a number. You choose the folder, whether each email gets its own folder, and the **Folder naming** from tokens such as date, subject, sender and sender domain. Images inside the body are not saved.
 - The Assistant actions send mail to the model and are off by default. Turn on **Let rules use Assistant** in the Intelligence settings (**Features**) first. Matching new mail then goes to your default model automatically, masked first. What the Assistant writes only goes into Drafts.
 - A rule's list row has **Show recent hits**. Local actions there have **Undo**. Forwards and exports have already happened and can only be viewed.
-- Emptying Trash and Junk on a schedule is not a rule. It is set in the account's **Mailboxes** settings.
+- Set the Trash and Junk schedule in the account's **Mailboxes** settings.
 
 ### Ask the Assistant to write a rule
 
@@ -132,6 +136,11 @@ The app has no special inbox zero mode, but these parts help:
 - Rules can archive newsletters and bills as they come in. See above.
 - When the inbox is empty, the list reads **Inbox zero** and **Nothing new. Enjoy the quiet.** The title area says **all read**.
 - A view such as **To handle** lists only the conversations that still wait for you.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: folder and label changes on a real IMAP server, rule actions that forward or export mail, and automatic labels on a real model.
 
 ## What next
 

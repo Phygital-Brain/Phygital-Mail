@@ -1,6 +1,8 @@
 # Reading mail
 
-This page is for anyone who uses Phygital Mail every day. You leave knowing how the mail list works, how to open and act on a message, and what the sender badges, image notes and sign-in code cards mean.
+This page is for anyone who uses Phygital Mail every day.
+
+![A wall lists 19 things it can do for reading mail, such as conversation view, offline changes, one-click unsubscribe, mail summaries and translating mail.](images/features-reading-mail.png)
 
 On this page:
 
@@ -16,6 +18,8 @@ On this page:
 - [Local archives](#local-archives)
 
 ## The mail list
+
+![The mail list with a few example messages, one starred and one unread, and the reader open on the right.](images/reader.png)
 
 The mail list fills the main column. When you open a message, the message takes the list's place. Press **Back** (or Escape) to return to the list.
 
@@ -117,6 +121,8 @@ Links in a message ask first. A dialog titled **Open this link?** shows the whol
 
 ## Sender checks and badges
 
+<!-- image to add: sender-badges.png (A message in the reader with a sender badge and the notice that remote images are blocked.) -->
+
 The app checks who sent each message on your computer. A badge sits by the sender name. Hover to read why. Click it to change the verdict by hand. For how the checks work, see [Sender security](sender-security.md).
 
 | Badge | What it means |
@@ -129,7 +135,7 @@ The app checks who sent each message on your computer. A badge sits by the sende
 
 Mail with no clear result shows no badge. List rows show only the warning icons (review and fraud), not the verified ones.
 
-Two switches in **Settings**, **Sender Security** control this. **Fraud & Spoofing Warnings** shows the red and yellow badges. **Authenticity Badges** shows the verified ones. A scan of mail content by an AI model is off by default and needs a model. A badge is not a promise that a message is safe.
+Two switches in **Settings**, **Sender Security** control this. **Fraud & Spoofing Warnings** shows the red and yellow badges. **Authenticity Badges** shows the verified ones. A scan of mail content by an AI model is off by default and needs a model. A badge shows that the sender checks passed. It says nothing about the content.
 
 To set a verdict by hand, right-click a row and open **Security Assessment**, or click the badge. Choose **Mark as safe / legitimate**, **Mark as suspicious**, **Mark as threat / phishing**, or **Restore automatic scan**.
 
@@ -141,7 +147,7 @@ The built-in plugin **Sign-in codes & links** finds one-time codes and sign-in l
 - When the window is behind another app, a small banner can show the newest code with a copy button. It shows only when **Notify about new mail** and **Show a preview in notifications** are on and the menu bar icon is on.
 - The menu bar icon lists **Recent codes & links**. A code you click is copied. A link-only entry opens in your browser straight away, without the question. If nothing came in, the list says **No codes or links in the last 15 minutes**.
 
-Fifteen minutes is how long the app shows a code. It is not how long the sender keeps the code valid.
+The app shows a code for fifteen minutes. The sender sets how long the code stays valid.
 
 ## Unsubscribe
 
@@ -176,6 +182,11 @@ More in [The Assistant](assistant.md).
 A local archive is an account with no mail server. It holds `.eml` files you import. Add one from the folders menu with **New local archive**, then use **Import .eml files…** or **Import folder…**. The import shows progress and you can cancel it. Mail already in the archive is skipped.
 
 You can read and search archived mail. Replies to it leave from your default sending account. You cannot write a new message from an archive. A delete in an archive removes the mail and its original files from this computer for good.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: badges on real senders, unsubscribe against a real sender, and the Assistant on a real model.
 
 ## What next
 

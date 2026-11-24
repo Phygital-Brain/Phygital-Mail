@@ -1,0 +1,22 @@
+name: Question
+description: You want to know how to do something.
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Check the [troubleshooting page](https://github.com/Phygital-Brain/Phygital-Mail/blob/main/docs/troubleshooting.md) and the [FAQ](https://github.com/Phygital-Brain/Phygital-Mail/blob/main/docs/faq.md) first. Issues are public, so leave out passwords, keys and real mail.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown in Settings, About.
+    validations:
+      required: false

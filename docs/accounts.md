@@ -1,6 +1,8 @@
 # Accounts
 
-This page is for anyone adding, changing or removing a mail account in Phygital Mail. You leave knowing which account kind to pick, what each one asks for, and what to do when the connection check fails.
+This page is for anyone adding, changing or removing a mail account in Phygital Mail.
+
+![A wall lists 21 things it can do for accounts and servers, from guided setup and Google or Microsoft sign-in to beta JMAP, POP3, Exchange and Gmail API accounts.](images/features-accounts-and-servers.png)
 
 - [Add an account](#add-an-account)
 - [How the app finds your server](#how-the-app-finds-your-server)
@@ -23,6 +25,8 @@ This page is for anyone adding, changing or removing a mail account in Phygital 
 - [Remove an account](#remove-an-account)
 
 ## Add an account
+
+<!-- image to add: add-account.png (The Add account dialog after typing an example address, with the Recognized badge and the Continue button.) -->
 
 On your very first start, the app shows the first-run screen (see [Getting started](getting-started.md)). Later, you add an account in one of these ways:
 
@@ -133,7 +137,7 @@ When a token later expires, the account shows **Sign-in expired**. Open the acco
 Use this when you want your own Google client, or when Gmail API needs one.
 
 1. In the Google Cloud console, create a project. Set the OAuth consent screen user type to External (Google Workspace accounts may choose Internal).
-2. On the Audience page, click **Publish app**. This only ends testing. It does not send the app to Google for review. If you do not publish, Google's sign-in expires after 7 days.
+2. On the Audience page, click **Publish app**. This ends testing and sends nothing to Google for review. If you do not publish, Google's sign-in expires after 7 days.
 3. Create an OAuth client of type **Desktop app** and download its JSON file.
 4. In Phygital Mail, choose **Your own** under **Client**.
 5. Drop the `client_secret_….json` file on the form, or press **Choose file…**. After import, the form says **Imported**. You can also choose **Enter the client ID and secret manually** and fill **Client ID** and **Client secret**.
@@ -273,7 +277,12 @@ If credentials stop working, the book shows **Credentials required**. Update the
 Removing clears this computer's mail cache, drafts and Keychain credentials for the account. Mail on the server is not affected. To keep your settings, use **Export…** first.
 
 > [!WARNING]
-> A **Local archive** (made with **New local archive**) is not a server account. Removing it deletes all of that archive's mail and its imported original files for good. This cannot be undone.
+> A **Local archive** (made with **New local archive**) has no server behind it. Removing it deletes all of that archive's mail and its imported original files for good. This cannot be undone.
+
+## What we tested
+
+We tested on macOS 27.2 (Apple M2 Max) on 2026-11-24, with fake mail servers only and no real mailbox.
+Not tested: signing in to any real provider, and Namecheap Private Email, JMAP, POP3, Exchange (EWS) and Microsoft Graph against a real server.
 
 ## What next
 

@@ -22,3 +22,4 @@ web/dist/
 !.env.example
 !.env.sample
 .dev.vars
+brand/src/out/

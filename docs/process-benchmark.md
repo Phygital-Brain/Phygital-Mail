@@ -1,4 +1,23 @@
-# Process-Level Benchmark Protocol & Pre-Split Baseline
+# Process benchmark
+
+This page is for developers who want to measure how fast the whole app starts and how much memory it uses.
+
+Contents: [Latest results](#latest-results), [The protocol](#the-protocol), [Automated runner](#automated-runner-scriptsprocbench), [Standalone OS commands](#standalone-os-measurement-commands), [Older baselines](#pre-split-baseline-feat714-backend-process-before-714-split), [What we tested](#what-we-tested)
+
+## Latest results
+
+Measured with `scripts/procbench` on 2026-11-24, with 2,000 test messages and 3 runs:
+
+| What | Result |
+| --- | --- |
+| Cold start to mail list, without the encrypted disk | about 0.42 s (add about 0.6 s to open the encrypted disk) |
+| Window reopen | about 25 ms |
+| Memory, all processes together | about 285 MB |
+| Helper processes | 3 |
+
+The Assistant page starts only the first time you open it, so it adds nothing until then. The tables further down are older baselines from the project's history, measured on another Mac (Apple M5 Max). They are kept to show how the numbers changed when the engine moved to its own process. They were not rerun here.
+
+## The protocol
 
 Go microbenchmarks (`testing.B`) measure single-function sync and store costs inside one process, but cannot measure what the backend process split ([ADR 0038](adr/0038-backend-process-owns-the-engine.md), #714) changes at the OS boundary:
 
@@ -9,7 +28,7 @@ Both the automated runner (`scripts/procbench`) and the manual OS commands below
 
 ---
 
-## Why the Protocol Is Process-Structure Independent
+## Why the protocol is process-structure independent
 
 - **Process discovery by `--data-dir` + helper tree**:
   - Root processes are matched strictly by `--data-dir <canonical-path>` (or `--data-dir=<canonical-path>`) on the command line, excluding `procbench` and its ancestors and never matching a user's running production Phygital Mail instance.
@@ -150,7 +169,7 @@ grep -E '^(VmRSS|RssAnon|voluntary_ctxt_switches|nonvoluntary_ctxt_switches):' $
 
 ---
 
-## Pre-Split Baseline (`feat/714-backend-process`, before #714 split)
+## Pre-split baseline (`feat/714-backend-process`, before #714 split)
 
 ### Test Environment
 
@@ -190,9 +209,9 @@ grep -E '^(VmRSS|RssAnon|voluntary_ctxt_switches|nonvoluntary_ctxt_switches):' $
 
 ### Pre-Split Baseline Takeaways
 
-1. **Background memory is dominated by keeping the UI + WebView process tree alive**: hiding the window leaves `1` monolithic `Phygital Mail` process (`190–212 MiB` RSS, `124–139 MiB` `phys_footprint`) plus `6` macOS WebKit/XPC helper processes (`~245 MiB` additional RSS, `~104 MiB` additional `phys_footprint`), totaling **`439–456 MiB` RSS** (`229–242 MiB` `phys_footprint`).
-2. **Reopen vs cold start tradeoff**: pre-split `win.Hide()` reopen takes **`28–31 ms`** because the window, Metal surface, and embedded Assistant `WKWebView` remain resident; cached cold start takes **`~380 ms`** at 2,000 messages (`~702 ms` at 15,000 messages), bounding what post-split UI-only cold reopen against an already-warm backend should beat.
-3. **Idle wakeups**: once initial sync settles into IMAP `IDLE`, macOS `IDLEW` is **`0` wakeups / 30s** in steady state (`~90–106` context switches/s in `Phygital Mail`, plus `~50/s` in idle WebKit/XPC helpers that disappear post-split).
+1. Hiding the window keeps 7 processes alive and uses **`439–456 MiB` RSS** (`229–242 MiB` `phys_footprint`). RSS is the memory a process holds in RAM. XPC is the macOS way for helper processes to talk to each other. The window leaves `1` monolithic `Phygital Mail` process (`190–212 MiB` RSS, `124–139 MiB` `phys_footprint`). It also leaves `6` macOS WebKit/XPC helper processes (`~245 MiB` additional RSS, `~104 MiB` additional `phys_footprint`).
+2. Reopening before the split takes **`28–31 ms`** with `win.Hide()`. The window, the Metal surface (the GPU drawing layer), and the embedded Assistant `WKWebView` stay in memory. A cached cold start takes **`~380 ms`** at 2,000 messages and `~702 ms` at 15,000 messages. A UI-only cold reopen against a warm backend after the split should beat these times.
+3. Once initial sync settles into IMAP `IDLE`, macOS `IDLEW` stays at **`0` wakeups / 30s**. The `Phygital Mail` process makes `~90–106` context switches/s. The idle WebKit/XPC helpers add `~50/s`, and they disappear after the split.
 
 ---
 
@@ -254,3 +273,16 @@ The one remaining helper process (~9 MiB RSS, ~2 MiB footprint, no context switc
 | Bg `CSW` / 30s, tree | 4,216 | 231 | −3,985 (−94.5%) | 4,737 | 290 | −4,447 (−93.9%) |
 
 Decision: closing the window hides the UI, which exits after 5 minutes hidden; see [ADR 0038](adr/0038-backend-process-owns-the-engine.md#the-trade-off-of-closing-the-window-738).
+
+## What we tested
+
+We measured the latest results on macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, on 2026-11-24, with fake mail servers only (the in-process loopback servers that `procbench` starts). We did not rerun the older baseline tables.
+
+We did not test the Windows and Linux commands on this page, a real mailbox, or mailboxes larger than the heavy scale.
+
+## What next
+
+- [Benchmarks](benchmarks.md): the Go benchmarks for sync and notifications.
+- [How it works](how-it-works.md): the window and the engine.
+- [Limits](limits.md): what the app does not do.
+- [The docs index](README.md)

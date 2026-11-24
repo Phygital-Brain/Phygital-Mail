@@ -1,6 +1,8 @@
 # Add-ons: plugins and MCP servers
 
-This page is for anyone who wants to add to Phygital Mail: plugins (extra features) and MCP servers (extra tools for the Assistant). You leave knowing how to install, what each asks permission for, and which ones you must trust fully.
+This page is for anyone who wants to add to Phygital Mail: plugins (extra features) and MCP servers (extra tools for the Assistant).
+
+![A wall lists 15 things it can do for add-ons and languages, such as plugin permissions, MCP server setup, interface languages and on-device translation.](images/features-add-ons-and-languages.png)
 
 - [The three kinds of add-on](#the-three-kinds-of-add-on)
 - [Open the plugins page](#open-the-plugins-page)
@@ -16,7 +18,7 @@ This page is for anyone who wants to add to Phygital Mail: plugins (extra featur
 
 - **Plugins** add features, such as a translation service or a model. A plugin is either a script plugin or a native plugin.
 - **MCP servers** are outside programs or services that give the Assistant extra tools.
-- **Skills** are saved prompts. They are not programs. See [The Assistant](assistant.md#skills).
+- **Skills** are saved prompts that never run code. See [The Assistant](assistant.md#skills).
 
 No add-on can send mail. The page says so under **Add plugins**: no plugin can send mail.
 
@@ -98,7 +100,7 @@ When you enable a native plugin, the page shows:
 - **Enable anyway** for a file outside the directory. After you allow a file, the page says **You allowed this file. It needs your permission again if it changes.**
 
 > [!WARNING]
-> Install a native plugin only from a source you trust. A reviewed entry in the directory tells you where its data goes. It is a review, not a limit the app can enforce.
+> Install a native plugin only from a source you trust. A reviewed entry in the directory tells you where its data goes. The app cannot enforce this review.
 
 ## Turn a plugin off, sign out or remove it
 
@@ -142,7 +144,16 @@ Masking does not cover the models a plugin calls on its own, or an MCP server yo
 
 ## Skills
 
-Skills are listed on the page **Skills** in the same group. They are prompts, not programs, and never run scripts. You switch each one on or off. See [The Assistant](assistant.md#skills).
+Skills are listed on the page **Skills** in the same group. They are prompts and never run scripts. You switch each one on or off. See [The Assistant](assistant.md#skills).
+
+You grant a plugin's permissions, or approve an MCP server, only in the Phygital Mail window. A script or program that uses the Local API, even with full access, cannot grant them for you.
+
+## What we tested
+
+- macOS 27.2 on Apple M2 Max, Phygital Mail 1.39.3, 2026-11-24, with fake mail servers only.
+- Tested with test plugins and a scripted MCP server. Not tested: plugins from the reviewed directory over the network, real third-party MCP servers, and native plugins on a clean Mac.
+
+![The plugins page with the Installed list, one plugin marked Native, one marked Needs approval, and its switch to enable it.](images/plugins-page.png)
 
 ## What next
 
