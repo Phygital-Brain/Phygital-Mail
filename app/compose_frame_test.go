@@ -229,3 +229,35 @@ func TestComposeFrameClearUntilPainted(t *testing.T) {
 		t.Fatal("still clear after its page said it is up")
 	}
 }
+
+// A reply started on a mail open beside its list shows in the mail's pane:
+// the list stays on the left, the reply over the mail it answers. Closing it
+// leaves the mail open; a new message still fills the window.
+func TestComposeReplyInPane(t *testing.T) {
+	h, accs := mailHarness(t, nil, "alice@example.com")
+	plan := h.deliverOne(accs[0], coretest.Msg("bob@example.com", accs[0].Email, "plan", "the plan"))
+	h.deliverOne(accs[0], coretest.Msg("carol@example.com", accs[0].Email, "lunch", "lunch on Friday"))
+	h.syncNow(accs[0])
+	h.waitMail("both in the list", func() bool { return h.tt.HasText("lunch") && h.tt.HasText("plan") })
+	h.openThread(plan.ThreadID)
+	planID := plan.ID
+	d, err := h.env.Svc.NewDraft(context.Background(), accs[0].ID, "reply", planID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in := h.showInline(d.ID)
+	h.until("the reply in the mail's pane", func() bool { return h.app.mail.replyInPane() })
+	h.tt.Frame()
+	if !h.tt.HasText("lunch") || !h.tt.HasText("Reply") {
+		t.Fatalf("the list or the reply is missing: %q", h.tt.Texts())
+	}
+	title, _ := h.tt.Find("Reply")
+	if ox, oy := in.frame.Origin(); float32(ox) < title.X-1 || float32(oy) < title.Y+title.H {
+		t.Fatalf("the reply's page at (%d, %d) is not in the mail's pane under its bar %v", ox, oy, title)
+	}
+	h.tt.Key(0, ui.KeyEscape)
+	h.until("the reply closed", func() bool { return h.app.compose == nil })
+	if h.app.route.ThreadID == 0 {
+		t.Fatal("closing the reply closed the mail too")
+	}
+}

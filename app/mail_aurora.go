@@ -71,7 +71,7 @@ func (p *mailPage) Content(c *ui.Context) {
 func (p *mailPage) splitView(c *ui.Context) {
 	t, th := theme.Of(c), c.Theme()
 	a := p.a
-	if c.Shortcut(0, ui.KeyEscape) { // before the list, whose own Escape would take it
+	if a.compose == nil && c.Shortcut(0, ui.KeyEscape) { // before the list, whose own Escape would take it; a reply's Escape is its own
 		p.closeReader()
 		return
 	}
@@ -94,12 +94,39 @@ func (p *mailPage) splitView(c *ui.Context) {
 			})
 		})
 		ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).BorderWidth(0, 0, 0, theme.Hairline).BorderColor(t.Border).Children(func() {
+			if a.compose != nil { // the reply first, the mail it answers under it
+				panel := ui.Column(c).Grow(theme.ReplyShare).Basis(0).MinHeight(0)
+				kit.ToastAnchor(c, panel)
+				panel.Children(func() { a.ComposeView(c) })
+				ui.Column(c).Grow(1).Basis(0).MinHeight(0).Margin(0, 0, theme.RailMargin, 0).BorderWidth(theme.Hairline, 0, 0, 0).BorderColor(t.Border).
+					Children(func() { p.reader.view(c) })
+				return
+			}
 			p.inSplit = true
 			p.readerBar(c, false)
 			p.inSplit = false
 			ui.Column(c).Grow(1).MinHeight(0).Margin(0, 0, theme.RailMargin, 0).Children(func() { p.reader.view(c) })
 		})
 	})
+}
+
+// replyInPane reports whether the open compose answers the mail open in the
+// list's pane: a reply, reply all or forward started there shows in that pane,
+// over the mail. Any other compose fills the window, as before.
+func (p *mailPage) replyInPane() bool {
+	ic := p.a.compose
+	if ic == nil || p.a.route.ThreadID == 0 || ic.thread != p.a.route.ThreadID {
+		return false
+	}
+	_, isDrafts := draftsOf(p.folders, p.view)
+	if isDrafts || !p.reading(false) {
+		return false
+	}
+	switch ic.mode {
+	case "reply", "reply_all", "forward":
+		return true
+	}
+	return false
 }
 
 // reading reports whether a mail (or draft) is open in place of the list.

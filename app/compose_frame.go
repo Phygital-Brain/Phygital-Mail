@@ -25,10 +25,10 @@ type ComposeFrame struct {
 	mu            sync.Mutex
 	title, status string
 	toasts        []ui.Toast
-	bar, field    ui.Rect   // the page's, in its own coordinates
-	origin        ui.Rect   // where the view is in the window, as last laid out
-	painted       bool      // the page has said it is up: before, its view is clear, not the web view's flat grey
-	glow          GlowPlace // last sent to the page, after it painted (Platform.PageGlow)
+	bar, field    ui.Rect    // the page's, in its own coordinates
+	origin        ui.Rect    // where the view is in the window, as last laid out
+	painted       bool       // the page has said it is up: before, its view is clear, not the web view's flat grey
+	glow          GlowPlace  // last sent to the page, after it painted (Platform.PageGlow)
 	barState      ComposeBar // the top bar's state, from the page (SetBar)
 	barSet        bool       // the page has sent one: until then the top bar shows no actions
 }
@@ -87,9 +87,10 @@ func (f *ComposeFrame) Origin() (x, y int) {
 // content: its frame, its draft and that draft's mode ("reply", "forward",
 // "new"…, read once it shows), which names the top bar.
 type inlineCompose struct {
-	frame *ComposeFrame
-	draft int64
-	mode  string
+	frame  *ComposeFrame
+	draft  int64
+	mode   string
+	thread int64 // the conversation open on the mail page when it showed: a reply shows over it (replyInPane)
 }
 
 // ShowCompose shows f, draft draftID's compose, in place of the main
@@ -97,6 +98,9 @@ type inlineCompose struct {
 // that page again, as it was. UI thread (the platform posts it).
 func (a *App) ShowCompose(f *ComposeFrame, draftID int64) {
 	ic := &inlineCompose{frame: f, draft: draftID}
+	if a.route.Page == PageMail {
+		ic.thread = a.route.ThreadID
+	}
 	a.compose = ic
 	var d core.Draft
 	a.do(func(ctx context.Context) (err error) {

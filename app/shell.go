@@ -307,6 +307,10 @@ func (a *App) View(c *ui.Context) {
 		ui.Row(c).Grow(1).AlignItems(ui.Stretch).Children(func() {
 			a.rail(c)
 			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+				if a.compose != nil && a.route.Page == PageMail && a.mail.replyInPane() {
+					a.mailBody(c) // the reply in the mail's pane, over the mail it answers (splitView)
+					return
+				}
 				if a.compose != nil { // in place of every page's content; leaving shows it again
 					panel := ui.Column(c).Grow(1).MinWidth(0)
 					kit.ToastAnchor(c, panel)
