@@ -85,6 +85,9 @@ func (r *Receiver) Sync(ctx context.Context, req backend.SyncRequest, commit fun
 			return false, err
 		}
 	}
+	// The inbox first, then Sent and Drafts: the server's LIST order can put the
+	// Trash and Archive, hundreds of messages, ahead of the mail the user waits for.
+	slices.SortStableFunc(folders, func(x, y *folder) int { return cmp.Compare(syncRank(x.role), syncRank(y.role)) })
 	var refused error
 	for _, f := range folders {
 		if req.Only != nil && !slices.Contains(req.Only, f.fref()) {
@@ -106,6 +109,18 @@ func (r *Receiver) Sync(ctx context.Context, req backend.SyncRequest, commit fun
 		return s.more, s.keepInAllMail(ctx, folders)
 	}
 	return s.more, nil
+}
+
+// syncRank orders the folders of a round: the inbox, then Sent and Drafts,
+// then the rest in the server's order.
+func syncRank(r backend.Role) int {
+	switch r {
+	case backend.RoleInbox:
+		return 0
+	case backend.RoleSent, backend.RoleDrafts:
+		return 1
+	}
+	return 2
 }
 
 // folders reports the server's selectable folders and those gone, in one
