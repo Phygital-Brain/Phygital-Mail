@@ -189,6 +189,37 @@ export function Fields({
 
   return (
     <div className="mx-4 grid grid-cols-[minmax(4em,auto)_1fr] text-sm">
+      {/* From first: a letter is read from who sends it, then to whom, then what about. */}
+      {row(
+        "from",
+        t("compose.from"),
+        // The sending account: the pill is the value; the system's menu lists the accounts, the one
+        // in use checked, as the design's menus are the system's.
+        <button
+          type="button"
+          id={`${id}from`}
+          aria-label={t("compose.from.select")}
+          title={fromEmail}
+          disabled={frozen}
+          className="flex h-6 min-w-0 items-center gap-1 rounded-md bg-(--hover-tint) px-2 font-medium text-xs transition-colors hover:bg-(--tint-2) focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
+          onClick={async (e) => {
+            const chosen = await popupUnder(
+              menu,
+              e.currentTarget,
+              accounts.map((a) => ({
+                id: String(a.id),
+                label: a.email,
+                radio: true,
+                checked: a.id === from,
+              })),
+            );
+            if (chosen && !frozenNow.current && Number(chosen) !== from) onFrom(Number(chosen));
+          }}
+        >
+          <span className="min-w-0 truncate">{fromEmail}</span>
+          <RiArrowDownSLine className="size-3.5 shrink-0" />
+        </button>,
+      )}
       {address(
         "to",
         "compose.to",
@@ -227,36 +258,6 @@ export function Fields({
           readOnly={frozen}
           onChange={(e) => !frozen && onChange({ subject: e.target.value })}
         />,
-      )}
-      {row(
-        "from",
-        t("compose.from"),
-        // The sending account: the pill is the value; the system's menu lists the accounts, the one
-        // in use checked, as the design's menus are the system's.
-        <button
-          type="button"
-          id={`${id}from`}
-          aria-label={t("compose.from.select")}
-          title={fromEmail}
-          disabled={frozen}
-          className="flex h-6 min-w-0 items-center gap-1 rounded-md bg-(--hover-tint) px-2 font-medium text-xs transition-colors hover:bg-(--tint-2) focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50"
-          onClick={async (e) => {
-            const chosen = await popupUnder(
-              menu,
-              e.currentTarget,
-              accounts.map((a) => ({
-                id: String(a.id),
-                label: a.email,
-                radio: true,
-                checked: a.id === from,
-              })),
-            );
-            if (chosen && !frozenNow.current && Number(chosen) !== from) onFrom(Number(chosen));
-          }}
-        >
-          <span className="min-w-0 truncate">{fromEmail}</span>
-          <RiArrowDownSLine className="size-3.5 shrink-0" />
-        </button>,
       )}
     </div>
   );

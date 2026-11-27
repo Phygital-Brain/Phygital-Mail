@@ -4139,5 +4139,7 @@
   "onboarding_open_source": "Open source. Anyone can read the code.",
   "reader_previous": "Previous mail",
   "reader_next": "Next mail",
-  "mail_split_back": "Back to {arg1}"
+  "mail_split_back": "Back to {arg1}",
+  "compose_body_hint": "Write your message",
+  "compose_body_reply_hint": "Write your reply"
 }

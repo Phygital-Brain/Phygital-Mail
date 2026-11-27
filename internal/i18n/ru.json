@@ -2405,5 +2405,7 @@
   "onboarding_open_source": "Открытый код. Любой может прочитать его.",
   "reader_previous": "Предыдущее письмо",
   "reader_next": "Следующее письмо",
-  "mail_split_back": "Назад: {arg1}"
+  "mail_split_back": "Назад: {arg1}",
+  "compose_body_hint": "Напишите сообщение",
+  "compose_body_reply_hint": "Напишите ответ"
 }

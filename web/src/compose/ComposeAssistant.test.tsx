@@ -679,7 +679,7 @@ test("⌘K in the translate-only panel keeps the link popover: there is nothing 
   vi.mocked(api.load).mockResolvedValue({ ...state, assistant: { ...state.assistant, translateOnly: true } });
   render(<ComposePage />);
   expect(await body()).toHaveAttribute("data-cmdk", "false");
-  expect(await body()).toHaveAttribute("placeholder", ""); // nothing to tell Assistant on the right
+  expect((await body()).getAttribute("placeholder")).toMatch(/^输入/); // nothing to tell Assistant on the right: the plain hint
 });
 
 test("⌘K without a model keeps the link popover", async () => {

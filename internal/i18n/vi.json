@@ -2405,5 +2405,7 @@
   "onboarding_open_source": "Mã nguồn mở. Ai cũng có thể đọc mã.",
   "reader_previous": "Thư trước",
   "reader_next": "Thư tiếp theo",
-  "mail_split_back": "Quay lại {arg1}"
+  "mail_split_back": "Quay lại {arg1}",
+  "compose_body_hint": "Viết thư của bạn",
+  "compose_body_reply_hint": "Viết thư trả lời"
 }

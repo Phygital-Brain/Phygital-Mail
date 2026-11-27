@@ -164,21 +164,14 @@ test("inline: the window's glow behind the page, where the window says it sits",
 
 // The top bar (native, design "Write" v6) holds Send, From, attach, formatting and send later: the
 // page tells it their state and does what its buttons ask.
-test("inline: the top bar hears the state and its buttons act on the page", async () => {
+// Inline, the page keeps From, the tools and Send itself, Send at its foot where the letter ends:
+// the window's top bar holds close and the save state alone, so the page tells it no bar.
+test("inline: Send and the tools at the page's foot; the top bar holds none", async () => {
   render(<ComposePage />);
   await body();
-  await waitFor(() => expect(api.bar).toHaveBeenCalled());
-  const last = () => vi.mocked(api.bar).mock.calls.at(-1)?.[0];
-  expect(last()).toMatchObject({ off: false, formatting: false });
-  act(() => h.command?.({ action: "formatting", x: 0, y: 0, id: 0 }));
-  await waitFor(() => expect(last()).toMatchObject({ formatting: true }));
-  vi.mocked(api.popupMenu).mockResolvedValue("");
-  act(() => h.command?.({ action: "send-menu", x: 640, y: -12, id: 0 }));
-  await waitFor(() => expect(api.popupMenu).toHaveBeenCalled());
-  const [entries, x, y] = vi.mocked(api.popupMenu).mock.calls.at(-1) ?? [];
-  expect([x, y]).toEqual([640, -12]);
-  expect((entries as { id: string }[]).map((e) => e.id)).toContain("later");
-  localStorage.removeItem("compose.formatting");
+  expect(api.bar).not.toHaveBeenCalled();
+  const foot = document.querySelector("[data-bar]");
+  expect(foot?.querySelectorAll("button").length).toBeGreaterThan(0);
 });
 
 test("inline: an Escape something on the page used, or one under a dialog, stays on the page", async () => {

@@ -167,7 +167,7 @@ const (
 	PickMaxWidth          = 640  // onboarding's first step: three provider tiles a row
 	ReaderNamedActions    = 640  // an open mail's top bar this wide shows Reply, Reply all and Forward by name
 	SplitListPad          = 8    // the list's left inset beside an open mail
-	ReplyShare            = 1.6  // a reply in the mail's pane takes this to the mail's 1 of the pane's height
+	ReplyShare            = 1.2  // a reply in the mail's pane takes this to the mail's 1 of the pane's height
 	ContentMaxWidth       = 1040 // settings pages
 	RuleAsideWidth        = 340  // the rule editor's side panel
 	RuleFieldWidth        = 108  // a rule condition's field select

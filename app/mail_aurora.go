@@ -99,7 +99,11 @@ func (p *mailPage) splitView(c *ui.Context) {
 				kit.ToastAnchor(c, panel)
 				panel.Children(func() { a.ComposeView(c) })
 				ui.Column(c).Grow(1).Basis(0).MinHeight(0).Margin(0, 0, theme.RailMargin, 0).BorderWidth(theme.Hairline, 0, 0, 0).BorderColor(t.Border).
-					Children(func() { p.reader.view(c) })
+					Children(func() {
+						p.reader.underReply = true
+						p.reader.view(c)
+						p.reader.underReply = false
+					})
 				return
 			}
 			p.inSplit = true

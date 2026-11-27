@@ -2405,5 +2405,7 @@
   "onboarding_open_source": "Open source. Każdy może przeczytać kod.",
   "reader_previous": "Poprzednia wiadomość",
   "reader_next": "Następna wiadomość",
-  "mail_split_back": "Wróć do: {arg1}"
+  "mail_split_back": "Wróć do: {arg1}",
+  "compose_body_hint": "Napisz wiadomość",
+  "compose_body_reply_hint": "Napisz odpowiedź"
 }

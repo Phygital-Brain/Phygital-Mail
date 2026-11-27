@@ -2405,5 +2405,7 @@
   "onboarding_open_source": "Açık kaynak. Herkes kodu okuyabilir.",
   "reader_previous": "Önceki e-posta",
   "reader_next": "Sonraki e-posta",
-  "mail_split_back": "{arg1} görünümüne dön"
+  "mail_split_back": "{arg1} görünümüne dön",
+  "compose_body_hint": "İletinizi yazın",
+  "compose_body_reply_hint": "Yanıtınızı yazın"
 }

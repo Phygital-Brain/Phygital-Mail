@@ -184,33 +184,6 @@ function useGlow(): React.CSSProperties | undefined {
   return place && glowStyle(place);
 }
 
-/**
- * Where a non-empty selection in the body is, in box's coordinates: its top and the centre of its
- * width, as a floating toolbar sits above it. Undefined while nothing is selected there.
- */
-function useSelectionBox(box: RefObject<HTMLElement | null>) {
-  const [at, setAt] = useState<{ top: number; centre: number }>();
-  useEffect(() => {
-    const update = () => {
-      const sel = document.getSelection();
-      const el = box.current;
-      const node = sel?.anchorNode;
-      const inBody =
-        el &&
-        node &&
-        (node instanceof Element ? node : node.parentElement)?.closest("[contenteditable=true]");
-      if (!sel || sel.isCollapsed || !el || !inBody || !el.contains(inBody))
-        return setAt(undefined);
-      const r = sel.getRangeAt(0).getBoundingClientRect();
-      const b = el.getBoundingClientRect();
-      setAt({ top: r.top - b.top, centre: r.left - b.left + r.width / 2 });
-    };
-    document.addEventListener("selectionchange", update);
-    return () => document.removeEventListener("selectionchange", update);
-  }, [box]);
-  return at;
-}
-
 /** Overlays whose own Escape closes them: while one is open, Escape is theirs. */
 const overlays = '[role="dialog"],[role="alertdialog"],[role="menu"],[role="listbox"]';
 
@@ -368,15 +341,6 @@ function Compose({
   const fieldsRef = useRef<FieldsHandle>(null);
   const editorRef = useRef<EditorHandle>(null);
   const glow = useGlow();
-  // The formatting bar, inline: it floats over a selection; Aa keeps it shown (kept for the next compose).
-  const [formatting, setFormatting] = useState(
-    () => localStorage.getItem("compose.formatting") === "on",
-  );
-  const toggleFormatting = () =>
-    setFormatting((on) => {
-      localStorage.setItem("compose.formatting", on ? "off" : "on");
-      return !on;
-    });
   // The edit as it stands, read synchronously: commitPending's edits arrive within the settling.
   const cur = useRef(editOf(state));
   const [f, setF] = useState(cur.current);
@@ -892,26 +856,19 @@ function Compose({
     menu: api.popupMenu,
     t,
   });
-  const sendLabel = t(warned ? "compose.send_anyway" : "compose.send");
   const attachOff = locked || assistantLocked;
-  useEffect(() => {
-    if (!inline) return;
-    void api
-      .bar({ send: sendLabel, off: sending || locked, attachOff, from, formatting })
-      .catch(() => {});
-  }, [sendLabel, sending, locked, attachOff, from, formatting]);
+  // The window's bar keeps close and the save state alone: the page's own fields and foot hold From,
+  // the tools and Send, inline too, where the eye ends the letter.
   const onCommand = useRef<(c: ComposeCommand) => void>(() => {});
   onCommand.current = (c) => {
     if (c.action === "send") void (warned ? send(warnings.digest, warnings.at) : send());
     else if (c.action === "send-menu") void sendMenu.openAt(c.x, c.y);
     else if (c.action === "send-later") sendMenu.openDialog();
     else if (c.action === "attach" && !attachOff) change((rev) => api.addAttachments(rev));
-    else if (c.action === "formatting") toggleFormatting();
     else if (c.action === "from") void onFrom(c.id);
   };
   useEffect(() => (inline ? events.composeCommand.on((c) => onCommand.current(c)) : undefined), []);
   const sectionRef = useRef<HTMLElement>(null);
-  const picked = useSelectionBox(sectionRef);
   const title = f.subject.trim() || t("compose.new");
   const statusText =
     status === "saved" ? t("compose.status.saved", savedAt) : t(`compose.status.${status}`);
@@ -930,7 +887,7 @@ function Compose({
           dangerouslySetInnerHTML={{ __html: signature }}
         />
       )}
-      {quote && (
+      {quote && !inline && (
         <div className="mt-2 text-xs text-muted-foreground">
           <Button
             variant="ghost"
@@ -1011,7 +968,6 @@ function Compose({
               <Fields
                 key={fieldsKey}
                 ref={fieldsRef}
-                inline={inline}
                 frozen={locked}
                 accounts={state.accounts}
                 menu={api.popupMenu}
@@ -1094,7 +1050,7 @@ function Compose({
                       placeholder={
                         assistant && !state.assistant.translateOnly
                           ? t("assistant.compose.empty")
-                          : ""
+                          : t(quote ? "compose.body.reply_hint" : "compose.body.hint")
                       }
                       onChange={(body) => edit({ body })}
                       onComposing={() => {}} // <main> tracks compositions, the fields' too
@@ -1105,7 +1061,7 @@ function Compose({
                           : undefined
                       }
                       toolbarSlot={showEditor ? toolbarSlot : null}
-                      attach={inline ? undefined : attach}
+                      attach={attach}
                       popover={
                         cmdk &&
                         !locked &&
@@ -1153,52 +1109,26 @@ function Compose({
             {/* The toolbar (rendered by the editor into the slot, or idle while none shows), then Send.
                 Inline (design "Write"), the formatting is a row of its own above the bar, which Aa hides,
                 and every button sits at the right, Send last. */}
-            {inline ? (
-              <>
-                {/* Formatting floats: over a selection, or at the foot while Aa keeps it shown. */}
-                {/* biome-ignore lint/a11y/noStaticElementInteractions: a press on the bar keeps the body's selection, as the toolbar's own buttons do */}
-                <div
-                  ref={setToolbarSlot}
-                  data-toolbar
-                  hidden={!formatting && !picked}
-                  onMouseDown={(e) => e.preventDefault()} // the selection stays
-                  style={
-                    !formatting && picked
-                      ? { top: Math.max(8, picked.top - 46), left: picked.centre }
-                      : { bottom: 16, left: "50%" }
-                  }
-                  className="absolute z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border-[0.5px] bg-popover px-1.5 py-1 shadow-(--shadow-popover) backdrop-blur-(--material-blur)"
-                >
-                  {!showEditor && <IdleToolbar t={t} />}
-                </div>
-                {/* Where toasts rise from: the foot of the column, its right end. */}
-                <div ref={dock.bar} data-bar className="mx-4 flex h-0 shrink-0 justify-end">
-                  <div ref={dock.send} />
-                </div>
-                {sendMenu.dialog}
-              </>
-            ) : (
-              <div
-                ref={dock.bar}
-                data-bar
-                className="mx-4 flex shrink-0 flex-wrap items-center gap-2 py-3"
-              >
-                <div ref={setToolbarSlot} data-toolbar className="contents">
-                  {!showEditor && <IdleToolbar t={t} attach={attach} />}
-                </div>
-                <SendBar
-                  anchor={dock.send}
-                  sending={sending}
-                  frozen={locked}
-                  anyway={warned}
-                  onSend={() => (warned ? send(warnings.digest, warnings.at) : send())}
-                  onSendNow={() => send()}
-                  onSendLater={(at) => send("", at)}
-                  menu={api.popupMenu}
-                  t={t}
-                />
+            <div
+              ref={dock.bar}
+              data-bar
+              className="mx-4 flex shrink-0 flex-wrap items-center gap-2 py-3"
+            >
+              <div ref={setToolbarSlot} data-toolbar className="contents">
+                {!showEditor && <IdleToolbar t={t} attach={attach} />}
               </div>
-            )}
+              <SendBar
+                anchor={dock.send}
+                sending={sending}
+                frozen={locked}
+                anyway={warned}
+                onSend={() => (warned ? send(warnings.digest, warnings.at) : send())}
+                onSendNow={() => send()}
+                onSendLater={(at) => send("", at)}
+                menu={api.popupMenu}
+                t={t}
+              />
+            </div>
           </section>
         </ResizablePanel>
         {assistant && <ResizableHandle label={t("shell.resize")} />}

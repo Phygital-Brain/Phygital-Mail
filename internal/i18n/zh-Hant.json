@@ -2405,5 +2405,7 @@
   "onboarding_open_source": "開源。任何人都能查看程式碼。",
   "reader_previous": "上一封郵件",
   "reader_next": "下一封郵件",
-  "mail_split_back": "返回{arg1}"
+  "mail_split_back": "返回{arg1}",
+  "compose_body_hint": "輸入郵件內容",
+  "compose_body_reply_hint": "輸入回覆內容"
 }
