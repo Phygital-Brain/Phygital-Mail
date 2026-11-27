@@ -1285,9 +1285,9 @@ func (r *reader) readerHeader(c *ui.Context, p, curH float32) ui.Element {
 	// Keep padding and child layout constant across p ∈ [0, 1] and animate the
 	// header via height clip + GPU Transform/Opacity so scrolling never re-shapes
 	// glyphs, snaps font weight, or triggers layout jitter.
+	// No rule under it: a line across the pane read as a hard black edge over the mail.
 	bar := ui.Column(c).FillWidth().
-		Padding(padTopFull, th.Space(7), padBotFull).
-		BorderWidth(0, 0, theme.Hairline, 0).BorderColor(t.Border)
+		Padding(padTopFull, th.Space(7), padBotFull)
 	if p > 0 && r.headerH > slimH {
 		pr := panelRadius(c)
 		bar.Radius(pr, pr, 0, 0).Material(kit.Bar(t.Background.Mix(t.MaterialBar, p))).Height(curH).Clip()
@@ -1645,7 +1645,7 @@ func (r *reader) historyToggle(c *ui.Context, hidden []core.MessageSummary, hist
 					}
 				}
 			}
-		}).FillWidth().MaxWidth(r.p.a.readerMaxWidth()).AlignSelf(ui.Center).Height(th.Space(11)).Gap(th.Space(2.5)).Padding(th.Space(2), th.Space(3)).Justify(ui.Center).Children(func() {
+		}).FillWidth().MaxWidth(r.p.a.readerMaxWidth()).AlignSelf(ui.Start).Height(th.Space(11)).Gap(th.Space(2.5)).Padding(th.Space(2), th.Space(3)).Justify(ui.Center).Children(func() {
 			foldArrow(c, 180)
 			kit.Text(c, i18n.T("reader.thread.collapse"), t.Text.Xs).FontWeight(500).TextColor(t.Foreground)
 		})
@@ -2214,7 +2214,8 @@ func (r *reader) imagesNote(c *ui.Context, m core.MessageSummary, b *msgBody, ad
 // body: the subject, its tags and labels, the sender, the AI's parts and
 // what follows the body, never wider than ReaderMaxWidth.
 func (r *reader) column(c *ui.Context) ui.Element {
-	return ui.Column(c).FillWidth().MaxWidth(r.p.a.readerMaxWidth()).AlignSelf(ui.Center)
+	// At the pane's left, by the list beside it: centred, the mail floated away from what opened it.
+	return ui.Column(c).FillWidth().MaxWidth(r.p.a.readerMaxWidth()).AlignSelf(ui.Start)
 }
 
 // attachments lists the files attached: a click opens one, Save as copies it;

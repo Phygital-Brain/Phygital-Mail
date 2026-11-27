@@ -111,7 +111,7 @@ func TestToastBeyondReplyBar(t *testing.T) {
 				t.Fatalf("the input is %v wide, want the 720 column", col)
 			}
 			right, bottom := h.toastEnd(i18n.T("toast.close"))
-			wantRight := r.pane.X + r.pane.W/2 + col/2
+			wantRight := r.pane.X + 28 + col // the column sits at the pane's left, 28 in
 			wantBottom := r.pane.Y + r.pane.H - r.barBottom - 8
 			if !near(right, wantRight) || !near(bottom, wantBottom) {
 				t.Errorf("toast ends at (%v, %v), want (%v, %v)", right, bottom, wantRight, wantBottom)

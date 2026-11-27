@@ -550,8 +550,8 @@ func TestReaderLongSubjectWrapsAndSlimTooltip(t *testing.T) {
 		return -1
 	}
 	expandedInkX := leftmostInk(r.pane.Y+24, r.pane.Y+54)
-	if expandedInkX < int(r.pane.X+60) {
-		t.Fatalf("expected centered expanded subject ink in wide pane (pane.X=%.1f, pane.W=%.1f), got x=%d", r.pane.X, r.pane.W, expandedInkX)
+	if expandedInkX < int(r.pane.X) || expandedInkX > int(r.pane.X+80) { // at the pane's left, by the list
+		t.Fatalf("expected the expanded subject's ink at the pane's left (pane.X=%.1f, pane.W=%.1f), got x=%d", r.pane.X, r.pane.W, expandedInkX)
 	}
 
 	// Scroll past collapse range: slim 44 px bar shows truncated single-line subject
