@@ -44,6 +44,7 @@ type mailItem struct {
 	Msg                    core.MessageSummary // a message row's own summary
 	Labels                 []core.AppliedLabel
 	Security               gomail.SecurityReport
+	Replied                bool // the user answered it: a reply arrow by the date
 
 	// In a view: its group, and what ViewRow says of it.
 	Group       string
@@ -56,7 +57,7 @@ type mailItem struct {
 func threadItem(t core.ThreadSummary) mailItem {
 	return mailItem{ID: t.ID, Thread: true, Who: strings.Join(t.Participants, ", "), Subject: t.Subject, Snippet: t.Snippet,
 		Date: t.LastDate, Count: t.Count, Unread: t.Unread, Flagged: t.Flagged, Attach: t.HasAttachments,
-		Security: t.Security, Msg: core.MessageSummary{From: t.From}}
+		Security: t.Security, Replied: t.Replied, Msg: core.MessageSummary{From: t.From}}
 }
 
 func messageItem(m core.MessageSummary) mailItem {
@@ -68,6 +69,7 @@ func messageItem(m core.MessageSummary) mailItem {
 	if slices.Contains(m.Flags, `\Flagged`) {
 		it.Flagged = 1
 	}
+	it.Replied = slices.Contains(m.Flags, `\Answered`)
 	return it
 }
 

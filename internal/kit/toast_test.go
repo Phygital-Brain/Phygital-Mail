@@ -69,7 +69,7 @@ func TestToastPlacement(t *testing.T) {
 	}{
 		{"panel corner", 800, 600, false, 0, 800 - 16, 600 - 16},
 		{"bar, narrow input", 800, 600, true, 300, 400 + 150, 600 - 60 - 8},
-		{"bar, input at its max width", 1600, 700, true, theme.ReaderMaxWidth, 800 + theme.ReaderMaxWidth/2, 700 - 60 - 8},
+		{"bar, a wide input", 1600, 700, true, 720, 800 + 720/2, 700 - 60 - 8}, // the input as wide as a centred reading column
 	}
 	for _, tc := range cases {
 		s := &toastScene{bar: tc.bar, fieldWidth: tc.field, toasts: []ui.Toast{closeable("Saved")}}

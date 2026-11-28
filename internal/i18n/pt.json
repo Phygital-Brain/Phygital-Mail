@@ -2407,5 +2407,6 @@
   "reader_next": "E-mail seguinte",
   "mail_split_back": "Voltar a {arg1}",
   "compose_body_hint": "Escreva a sua mensagem",
-  "compose_body_reply_hint": "Escreva a sua resposta"
+  "compose_body_reply_hint": "Escreva a sua resposta",
+  "mail_row_replied": "Respondido"
 }

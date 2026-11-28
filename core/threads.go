@@ -33,6 +33,12 @@ type ThreadSummary struct {
 	LastDate         time.Time
 	HasAttachments   bool
 	Security         gomail.SecurityReport
+	// Replied is whether the user answered the thread: their own mail is its
+	// newest, or its newest received message carries \Answered. Participants,
+	// Snippet and From leave the user's own mail out, so a reply does not put
+	// the user's name or words on the row; a thread of only the user's mail
+	// (as Sent lists) names them.
+	Replied bool
 }
 
 // ThreadPage is one page of threads.
@@ -134,9 +140,13 @@ func (s *Service) fillThreads(ctx context.Context, items []ThreadSummary, only s
 		return err
 	}
 	seen := map[string]bool{}
+	ownNames := map[int64][]string{} // a thread's names from the user's own mail: its names when it has no other
+	snipped := map[int64]bool{}      // the thread's snippet is a received message's
 	for _, r := range ms.Values {
 		t := &items[idx[store.Int(r[0])]]
 		fromAddr := store.Str(r[1])
+		role := store.Str(r[10])
+		own := role == "sent" || role == "drafts" || gomail.AddrKey(fromAddr) == gomail.AddrKey(store.Str(r[9]))
 		secStatus := store.Str(r[6])
 		secReason := store.Str(r[7])
 		secScanned := store.Int(r[8])
@@ -149,10 +159,17 @@ func (s *Service) fillThreads(ctx context.Context, items []ThreadSummary, only s
 		if gomail.SecurityRank(sec.Status) > gomail.SecurityRank(t.Security.Status) { // a warning on any message is the thread's
 			t.Security = sec
 		}
+		// Newest first: the snippet is the newest received message's, else the newest's.
 		if t.Count == 0 {
-			t.Snippet = gomail.Snippet(store.Str(r[2])) // newest first; clean of what an older sync kept
+			t.Snippet = gomail.Snippet(store.Str(r[2])) // clean of what an older sync kept
+			t.Replied = own
 		}
-		if role := store.Str(r[10]); t.From == "" && role != "sent" && role != "drafts" && gomail.AddrKey(fromAddr) != gomail.AddrKey(store.Str(r[9])) {
+		if !own && !snipped[t.ID] {
+			snipped[t.ID] = true
+			t.Snippet = gomail.Snippet(store.Str(r[2]))
+			t.Replied = t.Replied || strings.Contains(store.Str(r[3]), `\Answered`)
+		}
+		if t.From == "" && !own {
 			t.From = fromAddr
 		}
 		t.Count++
@@ -173,7 +190,16 @@ func (s *Service) fillThreads(ctx context.Context, items []ThreadSummary, only s
 		}
 		if k := fmt.Sprint(t.ID, "\x00", name); !seen[k] {
 			seen[k] = true
-			t.Participants = append(t.Participants, name)
+			if own {
+				ownNames[t.ID] = append(ownNames[t.ID], name)
+			} else {
+				t.Participants = append(t.Participants, name)
+			}
+		}
+	}
+	for i := range items {
+		if len(items[i].Participants) == 0 {
+			items[i].Participants = ownNames[items[i].ID]
 		}
 	}
 	return nil

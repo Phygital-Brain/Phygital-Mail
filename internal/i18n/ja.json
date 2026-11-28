@@ -2407,5 +2407,6 @@
   "reader_next": "次のメール",
   "mail_split_back": "{arg1} に戻る",
   "compose_body_hint": "メッセージを入力",
-  "compose_body_reply_hint": "返信を入力"
+  "compose_body_reply_hint": "返信を入力",
+  "mail_row_replied": "返信済み"
 }

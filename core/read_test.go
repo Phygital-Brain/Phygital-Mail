@@ -153,7 +153,10 @@ func TestThreadSenderSkipsOwnReplies(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, page.Items, 1)
 	assert.Equal(t, "Bob <bob@example.com>", page.Items[0].From)
-	assert.Equal(t, "reply", page.Items[0].Snippet)
+	// The row is Bob's mail with a reply mark: not the user's name, not their words.
+	assert.Equal(t, "question", page.Items[0].Snippet)
+	assert.Equal(t, []string{"Bob"}, page.Items[0].Participants)
+	assert.True(t, page.Items[0].Replied)
 }
 
 // Mail you sent is never unread, even when the server never flagged it \Seen
@@ -172,7 +175,8 @@ func TestThreadUnreadSkipsSent(t *testing.T) {
 	require.Len(t, p.Items, 1)
 	assert.Equal(t, 3, p.Items[0].Count)
 	assert.Equal(t, 2, p.Items[0].Unread) // Bob's and the inbox copy, not yours in Sent
-	assert.Equal(t, "a", p.Items[0].Snippet)
+	assert.Equal(t, "q", p.Items[0].Snippet) // the received message's, not your reply's
+	assert.True(t, p.Items[0].Replied)
 
 	th, err := e.s.GetThread(bg, p.Items[0].ID)
 	require.NoError(t, err)

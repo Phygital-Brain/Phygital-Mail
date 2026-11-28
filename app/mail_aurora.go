@@ -481,6 +481,9 @@ func (p *mailPage) rowLine(c *ui.Context, o rowOpts) ui.Element {
 			if o.starred {
 				ui.Icon(c, icons.Get("star-fill")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Attention).Label(i18n.T("mail.unified.starred"))
 			}
+			if o.replied {
+				ui.Icon(c, icons.Get("reply")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Faint).Label(i18n.T("mail.row.replied"))
+			}
 			if o.attach {
 				ui.Icon(c, icons.Get("paperclip")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Faint).Label(i18n.T("mail.attachment"))
 			}
@@ -515,6 +518,9 @@ func (p *mailPage) rowLines(c *ui.Context, o rowOpts) ui.Element {
 				if o.starred {
 					ui.Icon(c, icons.Get("star-fill")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Attention).Label(i18n.T("mail.unified.starred"))
 				}
+				if o.replied {
+					ui.Icon(c, icons.Get("reply")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Faint).Label(i18n.T("mail.row.replied"))
+				}
 				if o.attach {
 					ui.Icon(c, icons.Get("paperclip")).Size(theme.IconXs, theme.IconXs).Shrink(0).TextColor(t.Faint).Label(i18n.T("mail.attachment"))
 				}
@@ -532,6 +538,7 @@ type rowOpts struct {
 	unread  int
 	starred bool
 	attach  bool
+	replied bool
 	date    string
 	who     func()
 	middle  func() ui.Element
@@ -557,7 +564,7 @@ func (p *mailPage) row(c *ui.Context, it mailItem, toggleStar func()) ui.Element
 	}
 	var row ui.Element
 	row = p.rowLine(c, rowOpts{
-		unread: it.Unread, starred: it.Flagged > 0, attach: it.Attach, date: listTime(p.a.clock.Now(), it.Date),
+		unread: it.Unread, starred: it.Flagged > 0, attach: it.Attach, replied: it.Replied, date: listTime(p.a.clock.Now(), it.Date),
 		who: func() {
 			ui.Text(c, it.Who).FontSize(theme.TextRow).FontWeight(whoW).TextColor(t.Foreground).SingleLine().Shrink(1)
 			if it.Thread && it.Count > 1 { // how many messages the conversation holds
@@ -625,7 +632,7 @@ func (p *mailPage) resultRow(c *ui.Context, it mailItem) ui.Element {
 		whoW, subjW = theme.Semibold, 500
 	}
 	row := p.rowLine(c, rowOpts{
-		unread: it.Unread, attach: it.Attach, starred: it.Flagged > 0, date: listTime(p.a.clock.Now(), it.Date),
+		unread: it.Unread, attach: it.Attach, starred: it.Flagged > 0, replied: it.Replied, date: listTime(p.a.clock.Now(), it.Date),
 		who: func() {
 			ui.Text(c, p.resultWho(it)).FontSize(theme.TextRow).FontWeight(whoW).TextColor(t.Foreground).SingleLine().Shrink(1)
 			securityIcon(c, p.a.settings, it.Security)

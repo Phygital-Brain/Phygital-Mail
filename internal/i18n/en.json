@@ -4141,5 +4141,6 @@
   "reader_next": "Next mail",
   "mail_split_back": "Back to {arg1}",
   "compose_body_hint": "Write your message",
-  "compose_body_reply_hint": "Write your reply"
+  "compose_body_reply_hint": "Write your reply",
+  "mail_row_replied": "Replied"
 }
