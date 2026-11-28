@@ -208,8 +208,8 @@ const (
 	RingWidth             = 3    // shadcn's focused box ring, outside its border
 	QuoteBar              = 2    // the bar left of a quote in a mail body
 	ImagePlaceholder      = 64   // an image not loaded, when its size is unknown
-	ReaderMaxWidth        = 860  // the open mail's text column (Aurora)
-	ReaderWideMaxWidth    = 960  // the same, as the "wide" reading width has it
+	ReaderMaxWidth        = 4096 // the open mail's column: beside the list it follows the pane, whatever its width
+	ReaderWideMaxWidth    = 4096 // the same, as the "wide" reading width has it: every choice follows the pane now
 	ReaderFullMaxWidth    = 4096 // and with no practical limit: the pane's own width
 	AttachmentWidth       = 282  // an attachment in the reading pane, with its download button
 	DraftAttachmentWidth  = 286  // an attachment in the drafts pane

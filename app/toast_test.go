@@ -107,8 +107,8 @@ func TestToastBeyondReplyBar(t *testing.T) {
 			h.settleToast()
 			r := h.app.mail.reader
 			col := min(h.app.readerMaxWidth(), r.pane.W-2*28) // the bar pads its column 28 each side
-			if size[0] > 1500 && col != theme.ReaderMaxWidth {
-				t.Fatalf("the input is %v wide, want the 720 column", col)
+			if want := r.pane.W - 2*28; !near(col, want) { // the column follows the pane
+				t.Fatalf("the input is %v wide, want the pane's %v", col, want)
 			}
 			right, bottom := h.toastEnd(i18n.T("toast.close"))
 			wantRight := r.pane.X + 28 + col // the column sits at the pane's left, 28 in

@@ -520,7 +520,7 @@ func TestReaderLongSubjectWrapsAndSlimTooltip(t *testing.T) {
 	h, acc, _ := aiHarness(t, false, noAuto)
 	h.tt.SetSize(1600, 820) // wide enough that the 720 px reading column is horizontally centered
 	shortMsg := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Short title", "body"))
-	longSubj := "Quarterly engineering architecture review and cross-team release readiness checklist with extended deployment milestones and post-launch follow-up action items"
+	longSubj := "Quarterly engineering architecture review and cross-team release readiness checklist with extended deployment milestones and post-launch follow-up action items, plus the vendor notes, the budget appendix and the open questions for the steering group's next review"
 	longMsg := h.deliverOne(acc, coretest.Msg("carol@example.com", acc.Email, longSubj, "body"))
 
 	h.openThread(shortMsg.ThreadID)

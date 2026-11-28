@@ -1291,9 +1291,7 @@ func (r *reader) readerHeader(c *ui.Context, p, curH float32) ui.Element {
 	if p > 0 && r.headerH > slimH {
 		pr := panelRadius(c)
 		bar.Radius(pr, pr, 0, 0).Material(kit.Bar(t.Background.Mix(t.MaterialBar, p))).Height(curH).Clip()
-	} else {
-		bar.Background(t.Background)
-	}
+	} // at rest it is clear: the window's glow runs on under it, no dark band over the mail
 	barW := bar.LayoutBounds().W
 	if barW <= 0 {
 		barW = r.pane.W

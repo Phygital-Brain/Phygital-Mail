@@ -39,18 +39,16 @@ func (h *harness) top(label string) float32 {
 	return r.Y
 }
 
-// The reading column's widest size follows Settings.ReaderWidth.
+// The reading column follows the pane, whatever Settings.ReaderWidth says: beside
+// the list the mail uses the width it has.
 func TestReaderMaxWidth(t *testing.T) {
 	h, _ := mailHarness(t, nil, "alice@example.com")
-	normal := h.app.readerMaxWidth()
-	if normal != theme.ReaderMaxWidth {
-		t.Fatalf("default width %v", normal)
+	for _, w := range []string{"", core.ReaderWidthWide, core.ReaderWidthFull} {
+		h.setLayout(func(st *core.Settings) { st.ReaderWidth = w })
+		if got := h.app.readerMaxWidth(); got < theme.ReaderFullMaxWidth {
+			t.Fatalf("width %q caps the column at %v", w, got)
+		}
 	}
-	h.setLayout(func(st *core.Settings) { st.ReaderWidth = core.ReaderWidthWide })
-	h.until("a wider column", func() bool { return h.app.readerMaxWidth() > normal })
-	wide := h.app.readerMaxWidth()
-	h.setLayout(func(st *core.Settings) { st.ReaderWidth = core.ReaderWidthFull })
-	h.until("the widest column", func() bool { return h.app.readerMaxWidth() > wide })
 }
 
 // The list row and reading width choices are in Settings › General, and choosing one changes the settings.
