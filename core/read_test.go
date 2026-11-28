@@ -174,7 +174,7 @@ func TestThreadUnreadSkipsSent(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, p.Items, 1)
 	assert.Equal(t, 3, p.Items[0].Count)
-	assert.Equal(t, 2, p.Items[0].Unread) // Bob's and the inbox copy, not yours in Sent
+	assert.Equal(t, 2, p.Items[0].Unread)    // Bob's and the inbox copy, not yours in Sent
 	assert.Equal(t, "q", p.Items[0].Snippet) // the received message's, not your reply's
 	assert.True(t, p.Items[0].Replied)
 

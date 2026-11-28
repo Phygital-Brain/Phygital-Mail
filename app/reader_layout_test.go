@@ -269,10 +269,9 @@ func TestReaderMessageAligned(t *testing.T) {
 	}
 }
 
-// Scrolling smoothly collapses the reading header from its full height down to
-// the 44 px slim bar, shrinking the subject, hiding the label/AI row, and
-// bringing the thread count up beside the subject; scrolling back expands it.
-func TestReaderStickyHeader(t *testing.T) {
+// The header scrolls away with the mail: no bar pins over the scrolled text
+// (an opaque slim bar there was a dark band across the window's glow).
+func TestReaderHeaderScrollsAway(t *testing.T) {
 	h, acc, _ := aiHarness(t, false, noAuto)
 	msgs := h.thread2(acc)
 	r := h.app.mail.reader
@@ -281,55 +280,21 @@ func TestReaderStickyHeader(t *testing.T) {
 	h.app.BodyHeight(v, msgs[1].ID, 2000)
 	h.tt.Frame()
 	h.tt.Advance(2 * theme.MotionBase)
-	fullH := r.headerH
-	if fullH <= 44 || r.barTop != fullH {
-		t.Fatalf("at top: barTop=%v headerH=%v", r.barTop, fullH)
+	if r.barTop != 0 || r.headerH <= 0 {
+		t.Fatalf("at top: barTop=%v headerH=%v", r.barTop, r.headerH)
 	}
-	subjFull, ok := h.tt.Find("Plan")
+	top, ok := h.tt.Find("Plan")
 	if !ok {
 		t.Fatal("subject not found at top")
 	}
-	// Touchpad scrolling while the pointer is directly over the sticky header scrolls the pane.
-	h.tt.Scroll(subjFull.X+4, subjFull.Y+4, 0, 20)
-	h.tt.Frame()
-	if r.scroll.Y <= 0 {
-		t.Fatalf("scrolling over sticky header did not scroll: scroll.Y=%v", r.scroll.Y)
-	}
-	// Halfway through the collapse distance: barTop and subject height are smoothly mid-transition.
-	r.scroll.Y = (fullH - 44) / 2
+	r.scroll.Y = r.headerH + 200
 	h.tt.Frame()
 	h.tt.Frame()
-	wantMid := (fullH + 44) / 2
-	if math.Abs(float64(r.barTop-wantMid)) > 2 {
-		t.Fatalf("halfway scrolled: barTop=%v, want ~%v", r.barTop, wantMid)
+	if r.barTop != 0 {
+		t.Fatalf("scrolled: barTop=%v, want no pinned bar", r.barTop)
 	}
-	subjMid, ok := h.tt.Find("Plan")
-	if !ok {
-		t.Fatal("subject not found halfway")
-	}
-	// Fully collapsed past the collapse distance: pinned at 44 px with thread count beside subject.
-	r.scroll.Y = fullH + 40
-	h.tt.Frame()
-	h.tt.Frame()
-	if math.Abs(float64(r.barTop-44)) > 1 {
-		t.Fatalf("scrolled past header: barTop=%v, want 44", r.barTop)
-	}
-	subjSlim, ok := h.tt.Find("Plan")
-	if !ok {
-		t.Fatal("subject not found collapsed")
-	}
-	if !(subjFull.H > subjMid.H && subjMid.H > subjSlim.H) {
-		t.Fatalf("subject height did not shrink continuously: full=%v mid=%v slim=%v", subjFull.H, subjMid.H, subjSlim.H)
-	}
-	if !h.tt.HasText("2 messages") || h.tt.HasText("Add label") {
-		t.Fatalf("collapsed bar state: %q", h.tt.Texts())
-	}
-	// Back at top: expanded again.
-	r.scroll.Y = 0
-	h.tt.Frame()
-	h.tt.Frame()
-	if math.Abs(float64(r.barTop-fullH)) > 1 {
-		t.Fatalf("back at top: barTop=%v, want %v", r.barTop, fullH)
+	if now, ok := h.tt.Find("Plan"); ok && now.Y >= top.Y {
+		t.Fatalf("the subject stayed at %v when scrolled (was %v)", now, top)
 	}
 }
 
@@ -552,36 +517,5 @@ func TestReaderLongSubjectWrapsAndSlimTooltip(t *testing.T) {
 	expandedInkX := leftmostInk(r.pane.Y+24, r.pane.Y+54)
 	if expandedInkX < int(r.pane.X) || expandedInkX > int(r.pane.X+80) { // at the pane's left, by the list
 		t.Fatalf("expected the expanded subject's ink at the pane's left (pane.X=%.1f, pane.W=%.1f), got x=%d", r.pane.X, r.pane.W, expandedInkX)
-	}
-
-	// Scroll past collapse range: slim 44 px bar shows truncated single-line subject
-	// aligned to the exact same centered X as the expanded title, with full tooltip on hover.
-	r.scroll.Y = 300
-	h.tt.Frame()
-	h.tt.Frame()
-	if math.Abs(float64(r.barTop-44)) > 1 {
-		t.Fatalf("barTop = %.1f when scrolled, want 44", r.barTop)
-	}
-	slimInkX := leftmostInk(r.pane.Y+6, r.pane.Y+38)
-	if math.Abs(float64(slimInkX-expandedInkX)) > 3 {
-		t.Fatalf("slim bar ink starts at x=%d, expanded title starts at x=%d (pane.X=%.1f): slim bar is not centered with expanded title", slimInkX, expandedInkX, r.pane.X)
-	}
-	// Hover the slim bar title at its centered X to verify the full-title tooltip appears.
-	before := 0
-	for _, s := range h.tt.Texts() {
-		if s == longSubj {
-			before++
-		}
-	}
-	h.tt.Move(float32(slimInkX+40), r.pane.Y+22)
-	h.tt.Advance(time.Second)
-	after := 0
-	for _, s := range h.tt.Texts() {
-		if s == longSubj {
-			after++
-		}
-	}
-	if after <= before {
-		t.Fatalf("expected hover tooltip on truncated slim bar at centered x=%d (occurrences before=%d, after=%d)", slimInkX+40, before, after)
 	}
 }

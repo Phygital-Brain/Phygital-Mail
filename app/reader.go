@@ -1179,30 +1179,16 @@ func (r *reader) draw(c *ui.Context, next *session) {
 			}
 		})
 		hasSum := r.hasThreadSummary()
-		p := r.headerCollapse(c)
-		slimH := th.Space(11)
-		curH := r.headerH
-		if p > 0 && r.headerH > slimH {
-			curH = r.headerH + (slimH-r.headerH)*p
-		}
-		under := r.underReply
-		if under { // under a reply the mail shows its messages alone: the reply over it has the subject
-			curH = 0
-		}
-		r.barTop = curH
+		// The header scrolls away with the mail: a slim bar pinned over the
+		// scrolled text had to be opaque, a dark band across the window's glow.
+		p := float32(0)
+		under := r.underReply // under a reply the mail shows its messages alone: the reply over it has the subject
+		r.barTop = 0
 		r.pane = ui.Scroll(c).Grow(1).TrackScroll(&r.scroll).ScrollbarInsets(r.barTop, 0, r.barBottom).Children(func() {
 			ui.Column(c).FillWidth().Children(func() {
 				if !under {
-					head := r.readerHeader(c, p, curH).Sticky().Top(0)
-					if p == 0 {
-						r.headerH = r.measured(c, head, r.headerH)
-						r.barTop = r.headerH
-					}
-				}
-				// Compensate for the shrunk sticky header so total scroll height
-				// stays constant across p ∈ [0, 1] with zero clamp oscillation.
-				if !under {
-					ui.Box(c).FillWidth().Height(max(0, r.headerH-curH))
+					head := r.readerHeader(c, p, r.headerH)
+					r.headerH = r.measured(c, head, r.headerH)
 				}
 				ui.Column(c).FillWidth().Children(func() {
 					if hasSum {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -706,8 +705,8 @@ func TestReaderBodyGlass(t *testing.T) {
 	r.scroll.Y = 1000
 	h.tt.Frame()
 	h.tt.Frame()
-	if g := glass(); g.top.W <= 0 || g.top.H <= 0 || g.top.Y <= 0 || float32(g.top.H) > float32(math.Ceil(float64(r.barTop)))+1 || g.bottom.W <= 0 || g.bottom.H <= 0 {
-		t.Fatalf("glass %+v scrolled (barTop %v, reply bar %v): want tight visible top strip and floating card covered", g, r.barTop, r.barBottom)
+	if g := glass(); g.top != (BodyGlassRect{}) || g.bottom.W <= 0 || g.bottom.H <= 0 { // the header scrolls away: nothing frosted at the top
+		t.Fatalf("glass %+v scrolled (barTop %v, reply bar %v): want no top strip and the floating card covered", g, r.barTop, r.barBottom)
 	}
 	r.bodies[m.ID].glass = bodyGlass{}
 	v.glass = bodyGlass{}

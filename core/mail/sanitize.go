@@ -316,6 +316,9 @@ func prepare(src string, received bool) (string, int, int, []styleSheet, []strin
 			body.AppendChild(w)
 		}
 	}
+	if received {
+		textQuotes(body)
+	}
 	return render(body), blocked, trackers, sheets, dataURLs, darkCanvas
 }
 
