@@ -30,8 +30,9 @@ test("formatDate matches Unicode CLDR standard across locales", () => {
   expect(formatDate(d, "ja-JP", false)).toBe("10/19");
   expect(formatDate(d, "ja-JP", true)).toBe("2026/10/19");
 
-  expect(formatDate(d, "ko-KR", false)).toBe("10. 19.");
-  expect(formatDate(d, "ko-KR", true)).toBe("2026. 10. 19.");
+  // Korean differs between ICU data versions ("2026. 10. 19." or "2026/10/19"): check the order only.
+  expect(formatDate(d, "ko-KR", false)).toMatch(/^10[./ ]+19\.?$/);
+  expect(formatDate(d, "ko-KR", true)).toMatch(/^2026[./ ]+10[./ ]+19\.?$/);
 });
 
 test("citation dates are formatted according to locale", () => {
