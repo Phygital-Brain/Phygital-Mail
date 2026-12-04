@@ -106,9 +106,8 @@ func fmtAddr(a *gomail.Address) string {
 }
 
 func addrs(h *gomail.Header, key string) []string {
-	l, _ := h.AddressList(key) // partial lists are still useful
 	var out []string
-	for _, a := range l {
+	for _, a := range addressList(h, key) {
 		out = append(out, fmtAddr(a))
 	}
 	return out
@@ -143,7 +142,7 @@ func Parse(raw []byte) (*Parsed, error) {
 	}
 	h := gomail.Header{Header: e.Header}
 	p := &Parsed{}
-	p.Subject, _ = h.Subject()
+	p.Subject = headerText(&h, "Subject")
 	p.Subject = strings.ToValidUTF8(p.Subject, "\uFFFD") // a utf-8 encoded word is not validated when decoded
 	p.MessageID, _ = h.MessageID()
 	p.Date, _ = h.Date()
@@ -301,11 +300,14 @@ func DecodePart(data []byte, encoding, cs string) ([]byte, error) {
 	qp := false
 	switch strings.ToLower(strings.TrimSpace(encoding)) {
 	case "base64":
+		// RFC 2045 §6.8: bytes outside the base64 alphabet are ignored. Line
+		// breaks are the usual ones, but a server may also append a NUL after
+		// the data (Tencent Exmail, #917), which must not cost the whole part.
 		clean := bytes.Map(func(r rune) rune {
-			if unicode.IsSpace(r) {
-				return -1
+			if r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '+' || r == '/' || r == '=' {
+				return r
 			}
-			return r
+			return -1
 		}, data)
 		var err error
 		if data, err = base64.RawStdEncoding.DecodeString(strings.TrimRight(string(clean), "=")); err != nil {
