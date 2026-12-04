@@ -777,7 +777,10 @@ func TestSettingsSavedFieldSurvivesStaleLoad(t *testing.T) {
 	h.until("the reload after the save", func() bool { return h.app.accountsGen > staleGen })
 	h.app.loads.seq = staleGen // let the stale load apply, as if it were the newest
 	close(release)
-	h.until("the stale load applies", func() bool { return h.app.accountsGen == staleGen && h.app.accounts[0].Name == "alice" })
+	h.until("the stale load applies", func() bool { return h.app.accountsGen == staleGen })
+	if h.app.accounts[0].Name != "Alice Liddell" { // the merged copy stays (#986)
+		t.Fatalf("a stale load took the save back: %+v", h.app.accounts[0])
+	}
 	h.tt.Frame()
 	if f := p.forms[acc.ID]; f.name != "Alice Liddell" {
 		t.Fatalf("a stale load reverted the field to %q", f.name)

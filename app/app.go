@@ -277,6 +277,7 @@ type App struct {
 	setLanguage          func(string)
 	sysLang              string // Deps.SystemLanguage
 	accountsGen          uint64 // the loads.Gen that read a.accounts
+	accountsVer          uint64 // bumped per mergeAccount: a load that read before it keeps the merged copies
 
 	externalAlways bool // Deps.ExternalAlways
 
@@ -459,7 +460,7 @@ func (a *App) load() {
 	var trusted, blocked []string
 	listsRead := false
 	inbox := 0
-	fetch, ver, blockedVer := a.fetch, a.settingsVer, a.blockedVer
+	fetch, ver, blockedVer, accountsVer := a.fetch, a.settingsVer, a.blockedVer, a.accountsVer
 	settled := ver == a.settingsSavedVer // no local change waits for its save
 	a.loads.Run(a, func(ctx context.Context) error {
 		var err error
@@ -506,6 +507,13 @@ func (a *App) load() {
 			return
 		}
 		a.loadFailing = false
+		if accountsVer != a.accountsVer { // a save landed after this read: its copy stays until the load it asked for
+			for i, acc := range accs {
+				if j := slices.IndexFunc(a.accounts, func(m core.Account) bool { return m.ID == acc.ID }); j >= 0 {
+					accs[i] = a.accounts[j]
+				}
+			}
+		}
 		first := !a.loaded
 		avatars := settingsSettled
 		for _, old := range a.accounts {
