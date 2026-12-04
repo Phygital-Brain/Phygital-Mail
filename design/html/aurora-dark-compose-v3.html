@@ -1,0 +1,92 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Aurora dark compose v3 (for approval)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1280px;height:820px;overflow:hidden}
+body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;font-size:14px;font-weight:500;color:#E4EEF7;padding:28px;
+background:radial-gradient(900px 600px at 0% 100%,rgba(42,63,134,.9),transparent 60%),radial-gradient(800px 500px at 100% 0%,rgba(74,47,128,.9),transparent 60%),#0B0D12}
+.win{width:1224px;height:764px;border-radius:26px;background:rgba(16,19,28,.86);display:flex;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(228,238,247,.07);position:relative}
+.rail{width:72px;margin:14px 0 14px 14px;border-radius:22px;background:rgba(255,255,255,.04);display:flex;flex-direction:column;align-items:center;padding:22px 0 18px;gap:6px}
+.rb{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#9BA7BB}
+.rb.on{background:rgba(45,124,255,.14);color:#E4EEF7}
+.rb svg{width:21px;height:21px}
+.logo svg{width:30px;height:30px}
+.sp{flex:1}
+.main{flex:1;display:flex;flex-direction:column;padding:0 28px 0 18px;min-width:0;position:relative}
+.top{height:76px;display:flex;align-items:center;gap:6px}
+.t{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#9BA7BB}
+.t svg{width:19px;height:19px}
+.t.field{background:rgba(255,255,255,.05);color:#E4EEF7}
+.t.ai{color:#2D7CFF;font-weight:700;font-size:14px;width:auto;padding:0 10px}
+.vsep{width:1px;height:22px;background:rgba(228,238,247,.10);margin:0 8px}
+.saved{color:#7C889C;font-size:12.5px;margin-left:12px;display:flex;align-items:center;gap:6px}
+.saved i{width:6px;height:6px;border-radius:50%;background:#3FB37F}
+.from{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;padding:0 6px 0 4px}
+.from b{font-weight:500;font-size:13.5px}
+.from small{font-size:10.5px;color:#7C889C;letter-spacing:.04em}
+.chev{color:#7C889C;font-size:10px;margin-right:8px}
+.send{height:38px;border-radius:14px;background:#2D7CFF;color:#fff;font-weight:600;font-size:13.5px;display:flex;align-items:center;overflow:hidden}
+.send b{padding:0 14px 0 16px;display:flex;align-items:center;gap:8px;height:100%}
+.send u{text-decoration:none;width:30px;height:100%;display:grid;place-items:center;border-left:1px solid rgba(255,255,255,.25);font-size:11px}
+.comp{width:100%;max-width:860px;margin:0 auto;padding-top:18px}
+.subj{font-size:28px;font-weight:600;letter-spacing:-.02em;color:#E4EEF7}
+.subj.ph{color:#5E6A7E}
+.to{margin-top:18px;display:flex;align-items:center;gap:8px;font-size:15px;color:#7C889C;font-weight:400}
+.pill{height:28px;padding:0 12px 0 8px;border-radius:999px;background:rgba(255,255,255,.05);display:flex;align-items:center;gap:8px;font-size:13.5px;color:#E4EEF7;font-weight:500}
+.pill i{width:8px;height:8px;border-radius:50%;background:#2D7CFF}
+.cbody{margin-top:26px;font-size:15.5px;line-height:1.65;font-weight:400;color:rgba(228,238,247,.92)}
+.cbody p{margin-bottom:16px}
+.caret{display:inline-block;width:2px;height:19px;background:#2D7CFF;vertical-align:-3px;margin-left:1px}
+.sig{margin-top:22px;color:#9BA7BB;font-size:14px;line-height:1.7}
+.sig .n{color:#E4EEF7}
+.fmt{position:absolute;left:50%;transform:translateX(-50%);top:384px;display:flex;align-items:center;gap:2px;height:38px;padding:0 6px;border-radius:12px;background:rgba(27,31,42,.92);border:1px solid rgba(228,238,247,.08);box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.fmt span{width:30px;height:28px;border-radius:8px;display:grid;place-items:center;color:#9BA7BB;font-size:13.5px}
+.fmt span.on{background:rgba(255,255,255,.08);color:#E4EEF7}
+.fmt .s{width:1px;height:16px;background:rgba(228,238,247,.12);margin:0 3px}
+.note{position:absolute;left:50%;transform:translateX(-50%);top:428px;font-size:11px;color:#5E6A7E}
+.ask{position:absolute;right:28px;bottom:22px;width:300px;height:46px;border-radius:999px;background:rgba(45,124,255,.10);border:1px solid rgba(45,124,255,.28);display:flex;align-items:center;gap:10px;padding:0 18px;color:#9BB8F0;font-size:14px;font-weight:400}
+.ask svg{width:18px;height:18px;color:#2D7CFF}
+.keys{position:absolute;left:18px;bottom:30px;font-size:12px;color:#5E6A7E}
+.keys b{font-weight:500;color:#7C889C;background:rgba(255,255,255,.05);padding:2px 6px;border-radius:6px;margin-right:4px}
+</style></head>
+<body><div class="win">
+<div class="rail">
+ <div class="rb on logo"><svg viewBox="7 7 50 50" fill="none"><path d="M12 30 L32 14 L52 30 V48 H12 Z M12 30 L32 42 L52 30" stroke="#E4EEF7" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="30" r="3.6" fill="#2D7CFF"/><circle cx="52" cy="30" r="3.6" fill="#2D7CFF"/></svg></div>
+ <div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z"/></svg></div>
+ <div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg></div>
+ <div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17c1-2 2.4-3 4-3s3 1 4 3"/></svg></div>
+ <div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z"/></svg></div>
+ <div class="sp"></div>
+ <div class="rb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2"/><circle cx="10" cy="16" r="2"/></svg></div>
+</div>
+<div class="main">
+ <div class="top">
+  <div class="t field" title="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+  <div class="saved"><i></i>Draft saved · 16:50</div>
+  <div class="sp"></div>
+  <div class="t ai" title="Assistant">✦ AI</div>
+  <div class="t" title="Attach"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M20 11.5l-8 8a5 5 0 01-7-7l8.5-8.5a3.3 3.3 0 014.7 4.7L9.7 17.2a1.7 1.7 0 01-2.4-2.4L15 7"/></svg></div>
+  <div class="t" title="Formatting" style="font-size:15px">Aa</div>
+  <div class="t" title="Send later"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+  <div class="vsep"></div>
+  <div class="from"><b>you@example.com</b><small>SAM RIVERA</small></div><span class="chev">▲▼</span>
+  <div class="send"><b>Send <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z"/></svg></b><u>▾</u></div>
+ </div>
+ <div class="comp">
+  <div class="subj">Proofs for the autumn zine</div>
+  <div class="to"><div class="pill"><i></i>Alex Kim</div><span>Add more · Cc · Bcc</span></div>
+  <div class="cbody">
+   <p>Hi Alex,</p>
+   <p>Thank you, the proofs look lovely. I agree about the grey pages, they feel calm next to the harbour essay.</p>
+   <p>I will check spread six today and send you the final back cover line by this evening.<span class="caret"></span></p>
+  </div>
+  <div class="sig"><span class="n">Kind regards,</span><br>Sam Rivera<br>Studio Example · example.org</div>
+ </div>
+ <div class="fmt">
+  <span class="on"><b>B</b></span><span><i>I</i></span><span><u>U</u></span><span><s>S</s></span><span class="s"></span><span>🔗</span><span>•≡</span><span>1≡</span><span>❝</span><span class="s"></span><span>A</span><span>Aa</span>
+ </div>
+ <div class="note">(shows when you select text, or with Aa)</div>
+ <div class="keys"><b>⌘↵</b>send <b>⌘K</b>ask Assistant</div>
+ <div class="ask"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8zM18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z"/></svg>Ask Assistant to write or edit…</div>
+</div>
+</div></body></html>
