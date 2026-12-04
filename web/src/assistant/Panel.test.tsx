@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { toast } from "@/components/toast";
-import type { Approval, MailHit, AssistantEvent, AssistantHistory, AssistantInfo } from "@/mygo";
+import type { Approval, AssistantEvent, AssistantHistory, AssistantInfo, MailHit } from "@/mygo";
 import { makeT } from "@/shared/i18n";
 import { legacy as hist } from "./fixtures";
 import { editableText, elapsed, formRound, Panel, type PanelReview, thoughtTitle } from "./Panel";

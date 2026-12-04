@@ -14,7 +14,9 @@ export function imageURL(host: string, path = "/"): string {
 
 /** The img-src sources of imageURL's images: only Windows needs the loopback http form. */
 export function imageSources(): string {
-  return onWebView2() ? "phygital-mail-img: http://*.phygital-mail-img.localhost" : "phygital-mail-img:";
+  return onWebView2()
+    ? "phygital-mail-img: http://*.phygital-mail-img.localhost"
+    : "phygital-mail-img:";
 }
 
 const onWebView2 = () => isMyGo() && runtime().platform === "win32";

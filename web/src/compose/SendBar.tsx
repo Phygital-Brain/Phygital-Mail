@@ -1,8 +1,8 @@
 import { RiArrowDownSLine } from "@remixicon/react";
 import { type Ref, useState } from "react";
+import { type PopupMenu, separator } from "@/components/assistant-menu";
 import { Button } from "@/components/button";
 import { ButtonGroup } from "@/components/ui/button-group";
-import { type PopupMenu, separator } from "@/components/assistant-menu";
 import { currentLocale, type T } from "@/shared/i18n";
 import { SendLaterDialog } from "./SendLaterDialog";
 

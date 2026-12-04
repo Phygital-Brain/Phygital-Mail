@@ -96,7 +96,14 @@ const state = {
   theme,
   locale: "zh-Hans",
   fromProgram: false,
-  assistant: { enabled: false, translateOnly: false, skills: [], languages: [], chips: [], model: "" },
+  assistant: {
+    enabled: false,
+    translateOnly: false,
+    skills: [],
+    languages: [],
+    chips: [],
+    model: "",
+  },
 };
 const noWarnings = { sent: false, conflict: false, warnings: [], digest: "", blocked: null };
 

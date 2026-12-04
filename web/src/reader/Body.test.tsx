@@ -394,7 +394,9 @@ test("remote images are phygital-mail-img: URLs left to the frame: the page asks
     '<img src="phygital-mail-img://m1/abc" alt="a"><div style="background-image:url(phygital-mail-img://m1/def)">x</div>';
   const { doc } = await start(body(1, html, { remote: true }));
   expect(doc.querySelector("img")?.getAttribute("src")).toBe("phygital-mail-img://m1/abc");
-  expect(doc.querySelector("[style]")?.getAttribute("style")).toContain("phygital-mail-img://m1/def");
+  expect(doc.querySelector("[style]")?.getAttribute("style")).toContain(
+    "phygital-mail-img://m1/def",
+  );
   expect(Object.keys(api)).not.toContain("image");
 });
 
@@ -570,6 +572,33 @@ test("natural dark surfaces keep their colour while light cards adapt; author da
   expect(
     current.win.getComputedStyle(current.doc.getElementById("card") as HTMLElement).backgroundColor,
   ).toBe("rgb(255, 255, 255)");
+});
+
+test("author dark CSS keeps its readable colours, but black inline text it misses is lifted (#941)", async () => {
+  const html = `<style data-dark="">#phygital-mail-body.phygital-mail-dark .note{color:#bbb} .first{color:#000} .first::first-line{background-color:#fff}</style>
+    <p id="first" class="first">A first line on its own white paint</p>
+    <p id="black" style="color: rgb(0, 0, 0)">Forwarded reply</p>
+    <p id="note" class="note">Author dark text</p>
+    <div id="card" style="background:#fff;color:#111"><span id="inside">Light card</span></div>
+    <div style="color:#000">Lifted <div id="paper" style="background:#fff">Inherits black</div>
+      <div id="art" style="background-image:linear-gradient(#fff,#eee)">Caption</div></div>
+    <table><colgroup><col style="background:#fff"></colgroup><tr><td id="cell" style="color:#000">Cell</td></tr></table>`;
+  const input = body(1, html, { theme: darkTheme });
+  const { doc, win } = await start(input);
+  const color = (id: string) => win.getComputedStyle(doc.getElementById(id) as HTMLElement).color;
+  const red = (value: string) => Number(value.match(/[\d.]+/)?.[0]);
+  expect(doc.getElementById("phygital-mail-body")?.className).toContain("phygital-mail-dark");
+  expect(red(color("black"))).toBeGreaterThan(200);
+  expect(color("note")).toBe("rgb(187, 187, 187)");
+  expect(color("inside")).toBe("rgb(17, 17, 17)");
+  // What a lifted element contains on its own light surface keeps the colour it was sent with.
+  expect(color("paper")).toBe("rgb(0, 0, 0)");
+  expect(color("art")).toBe("rgb(0, 0, 0)");
+  // A styled first line paints its own background, unseen by getComputedStyle: left as sent.
+  expect(color("first")).toBe("rgb(0, 0, 0)");
+  // Column paint lies outside cell ancestry: such a table is left as sent.
+  expect(color("cell")).toBe("rgb(0, 0, 0)");
+  expect(input.html).toBe(html);
 });
 
 test("a theme round trip restores original light declarations and a newer document wins over queued work", async () => {
@@ -901,7 +930,9 @@ test("unreachable text contrast restores its original ancestor gradient without 
   expect(style("faint").backgroundColor).toBe("rgba(0, 0, 0, 0)");
   expect(style("card").backgroundColor).not.toBe("rgb(255, 255, 255)");
   expect(style("ordinary").color).not.toBe("rgb(17, 17, 17)");
-  expect(doc.getElementById("phygital-mail-body")?.classList.contains("phygital-mail-auto")).toBe(false);
+  expect(doc.getElementById("phygital-mail-body")?.classList.contains("phygital-mail-auto")).toBe(
+    false,
+  );
 });
 
 test("the gradient preview restores light artwork and recomputes from each current body and width", async () => {
@@ -1435,7 +1466,9 @@ test("quote fold controls keep light colors on dark plain-text and author-dark H
       collapseQuotes: true,
     }),
   );
-  const plainSummary = plainDoc.querySelector("details.phygital-mail-quote-fold > summary") as HTMLElement;
+  const plainSummary = plainDoc.querySelector(
+    "details.phygital-mail-quote-fold > summary",
+  ) as HTMLElement;
   expect(plainSummary.style.color).toBe("");
   expect(
     Math.min(...channels(plainWin.getComputedStyle(plainSummary).color).slice(0, 3)),
@@ -1449,7 +1482,9 @@ test("quote fold controls keep light colors on dark plain-text and author-dark H
       { theme: darkTheme, collapseQuotes: true },
     ),
   );
-  const awareSummary = awareDoc.querySelector("details.phygital-mail-quote-fold > summary") as HTMLElement;
+  const awareSummary = awareDoc.querySelector(
+    "details.phygital-mail-quote-fold > summary",
+  ) as HTMLElement;
   expect(awareSummary.style.color).toBe("");
   expect(
     Math.min(...channels(awareWin.getComputedStyle(awareSummary).color).slice(0, 3)),

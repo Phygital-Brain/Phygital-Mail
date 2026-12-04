@@ -1,11 +1,14 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import type { Approval, BodyChange, ComposeState, Review, RunStart, AssistantEvent } from "@/mygo";
 import { type Legacy, legacy } from "@/assistant/fixtures";
+import type { Approval, AssistantEvent, BodyChange, ComposeState, Review, RunStart } from "@/mygo";
 import { ComposePage } from "./ComposePage";
 
-const h = vi.hoisted(() => ({ assistant: new Set<(e: AssistantEvent) => void>(), editorMounts: 0 }));
+const h = vi.hoisted(() => ({
+  assistant: new Set<(e: AssistantEvent) => void>(),
+  editorMounts: 0,
+}));
 vi.mock("@/mygo", () => ({
   ComposePage: {
     load: vi.fn(),
@@ -121,7 +124,14 @@ const state: ComposeState = {
   updatedAt: 0,
   theme: { mode: "light", light: {}, dark: {}, fontSize: 14, bodyFontSize: 14 },
   locale: "zh-Hans",
-  assistant: { enabled: true, translateOnly: false, skills: [], languages: [], chips: [], model: "" },
+  assistant: {
+    enabled: true,
+    translateOnly: false,
+    skills: [],
+    languages: [],
+    chips: [],
+    model: "",
+  },
 } as unknown as ComposeState;
 const empty: Legacy = {
   conversation: 1,
@@ -676,14 +686,20 @@ test("⌘K goes to Assistant only with a model and unlocked; else the link popov
 });
 
 test("⌘K in the translate-only panel keeps the link popover: there is nothing to ask", async () => {
-  vi.mocked(api.load).mockResolvedValue({ ...state, assistant: { ...state.assistant, translateOnly: true } });
+  vi.mocked(api.load).mockResolvedValue({
+    ...state,
+    assistant: { ...state.assistant, translateOnly: true },
+  });
   render(<ComposePage />);
   expect(await body()).toHaveAttribute("data-cmdk", "false");
   expect((await body()).getAttribute("placeholder")).toMatch(/^输入/); // nothing to tell Assistant on the right: the plain hint
 });
 
 test("⌘K without a model keeps the link popover", async () => {
-  vi.mocked(api.load).mockResolvedValue({ ...state, assistant: { ...state.assistant, enabled: false } });
+  vi.mocked(api.load).mockResolvedValue({
+    ...state,
+    assistant: { ...state.assistant, enabled: false },
+  });
   render(<ComposePage />);
   expect(await body()).toHaveAttribute("data-cmdk", "false");
 });
@@ -904,7 +920,10 @@ test("the panel picks the conversation's model as the Assistant page does: the n
     { ref: "b/gpt", service: "B", name: "gpt", default: false },
   ]);
   vi.mocked(api.ask).mockResolvedValue(rs(10));
-  vi.mocked(api.load).mockResolvedValue({ ...state, assistant: { ...state.assistant, model: "sonnet" } });
+  vi.mocked(api.load).mockResolvedValue({
+    ...state,
+    assistant: { ...state.assistant, model: "sonnet" },
+  });
   await setup();
   const user = userEvent.setup();
   await user.click(screen.getByTitle("选择模型"));

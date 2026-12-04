@@ -188,7 +188,9 @@ test("plain text links its web addresses and marks its quoted lines", () => {
       'Visit https://github.com/contact.\n> see https://x.example/a?b=1&c="2"\nno javascript:alert(1)\n' +
       "Go: https://en.wikipedia.org/wiki/Go_(programming_language). (or https://x.example/b)",
   });
-  const wrap = parse(buildSrcdoc(plain, theme({ mode: "light" }))).getElementById("phygital-mail-body");
+  const wrap = parse(buildSrcdoc(plain, theme({ mode: "light" }))).getElementById(
+    "phygital-mail-body",
+  );
   const links = [...(wrap?.querySelectorAll("[data-href]") ?? [])].map((e) =>
     e.getAttribute("data-href"),
   );
@@ -230,7 +232,9 @@ test("HTML of text and line breaks reads as plain text does", () => {
   expect(isTextHTML("<style>.hero{background:url(x)}</style><p>x</p>")).toBe(false);
   expect(isTextHTML('<img src="data:," width="600">')).toBe(false);
   const text = parse(buildSrcdoc(body({ html: "a<br/>b" }), theme({ mode: "light" })));
-  expect(text.getElementById("phygital-mail-body")?.className).toBe("phygital-mail-light phygital-mail-text");
+  expect(text.getElementById("phygital-mail-body")?.className).toBe(
+    "phygital-mail-light phygital-mail-text",
+  );
   const designed = parse(
     buildSrcdoc(body({ html: "<table><tr><td>a</td></tr></table>" }), theme({ mode: "light" })),
   );
@@ -282,7 +286,9 @@ test("a reply's quoted text folds behind a pill and hairline rule", () => {
   expect(fold).not.toBeNull();
   expect(fold?.hasAttribute("open")).toBe(false);
   expect(fold?.querySelector("summary")?.textContent).toBe(""); // icons only: nothing extra copied with the mail
-  expect(fold?.querySelector(".phygital-mail-quote-pill svg.phygital-mail-quote-dots")).not.toBeNull();
+  expect(
+    fold?.querySelector(".phygital-mail-quote-pill svg.phygital-mail-quote-dots"),
+  ).not.toBeNull();
   expect(fold?.querySelector(".phygital-mail-quote-line")).not.toBeNull();
   expect(fold?.querySelector(".phygital-mail-quote-rail")).not.toBeNull();
   expect(fold?.textContent).toContain("Dinner?");
@@ -508,9 +514,9 @@ test("a bare blockquote folds once, collapsing wrapper shells while keeping nest
       '<blockquote id="first"><p>Hello</p><blockquote id="older"><p>Prior</p></blockquote></blockquote>' +
       "</blockquote>",
   });
-  expect(wrapped?.querySelector('[data-phygital-mail="quote"]')?.hasAttribute("data-quote-root")).toBe(
-    true,
-  );
+  expect(
+    wrapped?.querySelector('[data-phygital-mail="quote"]')?.hasAttribute("data-quote-root"),
+  ).toBe(true);
   expect(wrapped?.querySelector("#first")?.hasAttribute("data-quote-root")).toBe(true);
   expect(wrapped?.querySelector("#older")?.hasAttribute("data-quote-root")).toBe(false);
 });

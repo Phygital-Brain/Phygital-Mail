@@ -1,6 +1,6 @@
 // Dev-only entry of preview.html: installs the fake window.mygo for ?page=&state=&theme=, then
 // imports that page's own entry (which reads window.mygo as it loads).
-import type { BodyChange, ReaderBody, AssistantEvent } from "@/mygo";
+import type { AssistantEvent, BodyChange, ReaderBody } from "@/mygo";
 import { installFake } from "./fake";
 import * as fx from "./fixtures";
 
@@ -83,7 +83,9 @@ const pages: Record<string, { states: string[]; entry: () => Promise<unknown>; s
           ...(state === "translate" && {
             assistant: { ...fx.compose(mode, withBody).assistant, translateOnly: true },
           }),
-          ...(state === "nowit" && { assistant: { ...fx.compose(mode, true).assistant, enabled: false } }),
+          ...(state === "nowit" && {
+            assistant: { ...fx.compose(mode, true).assistant, enabled: false },
+          }),
           ...(state === "program" && { fromProgram: true }), // a draft phygital-mail mcp wrote (ADR 0043)
           ...(state === "invalid" && { to: [...fx.compose(mode, true).to, "mark@"] }),
           ...(state === "signature" && {

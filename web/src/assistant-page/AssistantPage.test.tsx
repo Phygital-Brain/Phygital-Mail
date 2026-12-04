@@ -1,8 +1,13 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import type { AssistantEvent, AssistantHistory, AssistantOpenMsg, AssistantPageState } from "@/mygo";
 import { legacy } from "@/assistant/fixtures";
+import type {
+  AssistantEvent,
+  AssistantHistory,
+  AssistantOpenMsg,
+  AssistantPageState,
+} from "@/mygo";
 
 const h = vi.hoisted(() => {
   const on =

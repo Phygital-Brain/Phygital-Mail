@@ -1,21 +1,21 @@
 import { cn } from "cn";
 import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { assistantError, type Decide, formRound, Panel } from "@/assistant/Panel";
+import { useResume } from "@/assistant/resume";
+import { AssistantTransport } from "@/assistant/transport";
 import { NativeToasts, toast } from "@/components/toast";
 import {
   type Approval,
-  AssistantPage as api,
-  events,
-  type MailHit,
   type AssistantHistory,
   type AssistantOpenMsg,
   type AssistantPageState,
+  AssistantPage as api,
+  events,
+  type MailHit,
 } from "@/mygo";
 import { type T, timeZone, useT } from "@/shared/i18n";
 import { forwardShortcuts } from "@/shared/shortcuts";
 import { applyTheme, type Theme } from "@/shared/theme";
-import { type Decide, formRound, Panel, assistantError } from "@/assistant/Panel";
-import { useResume } from "@/assistant/resume";
-import { AssistantTransport } from "@/assistant/transport";
 
 /** The main window shows its material (macOS): the page tints it as the native root does. */
 const material = new URLSearchParams(location.search).has("material");
@@ -39,7 +39,11 @@ const skills = () => api.skills();
 
 export function AssistantPage() {
   const [st, setSt] = useState<AssistantPageState>();
-  const [view, setView] = useState<{ history: AssistantHistory; tr: AssistantTransport; key: number }>();
+  const [view, setView] = useState<{
+    history: AssistantHistory;
+    tr: AssistantTransport;
+    key: number;
+  }>();
   const [handed, setHanded] = useState<{ text: string; hits: MailHit[] }>(); // a question native handed over, with the mail it quotes
   const assistantResume = useResume(view?.tr);
   const dock = useRef({

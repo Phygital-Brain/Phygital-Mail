@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { MenuEntry, AssistantHistory } from "@/mygo";
+import type { AssistantHistory, MenuEntry } from "@/mygo";
 import { makeT } from "@/shared/i18n";
 import { Panel } from "./Panel";
 import { AssistantTransport } from "./transport";
@@ -37,7 +37,9 @@ function setup(choose: (entries: MenuEntry[]) => string = () => "") {
       history={empty}
       locked={false}
       onLink={vi.fn()}
-      transport={new AssistantTransport({ ask: vi.fn(), follow: vi.fn(), stop: vi.fn() }, () => () => {})}
+      transport={
+        new AssistantTransport({ ask: vi.fn(), follow: vi.fn(), stop: vi.fn() }, () => () => {})
+      }
       t={t}
       layout="page"
       model="sonnet"

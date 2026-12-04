@@ -461,7 +461,9 @@ function foldKnownQuotes(wrap: HTMLElement): void {
   const added = [
     fold,
     quoteBody,
-    ...fold.querySelectorAll("summary, summary *, .phygital-mail-quote-rail, .phygital-mail-quote-rail *"),
+    ...fold.querySelectorAll(
+      "summary, summary *, .phygital-mail-quote-rail, .phygital-mail-quote-rail *",
+    ),
   ];
   const reaches = (sel: string) => {
     const local = sel

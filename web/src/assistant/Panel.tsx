@@ -43,6 +43,8 @@ import {
   useState,
 } from "react";
 import { Alert as Notice } from "@/components/alert";
+import { AssistantCheckbox } from "@/components/assistant-checkbox";
+import { AssistantMenu, type PopupMenu, separator } from "@/components/assistant-menu";
 import { Badge } from "@/components/badge";
 import { Button } from "@/components/button";
 import { toast } from "@/components/toast";
@@ -97,18 +99,16 @@ import {
   TraceLine,
   TraceTitle,
 } from "@/components/ui/trace";
-import { AssistantCheckbox } from "@/components/assistant-checkbox";
-import { type PopupMenu, separator, AssistantMenu } from "@/components/assistant-menu";
 import type {
   Approval,
-  Citation,
-  MailHit,
-  MenuEntry,
-  ModelChoice,
   AssistantCommand,
   AssistantHistory,
   AssistantInfo,
   AssistantUsage,
+  Citation,
+  MailHit,
+  MenuEntry,
+  ModelChoice,
 } from "@/mygo";
 import { currentLocale, type T } from "@/shared/i18n";
 import { Citations, type Nums } from "./Citations";
@@ -119,11 +119,11 @@ import { Cite, citedNumbers, plainCites, Response } from "./Response";
 import { PROPOSE_RULE_TOOL, RuleCard, ruleSettled } from "./RuleCard";
 import { type SkillChoice, SkillIcon, skillLabel } from "./Skills";
 import {
-  historyToMessages,
-  questionId,
   type AssistantMeta,
   type AssistantTransport,
   type AssistantUIMessage,
+  historyToMessages,
+  questionId,
 } from "./transport";
 
 /** The emails a question quotes at most (core maxQuoted). */
@@ -400,8 +400,8 @@ function BatchApprovalCard({
                 aria-labelledby={allId}
               />
               <span id={allId}>
-                {allSelected ? t("assistant.batch.deselect_all") : t("assistant.batch.select_all")} (
-                {selected.size}/{items.length})
+                {allSelected ? t("assistant.batch.deselect_all") : t("assistant.batch.select_all")}{" "}
+                ({selected.size}/{items.length})
               </span>
             </label>
           </div>
@@ -546,7 +546,10 @@ function ToolCard({
           t("assistant.skill.icon"),
           <SkillIcon key="icon" icon={typeof args.icon === "string" ? args.icon : undefined} />,
         ],
-        [t("assistant.skill.description"), typeof args.description === "string" ? args.description : ""],
+        [
+          t("assistant.skill.description"),
+          typeof args.description === "string" ? args.description : "",
+        ],
         [
           t("assistant.skill.on"),
           strList(args.on)
@@ -644,7 +647,9 @@ function ToolCard({
         )}
         {a.destinations.length > 0 && (
           <div className="flex items-start gap-3.5">
-            <span className="shrink-0 text-muted-foreground">{t("assistant.approval.sends_to")}</span>
+            <span className="shrink-0 text-muted-foreground">
+              {t("assistant.approval.sends_to")}
+            </span>
             <span className="flex flex-wrap gap-1.5">
               {a.destinations.map((d) => (
                 <Badge key={d} tone="outline" className="font-mono">
@@ -804,7 +809,9 @@ function QuestionCard({
         // the server's words: plain text, never markup
         <div className="flex flex-col gap-1 border-b-[0.5px] px-3.5 py-2.5 text-sm">
           {message && <p className="whitespace-pre-wrap">{message}</p>}
-          <p className="text-muted-foreground text-xs">{t("assistant.question.mcp_notice", server)}</p>
+          <p className="text-muted-foreground text-xs">
+            {t("assistant.question.mcp_notice", server)}
+          </p>
         </div>
       )}
       <Questionnaire onSubmit={submit} className="px-3.5 py-3 text-sm">
@@ -895,7 +902,9 @@ function Settled({ a, onDraft, t }: { a: Approval; onDraft?(id: number): Promise
                     .map((v) => choicesOf(q, t).find((o) => o.value === v)?.label ?? v)
                     .join(", ")
                 ) : (
-                  <span className="text-muted-foreground">{t("assistant.question.unanswered")}</span>
+                  <span className="text-muted-foreground">
+                    {t("assistant.question.unanswered")}
+                  </span>
                 )}
               </dd>
             </div>
@@ -943,7 +952,8 @@ function Settled({ a, onDraft, t }: { a: Approval; onDraft?(id: number): Promise
                 size="sm"
                 onClick={() =>
                   onDraft(a.id).catch(
-                    (e) => (e as Error | undefined)?.message === "assistant.draft.gone" && setGone(true),
+                    (e) =>
+                      (e as Error | undefined)?.message === "assistant.draft.gone" && setGone(true),
                   )
                 }
               >
@@ -1449,7 +1459,9 @@ function Answer({
           <Notice key={c.id} tone="warning" role="status">
             {/* the quote is mail text: a plain string, never markup */}
             <span>
-              {c.quote ? t("assistant.suspect_quote", `[${c.n}]`, c.quote) : t("assistant.suspect", `[${c.n}]`)}
+              {c.quote
+                ? t("assistant.suspect_quote", `[${c.n}]`, c.quote)
+                : t("assistant.suspect", `[${c.n}]`)}
             </span>
           </Notice>
         ))}
@@ -1539,7 +1551,9 @@ function Answer({
                 <span>{masking}</span>
                 <RiInformationLine className="size-3 shrink-0 opacity-70 hover:opacity-100" />
               </TooltipTrigger>
-              <TooltipContent className="leading-relaxed">{t("assistant.masked_help")}</TooltipContent>
+              <TooltipContent className="leading-relaxed">
+                {t("assistant.masked_help")}
+              </TooltipContent>
             </Tooltip>
           )}
           {m.metadata?.time && !live && <MessageTime ms={m.metadata.time} className="ml-auto" />}
@@ -2413,7 +2427,8 @@ export function Panel({
           checked: effort.value === v || undefined,
         })),
       });
-    if (onModels) out.push(separator, { id: "settings", label: t("assistant.model"), icon: "settings" });
+    if (onModels)
+      out.push(separator, { id: "settings", label: t("assistant.model"), icon: "settings" });
     return out;
   };
   const conversation = (
@@ -2513,7 +2528,9 @@ export function Panel({
                   <RiSparkling2Line className="size-6" />
                 </span>
                 <h1 className="font-semibold text-xl">{t("assistant.empty.title")}</h1>
-                <p className="max-w-110 text-muted-foreground text-xs">{t("assistant.empty.note")}</p>
+                <p className="max-w-110 text-muted-foreground text-xs">
+                  {t("assistant.empty.note")}
+                </p>
                 <p className="mt-3 text-muted-foreground text-xs">{t("assistant.suggest")}</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {[1, 2, 3, 4].map((n) => {
@@ -2663,7 +2680,13 @@ export function Panel({
               </InputGroupButton>
             }
             entries={() => [
-              { id: "quote", label: t("assistant.quote"), icon: "mail", badge: "@", disabled: full },
+              {
+                id: "quote",
+                label: t("assistant.quote"),
+                icon: "mail",
+                badge: "@",
+                disabled: full,
+              },
             ]}
             onChoose={() => setPicking({ at: -1, query: "" })}
           />
@@ -2744,7 +2767,9 @@ export function Panel({
               >
                 <span className="truncate">{chosen}</span>
                 {effort?.value && (
-                  <span className="text-muted-foreground">{t(`assistant.effort.${effort.value}`)}</span>
+                  <span className="text-muted-foreground">
+                    {t(`assistant.effort.${effort.value}`)}
+                  </span>
                 )}
                 <RiArrowDownSLine className="size-3 text-muted-foreground" />
               </InputGroupButton>
@@ -2891,7 +2916,9 @@ export function Panel({
               />
               <DropdownMenuContent side="top" align="start" className="w-auto min-w-48">
                 {menuLanguages.length === 0 ? (
-                  <DropdownMenuItem disabled>{t("assistant.compose.translate_none")}</DropdownMenuItem>
+                  <DropdownMenuItem disabled>
+                    {t("assistant.compose.translate_none")}
+                  </DropdownMenuItem>
                 ) : (
                   menuLanguages.map((l) => (
                     <DropdownMenuItem

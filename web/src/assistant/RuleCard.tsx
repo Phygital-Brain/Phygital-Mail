@@ -193,7 +193,9 @@ export function RuleCard({
   return (
     <div className="overflow-hidden rounded-xl border-[0.5px] bg-background shadow-(--shadow-xs)">
       <div className="flex flex-wrap items-center gap-2 border-b-[0.5px] bg-sidebar px-3.5 py-2.5 leading-5">
-        <span className="font-medium">{t("assistant.approval.wants", t("assistant.tool.propose_rule"))}</span>
+        <span className="font-medium">
+          {t("assistant.approval.wants", t("assistant.tool.propose_rule"))}
+        </span>
         <span className="font-mono text-muted-foreground text-xs">{a.tool}</span>
         <span className="ml-auto flex gap-1.5">
           {a.destinations.length > 0 && <Badge>{t("settings.rules.egress")}</Badge>}

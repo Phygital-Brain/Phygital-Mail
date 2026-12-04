@@ -10,7 +10,12 @@ import type {
   AssistantTurnCall,
 } from "@/mygo";
 import { stepsOf } from "./fixtures";
-import { historyToMessages, toChunks, AssistantTransport, type AssistantUIMessage } from "./transport";
+import {
+  AssistantTransport,
+  type AssistantUIMessage,
+  historyToMessages,
+  toChunks,
+} from "./transport";
 
 vi.mock("@/mygo", () => ({ ComposePage: {}, events: { assistant: { on: () => () => {} } } }));
 

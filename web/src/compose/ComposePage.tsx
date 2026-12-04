@@ -2,6 +2,9 @@ import { RiArrowRightSLine, RiAttachment2, RiRefreshLine } from "@remixicon/reac
 import { cn } from "cn";
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDefaultLayout } from "react-resizable-panels";
+import { Panel as AssistantPanel, assistantError, formRound } from "@/assistant/Panel";
+import { useResume } from "@/assistant/resume";
+import { AssistantTransport, approvalsOf } from "@/assistant/transport";
 import { Alert } from "@/components/alert";
 import { Button } from "@/components/button";
 import { NativeToasts, toast } from "@/components/toast";
@@ -9,6 +12,8 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { Textarea } from "@/components/ui/textarea";
 import {
   type Approval,
+  type AssistantEvent,
+  type AssistantHistory,
   type Attachment,
   ComposePage as api,
   type BodyChange,
@@ -19,19 +24,14 @@ import {
   type Review as ReviewT,
   type RunStart,
   type SendWarning,
-  type AssistantEvent,
-  type AssistantHistory,
 } from "@/mygo";
-import { type T, timeZone, useT } from "@/shared/i18n";
 import { type GlowPlace, glowStyle } from "@/shared/glow";
+import { type T, timeZone, useT } from "@/shared/i18n";
 import { inline, material } from "@/shared/material";
 import { forwardShortcuts } from "@/shared/shortcuts";
 import { applyTheme, type Theme } from "@/shared/theme";
-import { formRound, Panel as AssistantPanel, assistantError } from "@/assistant/Panel";
-import { useResume } from "@/assistant/resume";
-import { approvalsOf, AssistantTransport } from "@/assistant/transport";
 import { Attachments } from "./Attachments";
-import { ProgramBanner, AssistantBanner } from "./Banner";
+import { AssistantBanner, ProgramBanner } from "./Banner";
 import { type CmdKSelection, Editor, type EditorHandle } from "./editor/Editor";
 import { IdleToolbar } from "./editor/Toolbar";
 import { Fields, type FieldsEdit, type FieldsHandle } from "./fields/Fields";

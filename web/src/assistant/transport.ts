@@ -1,14 +1,14 @@
 import type { ChatTransport, UIMessage, UIMessageChunk } from "ai";
 import {
   type Approval,
-  type Citation,
-  events,
-  type MailHit,
   type AssistantCall,
   type AssistantCommand,
   type AssistantEvent,
   type AssistantHistory,
   type AssistantResult,
+  type Citation,
+  events,
+  type MailHit,
 } from "@/mygo";
 
 /**

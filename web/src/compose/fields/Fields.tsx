@@ -1,9 +1,9 @@
-import { cn } from "cn";
 import { RiArrowDownSLine } from "@remixicon/react";
+import { cn } from "cn";
 import { type ReactNode, type Ref, useId, useImperativeHandle, useRef, useState } from "react";
+import { type PopupMenu, popupUnder } from "@/components/assistant-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { type PopupMenu, popupUnder } from "@/components/assistant-menu";
 import type { Account, ContactHit } from "@/mygo";
 import type { T } from "@/shared/i18n";
 import { AddressInput } from "./AddressInput";

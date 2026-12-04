@@ -1,12 +1,12 @@
 import type {
   Approval,
-  Citation,
-  MailHit,
   AssistantCall,
   AssistantHistory,
   AssistantResult,
   AssistantStep,
   AssistantTurn,
+  Citation,
+  MailHit,
 } from "@/mygo";
 
 // Test fixtures only.
@@ -31,7 +31,9 @@ export type Shown = {
 export type Legacy = Partial<AssistantHistory> & { messages?: Shown[]; approvals?: Approval[] };
 
 /** A fixture turn's steps as one message gives them: its reasoning, its calls, then its text. */
-export const stepsOf = (t: Pick<AssistantTurn, "reasoning" | "calls" | "text">): AssistantStep[] => [
+export const stepsOf = (
+  t: Pick<AssistantTurn, "reasoning" | "calls" | "text">,
+): AssistantStep[] => [
   ...(t.reasoning ? [{ kind: "reasoning", text: t.reasoning, call: 0 }] : []),
   ...t.calls.map((_, i) => ({ kind: "call", text: "", call: i })),
   ...(t.text ? [{ kind: "text", text: t.text, call: 0 }] : []),
@@ -54,7 +56,10 @@ const none: AssistantHistory = {
 export const legacy = (h: Legacy): AssistantHistory => {
   const { messages = [], approvals = [], ...rest } = h;
   // copies: a fixture spread into another keeps its own turns
-  const turns: AssistantTurn[] = (rest.turns ?? []).map((t) => ({ ...t, approvals: [...t.approvals] }));
+  const turns: AssistantTurn[] = (rest.turns ?? []).map((t) => ({
+    ...t,
+    approvals: [...t.approvals],
+  }));
   for (const m of messages) {
     if (m.role === "user" || turns.length === 0) {
       turns.push({

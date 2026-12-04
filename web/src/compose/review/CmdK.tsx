@@ -64,7 +64,9 @@ export function CmdK({
       </div>
       <div className="flex items-center gap-2">
         <span className="flex-1 text-muted-foreground text-xs">
-          {isMac() ? t("assistant.compose.cmdk") : t("assistant.compose.cmdk").replace("⌘K", "Ctrl+K")}
+          {isMac()
+            ? t("assistant.compose.cmdk")
+            : t("assistant.compose.cmdk").replace("⌘K", "Ctrl+K")}
         </span>
         <Button type="button" size="xs" variant="outline" onClick={onClose}>
           {t("assistant.compose.cmdk.esc")}

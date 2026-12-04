@@ -263,7 +263,9 @@ describe("BatchApprovalCard & Draft Editing", () => {
     await user.type(bodyInput, "Edited reply message");
 
     // Click Allow
-    const allowBtn = screen.getByRole("button", { name: /Erlauben|Allow|assistant\.approval\.allow/i });
+    const allowBtn = screen.getByRole("button", {
+      name: /Erlauben|Allow|assistant\.approval\.allow/i,
+    });
     await user.click(allowBtn);
 
     expect(onDecide).toHaveBeenCalledTimes(1);

@@ -1,5 +1,12 @@
+import { stepsOf } from "@/assistant/fixtures";
 import type {
   Approval,
+  AssistantEvent,
+  AssistantHistory,
+  AssistantPageState,
+  AssistantResult,
+  AssistantTurn,
+  AssistantTurnCall,
   Citation,
   ComposeState,
   ContactHit,
@@ -9,14 +16,7 @@ import type {
   ReviewOp,
   SignatureState,
   Theme,
-  AssistantEvent,
-  AssistantHistory,
-  AssistantPageState,
-  AssistantResult,
-  AssistantTurn,
-  AssistantTurnCall,
 } from "@/mygo";
-import { stepsOf } from "@/assistant/fixtures";
 import themeJson from "./theme.json";
 
 /** Light and dark tokens, as `webui.ThemeOf` emits them. */
@@ -161,7 +161,9 @@ const approval = (p: Partial<Approval> & Pick<Approval, "id" | "run" | "callId" 
   draftEdit: p.tool === "update_draft" || p.tool === "update_selection",
   ...p,
 });
-const turn = (t: Partial<AssistantTurn> & Pick<AssistantTurn, "id" | "question" | "runs">): AssistantTurn => {
+const turn = (
+  t: Partial<AssistantTurn> & Pick<AssistantTurn, "id" | "question" | "runs">,
+): AssistantTurn => {
   const all = {
     command: null,
     quoted: [],
@@ -210,7 +212,9 @@ const turn1 = turn({
   calls: [on(read, ok(read)), on(upd1, null, done1)],
   text: "已写好并放进正文。正文写了附上团队日历，但我没有权限添加附件，发送前请你手动附上。",
 });
-const history = (p: Partial<AssistantHistory> & Pick<AssistantHistory, "turns">): AssistantHistory => ({
+const history = (
+  p: Partial<AssistantHistory> & Pick<AssistantHistory, "turns">,
+): AssistantHistory => ({
   conversation: 1,
   model: "",
   effort: "",
@@ -656,7 +660,10 @@ export const assistantDesign = (kind: string): AssistantHistory => {
   });
 };
 
-export const assistantPage = (mode: "light" | "dark", conversation: number): AssistantPageState => ({
+export const assistantPage = (
+  mode: "light" | "dark",
+  conversation: number,
+): AssistantPageState => ({
   conversation,
   version: 1,
   model: "[MODEL]",
