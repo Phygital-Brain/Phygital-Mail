@@ -5,11 +5,11 @@ import { Button } from "@/components/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ContactHit } from "@/mygo";
 import type { T } from "@/shared/i18n";
-import { addrKey, display, invalid } from "./address";
+import { addrKey, bareAddr, display, invalid } from "./address";
 
 /**
  * An address field: its addresses as chips, each labelled with the whole entry, showing the display
- * name with the address in a tooltip (an invalid one red, as typed), and a × taking it out on hover or focus; then an input whose text becomes addresses on Enter, a comma, or leaving it. Never while an IME
+ * name and then the address in muted text (only the address when there is no name), the whole entry in a tooltip (an invalid one red, as typed), and a × taking it out on hover or focus; then an input whose text becomes addresses on Enter, a comma, or leaving it. Never while an IME
  * composes: the text is half-typed until its final input.
  *
  * With `onSearch`, what is typed lists matching contacts under the input (a combobox, as the quote
@@ -89,6 +89,8 @@ export function AddressInput({
     <div className="relative flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
       {list.map((addr) => {
         const bad = invalid([addr]).length > 0;
+        const name = display(addr);
+        const email = bareAddr(addr);
         return (
           <Badge
             key={addr}
@@ -99,7 +101,16 @@ export function AddressInput({
           >
             <Tooltip>
               {/* invalid: the entry as typed, so what is wrong shows */}
-              <TooltipTrigger render={<span />}>{bad ? addr : display(addr)}</TooltipTrigger>
+              <TooltipTrigger render={<span className="min-w-0 truncate" />}>
+                {bad ? (
+                  addr
+                ) : (
+                  <>
+                    {name}
+                    {name !== email && <span className="ml-1 text-muted-foreground">{email}</span>}
+                  </>
+                )}
+              </TooltipTrigger>
               <TooltipContent>{addr}</TooltipContent>
             </Tooltip>
             {/* In the flow at no width until the chip is hovered or the × focused: the chip is just

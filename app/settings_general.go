@@ -268,18 +268,6 @@ func (p *settingsPage) generalView(c *ui.Context) {
 				st.ListRowOrder = cur
 			}
 			return el
-		}),
-		sel(i18n.T("settings.reader_width"), i18n.T("settings.reader_width.help"), func() ui.Element {
-			cur := cmp.Or(st.ReaderWidth, core.ReaderWidthNormal)
-			el := settingSelect(c, i18n.T("settings.reader_width"), &cur, []kit.Option[string]{
-				{Value: core.ReaderWidthNormal, Label: i18n.T("settings.reader_width.normal")},
-				{Value: core.ReaderWidthWide, Label: i18n.T("settings.reader_width.wide")},
-				{Value: core.ReaderWidthFull, Label: i18n.T("settings.reader_width.full")},
-			})
-			if cur != cmp.Or(st.ReaderWidth, core.ReaderWidthNormal) {
-				st.ReaderWidth = cur
-			}
-			return el
 		}))
 	railSwitch := func(id, label string) func() {
 		return func() {

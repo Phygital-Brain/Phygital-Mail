@@ -25,6 +25,11 @@ export function display(s: string): string {
   return n?.trim() || s.trim();
 }
 
+/** An entry's bare address as typed (case kept): `Name <a@B>` is `a@B`. */
+export function bareAddr(s: string): string {
+  return (s.trim().match(/<([^<>]*)>$/)?.[1] ?? s).trim();
+}
+
 /** The entries that are not an address (`addr@domain` or `Name <addr@domain>`). */
 export function invalid(list: string[]): string[] {
   return list.filter((s) => !address.test(s.trim()));

@@ -168,7 +168,8 @@ const (
 	ReaderNamedActions    = 640  // an open mail's top bar this wide shows Reply, Reply all and Forward by name
 	SplitListPad          = 8    // the list's left inset beside an open mail
 	RowAvatar             = 28   // a list row's sender picture
-	ReplyShare            = 1.2  // a reply in the mail's pane takes this to the mail's 1 of the pane's height
+	ReplyShare            = 1.2  // a reply in the mail's pane takes this to the mail's 1 of the pane's height, until its page says how tall it is
+	ReplyMailMin          = 160  // under a reply that grows with its text, the mail it answers keeps at least this
 	ContentMaxWidth       = 1040 // settings pages
 	RuleAsideWidth        = 340  // the rule editor's side panel
 	RuleFieldWidth        = 108  // a rule condition's field select

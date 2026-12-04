@@ -51,17 +51,13 @@ func TestReaderMaxWidth(t *testing.T) {
 	}
 }
 
-// The list row and reading width choices are in Settings › General, and choosing one changes the settings.
+// The list row choice is in Settings › General; the reading width is not, as
+// the column follows the pane.
 func TestLayoutSettingsPage(t *testing.T) {
 	h, _ := withAccount(t)
-	p := h.openSettings("general")
-	for _, key := range []string{"settings.list_order", "settings.reader_width"} {
-		h.see(i18n.T(key))
-	}
-	p.st.ReaderWidth = core.ReaderWidthWide
-	h.drain()
-	h.tt.Frame()
-	if got := h.app.settings.ReaderWidth; got != core.ReaderWidthWide {
-		t.Fatalf("reader width %q after choosing it", got)
+	h.openSettings("general")
+	h.see(i18n.T("settings.list_order"))
+	if h.tt.HasText(i18n.T("settings.reader_width")) {
+		t.Fatal("the unused reading width setting still shows")
 	}
 }

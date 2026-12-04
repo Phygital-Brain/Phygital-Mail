@@ -96,10 +96,15 @@ func (p *mailPage) splitView(c *ui.Context) {
 		})
 		ui.Column(c).Grow(1).MinWidth(0).MinHeight(0).BorderWidth(0, 0, 0, theme.Hairline).BorderColor(t.Border).Children(func() {
 			if a.compose != nil { // the reply first, the mail it answers under it
+				// The reply grows with its text (the page's content height, under the top bar)
+				// and gives way to the mail under it; until the page says, it takes its share.
 				panel := ui.Column(c).Grow(theme.ReplyShare).Basis(0).MinHeight(0)
+				if h := a.compose.frame.ContentHeight(); h > 0 {
+					panel = ui.Column(c).Grow(0).Shrink(1).Basis(h + theme.TopBar + theme.RailMargin).MinHeight(theme.TopBar)
+				}
 				kit.ToastAnchor(c, panel)
 				panel.Children(func() { a.ComposeView(c) })
-				ui.Column(c).Grow(1).Basis(0).MinHeight(0).Margin(0, 0, theme.RailMargin, 0).BorderWidth(theme.Hairline, 0, 0, 0).BorderColor(t.Border).
+				ui.Column(c).Grow(1).Basis(0).MinHeight(theme.ReplyMailMin).Margin(0, 0, theme.RailMargin, 0).BorderWidth(theme.Hairline, 0, 0, 0).BorderColor(t.Border).
 					Children(func() {
 						p.reader.underReply = true
 						p.reader.view(c)

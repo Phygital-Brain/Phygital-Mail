@@ -113,11 +113,12 @@ test("× removes", async () => {
   expect(chips()).toEqual(["移除 c@d.e"]);
 });
 
-test("a chip shows the display name; the address is in its tooltip", async () => {
+test("a chip shows the display name and then the address; the whole entry is in its tooltip", async () => {
   setup({ to: ["Lena Fischer <lena@partner.example>", '"Doe, J." <j@x.io>', "a@b.c"] });
   const names = screen.getAllByTestId("chip").map((c) => c.firstChild?.textContent);
-  expect(names).toEqual(["Lena Fischer", "Doe, J.", "a@b.c"]);
-  await userEvent.hover(screen.getByText("Lena Fischer"));
+  expect(names).toEqual(["Lena Fischerlena@partner.example", "Doe, J.j@x.io", "a@b.c"]);
+  expect(screen.getByText("lena@partner.example")).toHaveClass("text-muted-foreground");
+  await userEvent.hover(screen.getByText("lena@partner.example"));
   expect(await screen.findByText("Lena Fischer <lena@partner.example>")).toBeInTheDocument();
 });
 

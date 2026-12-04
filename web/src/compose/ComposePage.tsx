@@ -869,6 +869,29 @@ function Compose({
   };
   useEffect(() => (inline ? events.composeCommand.on((c) => onCommand.current(c)) : undefined), []);
   const sectionRef = useRef<HTMLElement>(null);
+  // State, not a ref: the scroll area comes with the draft, after the first render.
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+  // Inline, a reply in the mail's pane grows with its text: native hears how tall the page would
+  // be with all of its content shown (its fields and body at their own height, plus the rest of
+  // the page). A resize by native changes the page and the scroll area alike, so it settles.
+  useEffect(() => {
+    const el = scrollEl;
+    if (!inline || !el) return;
+    let last = -1;
+    const measure = () => {
+      let content = 0;
+      for (const ch of el.children) content += (ch as HTMLElement).offsetHeight;
+      const px = Math.ceil(window.innerHeight - el.clientHeight + content);
+      if (px === last) return;
+      last = px;
+      api.height(px).catch(() => {});
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    for (const ch of el.children) ro.observe(ch);
+    measure();
+    return () => ro.disconnect();
+  }, [scrollEl]);
   const title = f.subject.trim() || t("compose.new");
   const statusText =
     status === "saved" ? t("compose.status.saved", savedAt) : t(`compose.status.${status}`);
@@ -958,7 +981,11 @@ function Compose({
               !inline && "rounded-xl border-[0.5px] bg-background shadow-(--shadow-xs)",
             )}
           >
-            <div data-scroll className="flex min-h-0 flex-1 flex-col overflow-auto">
+            <div
+              ref={setScrollEl}
+              data-scroll
+              className="flex min-h-0 flex-1 flex-col overflow-auto"
+            >
               {fromProgram && (
                 <ProgramBanner
                   title={t("mail.draft.from_program")}
@@ -1033,7 +1060,8 @@ function Compose({
                 <div
                   data-locked={running || undefined}
                   hidden={!!reviewing}
-                  className={`${BODY} data-locked:bg-sidebar`}
+                  // Inline, a short reply starts small and grows with its text (the page's height).
+                  className={`${inline ? BODY.replace("min-h-78", "min-h-24") : BODY} data-locked:bg-sidebar`}
                   onMouseDown={(e) => {
                     if (e.target !== e.currentTarget) return;
                     e.preventDefault();

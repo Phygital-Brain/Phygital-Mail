@@ -223,6 +223,10 @@ type PageDeps struct {
 	// Bar hands compose winID's top bar its state (ComposePage.Bar), which
 	// native draws: Send, From, attach and formatting.
 	Bar func(winID int, b ComposeBar)
+	// Height hands native how tall compose winID's page would be with all of
+	// its content shown (ComposePage.Height): a reply in the mail's pane grows
+	// with its text.
+	Height func(winID int, px int)
 	// Leave leaves compose winID as its back button does: it closes once its
 	// page has flushed (Windows.Leave).
 	Leave func(winID int)

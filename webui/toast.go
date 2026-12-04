@@ -118,6 +118,20 @@ func (p *ComposePage) Bar(ctx context.Context, b ComposeBar) error {
 	return nil
 }
 
+// Height tells native how tall the calling compose's page would be with all of
+// its content shown, in CSS pixels, so a reply in the mail's pane grows with
+// its text.
+func (p *ComposePage) Height(ctx context.Context, px int) error {
+	win, err := p.caller(ctx)
+	if err != nil {
+		return err
+	}
+	if p.d.Height != nil {
+		p.d.Height(win, max(0, px))
+	}
+	return nil
+}
+
 // Toast shows text as a toast of kind ("", "success", "warning" or "error")
 // over the Assistant page, drawn by native.
 func (p *AssistantPage) Toast(ctx context.Context, kind, text string) error {

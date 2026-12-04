@@ -31,6 +31,7 @@ type ComposeFrame struct {
 	glow          GlowPlace  // last sent to the page, after it painted (Platform.PageGlow)
 	barState      ComposeBar // the top bar's state, from the page (SetBar)
 	barSet        bool       // the page has sent one: until then the top bar shows no actions
+	contentH      float32    // the page's height with all of its content shown (SetContentHeight); 0 until it says
 }
 
 // composePaintWait is the longest the view stays clear for a page that has not
@@ -61,6 +62,25 @@ func (f *ComposeFrame) SetTitleBar(title, status string) {
 // "Write", v6), whose buttons ask the page to act (Platform.ComposeCommand).
 func (f *ComposeFrame) SetBar(b ComposeBar) {
 	f.set(func() { f.barState, f.barSet, f.painted = b, true, true })
+}
+
+// SetContentHeight keeps h, the page's height with all of its content shown,
+// which a reply in the mail's pane grows to (ContentHeight).
+func (f *ComposeFrame) SetContentHeight(h float32) {
+	f.mu.Lock()
+	same := f.contentH == h
+	f.mu.Unlock()
+	if !same {
+		f.set(func() { f.contentH = h })
+	}
+}
+
+// ContentHeight is the page's height with all of its content shown, 0 until
+// the page has said.
+func (f *ComposeFrame) ContentHeight() float32 {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.contentH
 }
 
 // Toast shows text as a toast of kind: kit.ToastSuccess, ToastWarning,

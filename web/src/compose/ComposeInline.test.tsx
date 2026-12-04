@@ -29,6 +29,7 @@ vi.mock("@/mygo", () => ({
     toastBar: vi.fn(),
     leave: vi.fn(),
     bar: vi.fn(async () => {}),
+    height: vi.fn(async () => {}),
   },
   events: {
     closing: {
@@ -172,6 +173,14 @@ test("inline: Send and the tools at the page's foot; the top bar holds none", as
   expect(api.bar).not.toHaveBeenCalled();
   const foot = document.querySelector("[data-bar]");
   expect(foot?.querySelectorAll("button").length).toBeGreaterThan(0);
+});
+
+// A reply in the mail's pane grows with its text: the page tells native how tall it would be.
+test("inline: the page tells native its content height", async () => {
+  render(<ComposePage />);
+  await body();
+  await waitFor(() => expect(api.height).toHaveBeenCalled());
+  expect(vi.mocked(api.height).mock.calls.at(-1)?.[0]).toBeGreaterThanOrEqual(0);
 });
 
 test("inline: an Escape something on the page used, or one under a dialog, stays on the page", async () => {
