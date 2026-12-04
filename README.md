@@ -160,9 +160,21 @@ More in the [Glossary](docs/glossary.md).
 
 ![The Settings page, with the list of pages on the left and the General page open on the right.](docs/images/settings-general.png)
 
+## Download
+
+You need a Mac with Apple silicon. Run this in Terminal:
+
+```bash
+curl -fsSL https://github.com/Phygital-Brain/Phygital-Mail/releases/latest/download/install.sh | sh
+```
+
+It downloads the newest version, checks its signature, puts it in Applications and opens it. After that, the app updates itself (**Phygital Mail › Check for Updates…**).
+
+You can also download the `.dmg` from the [Releases](https://github.com/Phygital-Brain/Phygital-Mail/releases/latest) page. The app is not notarized by Apple, so the first time macOS blocks it. Open **System Settings › Privacy & Security**, and next to the message about Phygital Mail click **Open Anyway**.
+
 ## Quick start (build from source)
 
-There is no signed download yet. You build the app on your Mac. You need a Mac with Apple silicon. You also need Go 1.27.4 and Bun 1.4.2 (the versions in `mise.toml`). The Swift compiler from Xcode or the Command Line Tools is required too.
+You can also build the app on your Mac. You need a Mac with Apple silicon. You also need Go 1.27.4 and Bun 1.4.2 (the versions in `mise.toml`). The Swift compiler from Xcode or the Command Line Tools is required too.
 
 1. Get the source code from the `Phygital-Brain/Phygital-Mail` repository on GitHub, and open a terminal in the `app/` folder.
 2. Install the web page dependencies.
