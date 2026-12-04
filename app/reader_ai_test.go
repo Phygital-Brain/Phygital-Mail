@@ -37,7 +37,7 @@ func aiHarness(t *testing.T, llm bool, set func(*core.Settings), setup ...func(*
 		if err != nil {
 			t.Fatal(err)
 		}
-		st.ReadingLanguage = "zh-Hans" // the mail is translated into Chinese, not into the UI's English
+		st.ReadingLanguage = "zh-Hans"           // the mail is translated into Chinese, not into the UI's English
 		st.Summary, st.QuickReplies = true, true // off by default; these tests read them unless set turns them off
 		if set != nil {
 			set(&st)

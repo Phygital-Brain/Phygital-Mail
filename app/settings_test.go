@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"github.com/egoist/mygo/plugins/sqlite"
 	"github.com/egoist/mygo/ui"
 	"image"
@@ -621,6 +622,22 @@ func TestSettingsLoginItemOffInSystem(t *testing.T) {
 	})
 	if got := h.loginCalls(); !slices.Equal(got, []string{"SetOpenAtLogin true"}) {
 		t.Fatalf("login calls %v: Phygital Mail must not register again by itself", got)
+	}
+}
+
+// A login item that waits for the user's approval in the system says so,
+// not as an unknown error with a button to report it (#875).
+func TestSettingsLoginItemNeedsApproval(t *testing.T) {
+	h, _ := withAccount(t)
+	h.plat.mu.Lock()
+	h.plat.loginOff = true
+	h.plat.loginErr = fmt.Errorf("%w: mygo: allow Phygital Mail to open at login in System Settings > General > Login Items", ErrLoginItemOff)
+	h.plat.mu.Unlock()
+	h.openSettings("general")
+	h.click("Open at login")
+	h.see(i18n.T("settings.login_item_off"))
+	if h.tt.HasText(i18n.T("error.report")) || h.tt.HasText("mygo:") {
+		t.Fatal("the login item waiting for approval shows as an unknown error to report")
 	}
 }
 

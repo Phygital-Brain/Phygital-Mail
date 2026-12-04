@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/emersion/go-imap/v2"
 	"github.com/Phygital-Brain/phygital-mail/backend/conn"
 	"github.com/Phygital-Brain/phygital-mail/core"
+	"github.com/emersion/go-imap/v2"
 )
 
 // The link Report opens carries an IMAP parse error's masked trace: it keeps
