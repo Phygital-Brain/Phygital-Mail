@@ -46,6 +46,7 @@ jobs:
         name: Build the Go code (generated files first, as Godwit's CI does)
         run: |
           mise run generate
+          go clean -cache # generate fills the cache; CodeQL sees only real compiles
           go build ./...
       - uses: github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1, pinned
         with:
