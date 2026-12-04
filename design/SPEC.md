@@ -69,7 +69,7 @@ Backdrop glow (behind the window):
 - Bottom bar: Send button (same style as New mail, with send icon), attach and schedule buttons 38 x 38 (radius 14px, Field fill), Assistant chip on the right.
 
 ## Icons
-Line icons, 1.6px stroke, round caps. Sizes 17 to 21px. Source shapes are in `design/src/gen.py` (ICON list). Logo mark: `brand/phygital-mail-logo-white.svg`, drawn in Text colour with the two azure dots.
+Line icons, 1.6px stroke, round caps. Sizes 17 to 21px. Source shapes are in `design/src/gen.py` (ICON list). Logo mark: `brand/logo/phygital-mail-logo-white.svg`, drawn in Text colour with the two azure dots.
 
 ## Extra states (designed, files `aurora-{dark,light}-{menu,empty,loading}`)
 - **Folder and account menu:** opens under "Inbox", 250px wide, see-through with a soft blur (the owner chose this over a solid fill), radius 14px, 8px padding, shadow 0 20px 50px rgba(0,0,0,.28) plus 1px Line ring. Two groups: Accounts (9px colour dot, name, count) and Folders (18px icon, name, count). Group labels 11px, uppercase, letter spacing .08em, Faint colour. Items 9px 12px padding, radius 10px, gap 10px, 13.5px. Selected item: Selected colour fill, Text colour. Counts 12px Faint.

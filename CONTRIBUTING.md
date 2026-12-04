@@ -18,13 +18,7 @@ Click **New issue** on GitHub and pick a form:
 ## Changing the code
 
 1. Read [AGENTS.md](AGENTS.md) and [GLOSSARY.md](GLOSSARY.md). They explain the code and the rules that must not break.
-2. Load the tools:
-
-   ```bash
-   source ~/Desktop/phygital-mail/env.sh
-   ```
-
-   That path is the maintainer's setup. Any setup with Go, bun and the project's go tools works. The [README](README.md) lists the steps.
+2. Install the tools: Go and Bun, at the versions in [mise.toml](mise.toml). With [mise](https://mise.jdx.dev), `mise install` does it. Any other way to install them works too.
 3. Make your change, with a test. Tests use fake data and fake mail servers only. Never use a real mailbox or a real secret in a test.
 4. Run the Go tests:
 

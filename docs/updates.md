@@ -60,10 +60,10 @@ See [Where your data lives](where-your-data-lives.md) for the full list.
 ## For maintainers: publish a release
 
 1. Add a `## x.y.z` section to `CHANGELOG.md`, and set `version` in `mygo.config.ts` to the same number. The section becomes the release notes.
-2. Build with the secret update key: `MYGO_UPDATER_PRIVATE_KEY="$(cat path/to/mygo-update.key)" go tool mygo build -upload`. It makes a draft GitHub release tagged `vx.y.z`, with the app, the update files and their signatures.
+2. Push a tag `vx.y.z`. The release workflow (`.github/workflows/release.yml`) builds with the secret update key from the CI secret `MYGO_UPDATER_PRIVATE_KEY` and makes a draft GitHub release, with the app, the update files and their signatures.
 3. Check the draft, then publish it. Installed apps see the newest published release.
 
-The secret key lives only in the maintainer's password manager (and in CI secrets, if a release workflow is added). Never put it in the repository. If it is lost, installed apps can never update again. Anyone who has it can ship code to every user.
+The secret key lives only in the maintainer's password manager and in the CI secret `MYGO_UPDATER_PRIVATE_KEY`. Never put it in the repository. If it is lost, installed apps can never update again. Anyone who has it can ship code to every user.
 
 The repository must be public, because installed apps read the releases without signing in.
 

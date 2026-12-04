@@ -79,7 +79,7 @@ These are open findings from the review of 2026-11-23. See [Threat model](threat
 
 ## Found a security problem?
 
-Do not post it in a public issue. Use a private GitHub security advisory on the repository `Phygital-Brain/phygital-mail` (the **Security** tab, then **Report a vulnerability**). There is no `SECURITY.md` file in the repository yet, so the advisory form is the way. Ordinary bugs go to **Report an issue** in **Settings › About**.
+Do not post it in a public issue. Use a private GitHub security advisory on the repository `Phygital-Brain/Phygital-Mail` (the **Security** tab, then **Report a vulnerability**). [SECURITY.md](../SECURITY.md) has the details. Ordinary bugs go to **Report an issue** in **Settings › About**.
 
 ## What we tested
 
