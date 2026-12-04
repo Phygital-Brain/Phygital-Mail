@@ -44,7 +44,8 @@ type mailItem struct {
 	Msg                    core.MessageSummary // a message row's own summary
 	Labels                 []core.AppliedLabel
 	Security               gomail.SecurityReport
-	Replied                bool // the user answered it: a reply arrow by the date
+	Replied                bool   // the user answered it: a reply arrow by the date
+	Face                   string // the name its picture's initial comes from, when not Who (Sent: the recipient)
 
 	// In a view: its group, and what ViewRow says of it.
 	Group       string
@@ -55,11 +56,12 @@ type mailItem struct {
 }
 
 func threadItem(t core.ThreadSummary) mailItem {
-	who := strings.Join(t.Participants, ", ")
+	who, face := strings.Join(t.Participants, ", "), ""
 	if t.SentTo { // only the user's own mail: who it went to, as search names sent mail
 		who = i18n.Tf("mail.search.sent_to", who)
+		face = t.Participants[0]
 	}
-	return mailItem{ID: t.ID, Thread: true, Who: who, Subject: t.Subject, Snippet: t.Snippet,
+	return mailItem{ID: t.ID, Thread: true, Who: who, Face: face, Subject: t.Subject, Snippet: t.Snippet,
 		Date: t.LastDate, Count: t.Count, Unread: t.Unread, Flagged: t.Flagged, Attach: t.HasAttachments,
 		Security: t.Security, Replied: t.Replied, Msg: core.MessageSummary{From: t.From}}
 }

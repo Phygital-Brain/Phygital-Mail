@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"time"
@@ -567,7 +568,7 @@ func (p *mailPage) row(c *ui.Context, it mailItem, toggleStar func()) ui.Element
 		unread: it.Unread, starred: it.Flagged > 0, attach: it.Attach, replied: it.Replied, date: listTime(p.a.clock.Now(), it.Date),
 		who: func() {
 			// The sender's picture, or their initial: decoration, the name beside it says who.
-			kit.AvatarImageSized(c, it.Who, p.itemAvatar(it), theme.RowAvatar).Label("").Role(ui.RoleNone)
+			kit.AvatarImageSized(c, cmp.Or(it.Face, it.Who), p.itemAvatar(it), theme.RowAvatar).Label("").Role(ui.RoleNone)
 			ui.Text(c, it.Who).FontSize(theme.TextRow).FontWeight(whoW).TextColor(t.Foreground).SingleLine().Shrink(1)
 			if it.Thread && it.Count > 1 { // how many messages the conversation holds
 				kit.Text(c, strconv.Itoa(it.Count), theme.TextCount).TextColor(t.Faint).Shrink(0).Label(i18n.Tf("reader.thread_count", it.Count))
