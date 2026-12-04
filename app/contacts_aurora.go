@@ -129,8 +129,11 @@ func (p *contactsPage) auroraList(c *ui.Context) {
 	p.list.Selected = &p.cur
 	l := kit.List(c, p.list, len(es), func(i int) {
 		if es[i].head != "" {
-			kit.Text(c, es[i].head, theme.TextCaption).FontWeight(500).TextColor(t.Faint).
-				Padding(th.Space(3), th.Space(2), th.Space(1), th.Space(3)).Material(kit.Clear())
+			cap := kit.Text(c, es[i].head, theme.TextCaption).FontWeight(500).TextColor(t.Faint).
+				Padding(th.Space(3), th.Space(2), th.Space(1), th.Space(3))
+			if first, _ := p.list.Visible(); i < first { // blurred only while pinned over rows (mail_list.go)
+				cap.Material(kit.Clear())
+			}
 			return
 		}
 		p.auroraRow(c, rows[es[i].row])

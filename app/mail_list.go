@@ -924,8 +924,12 @@ func (p *mailPage) listView(c *ui.Context) {
 			return
 		}
 		if es[i].head != "" { // a date caption: no row, never chosen, quiet
-			kit.Text(c, es[i].head, theme.TextCaption).FontWeight(500).TextColor(t.Faint).Padding(th.Space(3), th.Space(2), th.Space(1), theme.RowPadLeft+theme.RowDot).
-				Material(kit.Clear()) // pinned over the rows scrolling under it, with no box of its own at rest
+			cap := kit.Text(c, es[i].head, theme.TextCaption).FontWeight(500).TextColor(t.Faint).Padding(th.Space(3), th.Space(2), th.Space(1), theme.RowPadLeft+theme.RowDot)
+			// Blurred only while pinned over the rows scrolling under it (its own row scrolled
+			// past): at rest a blur's edges drew a hard band across the window's glow.
+			if first, _ := ls.list.Visible(); i < first {
+				cap.Material(kit.Clear())
+			}
 			return
 		}
 		it := rows[es[i].row]
