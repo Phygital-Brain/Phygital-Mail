@@ -167,6 +167,7 @@ const (
 	PickMaxWidth          = 640  // onboarding's first step: three provider tiles a row
 	ReaderNamedActions    = 640  // an open mail's top bar this wide shows Reply, Reply all and Forward by name
 	SplitListPad          = 8    // the list's left inset beside an open mail
+	RowAvatar             = 28   // a list row's sender picture
 	ReplyShare            = 1.2  // a reply in the mail's pane takes this to the mail's 1 of the pane's height
 	ContentMaxWidth       = 1040 // settings pages
 	RuleAsideWidth        = 340  // the rule editor's side panel
@@ -226,7 +227,7 @@ const (
 	SearchIcon, BarIcon, ChevronIcon                   = 17, 20, 18
 	SearchRing                                         = 2 // the focus ring around the search field
 	ButtonHeight, ButtonPadX                           = 38, 18
-	RowHeight, RowDot, RowWho, RowDate                 = 60, 20, 190, 92
+	RowHeight, RowDot, RowWho, RowDate                 = 60, 20, 226, 92 // the sender column holds a 28 picture and its gap before the name
 	RowPadLeft, RowPadRight, RowDotSize                = 8, 16, 8
 	RowAction, RowActionIcon, RowActionGap             = 34, 18, 4
 	RowActionInset                                     = 14
