@@ -55,7 +55,11 @@ type mailItem struct {
 }
 
 func threadItem(t core.ThreadSummary) mailItem {
-	return mailItem{ID: t.ID, Thread: true, Who: strings.Join(t.Participants, ", "), Subject: t.Subject, Snippet: t.Snippet,
+	who := strings.Join(t.Participants, ", ")
+	if t.SentTo { // only the user's own mail: who it went to, as search names sent mail
+		who = i18n.Tf("mail.search.sent_to", who)
+	}
+	return mailItem{ID: t.ID, Thread: true, Who: who, Subject: t.Subject, Snippet: t.Snippet,
 		Date: t.LastDate, Count: t.Count, Unread: t.Unread, Flagged: t.Flagged, Attach: t.HasAttachments,
 		Security: t.Security, Replied: t.Replied, Msg: core.MessageSummary{From: t.From}}
 }

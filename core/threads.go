@@ -39,6 +39,10 @@ type ThreadSummary struct {
 	// the user's name or words on the row; a thread of only the user's mail
 	// (as Sent lists) names them.
 	Replied bool
+	// SentTo is whether Participants are who the user wrote to: the thread
+	// holds only the user's own mail (as Sent lists it), so it names its
+	// recipients rather than the user.
+	SentTo bool
 }
 
 // ThreadPage is one page of threads.
@@ -117,7 +121,7 @@ func (s *Service) fillThreads(ctx context.Context, items []ThreadSummary, only s
 	}
 	ms, err := s.db.Query(ctx, `SELECT thread_id, from_addr, snippet, flags, has_attachments, auth_results, security_status, security_reason, security_scanned_at,
 		(SELECT email FROM accounts WHERE id = m.account_id),
-		(SELECT COALESCE(NULLIF(role_override, ''), role, '') FROM folders WHERE id = `+shownFolder+`), `+shownFolders+` FROM messages m
+		(SELECT COALESCE(NULLIF(role_override, ''), role, '') FROM folders WHERE id = `+shownFolder+`), `+shownFolders+`, to_addrs FROM messages m
 		WHERE thread_id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(ids)), ",")+`) AND `+notPurgedCond+only+` ORDER BY date DESC, id DESC`, ids...)
 	if err != nil {
 		return err
@@ -141,6 +145,7 @@ func (s *Service) fillThreads(ctx context.Context, items []ThreadSummary, only s
 	}
 	seen := map[string]bool{}
 	ownNames := map[int64][]string{} // a thread's names from the user's own mail: its names when it has no other
+	sentTo := map[int64][]string{}   // who the user's own mail went to: the names of a thread of only that
 	snipped := map[int64]bool{}      // the thread's snippet is a received message's
 	for _, r := range ms.Values {
 		t := &items[idx[store.Int(r[0])]]
@@ -172,6 +177,17 @@ func (s *Service) fillThreads(ctx context.Context, items []ThreadSummary, only s
 		if t.From == "" && !own {
 			t.From = fromAddr
 		}
+		if own {
+			for _, to := range jsonList(store.Str(r[12])) {
+				if gomail.AddrKey(to) == gomail.AddrKey(store.Str(r[9])) {
+					continue // a copy to oneself
+				}
+				n := cmp.Or(explicitHeaderName(to), displayName(to))
+				if !slices.Contains(sentTo[t.ID], n) {
+					sentTo[t.ID] = append(sentTo[t.ID], n)
+				}
+			}
+		}
 		t.Count++
 		// Read once it is in Sent: your own mail, which another client or an
 		// import can leave unflagged.
@@ -198,9 +214,14 @@ func (s *Service) fillThreads(ctx context.Context, items []ThreadSummary, only s
 		}
 	}
 	for i := range items {
-		if len(items[i].Participants) == 0 {
-			items[i].Participants = ownNames[items[i].ID]
+		if len(items[i].Participants) > 0 {
+			continue
 		}
+		if to := sentTo[items[i].ID]; len(to) > 0 {
+			items[i].Participants, items[i].SentTo = to, true
+			continue
+		}
+		items[i].Participants = ownNames[items[i].ID]
 	}
 	return nil
 }

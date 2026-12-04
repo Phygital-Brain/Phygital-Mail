@@ -1065,3 +1065,16 @@ func TestThreadReplyTargetOnlyForwards(t *testing.T) {
 	require.NoError(t, err)
 	assert.Zero(t, th.ReplyTarget)
 }
+
+// A thread of only the user's own mail, as Sent lists it, names who it went
+// to, not the user.
+func TestThreadOfOwnMailNamesRecipients(t *testing.T) {
+	e := newSyncEnv(t)
+	e.put(t, "Sent", eml("own@x", "Alice <alice@example.com>", "Grace <grace@example.com>", "piece", day, "for your piece"))
+	e.sync(t)
+	page, err := e.s.ListThreads(bg, View{FolderID: e.folderID(t, "Sent")}, "", 10)
+	require.NoError(t, err)
+	require.Len(t, page.Items, 1)
+	assert.Equal(t, []string{"Grace"}, page.Items[0].Participants)
+	assert.True(t, page.Items[0].SentTo)
+}
