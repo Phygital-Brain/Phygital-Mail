@@ -28,11 +28,12 @@ html {
 }
 
 /* Plain text, and HTML that is text in all but name, keep to the reader's text column
-   (theme.ReaderMaxWidth), as its header does, at the reading line height. */
+   (theme.ReaderMaxWidth) at the reading line height, on the left under the sender's name:
+   the header's avatar (32) and its gap (10) in from the paper's edge. */
 #phygital-mail-body.phygital-mail-plain,
 #phygital-mail-body.phygital-mail-text {
   max-width: 720px;
-  margin: 0 auto;
+  margin: 0 0 0 42px;
   line-height: 1.5;
 }
 

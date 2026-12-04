@@ -2031,12 +2031,31 @@ func (r *reader) message(c *ui.Context, m core.MessageSummary) {
 				// The name's line tops the avatar, whose margin keeps it where its folded row had it.
 				ui.Column(c).Shrink(1).Gap(th.Space(0.5)).AlignSelf(ui.Start).Margin(th.Space(1), 0, 0, 0).Children(func() {
 					ui.Row(c).Wrap().Gap(th.Space(1.5)).AlignItems(ui.Center).Children(func() {
-						// Its hover clears the text by its padding; the margin keeps the text where it was.
-						who := kit.Pressable(c, kit.PressableOpts{}).Gap(th.Space(1)).AlignItems(ui.Center).Label(target).
-							Padding(th.Space(0.5), th.Space(1.5)).Margin(-th.Space(0.5), -th.Space(1.5)).Radius(t.Radius.Md)
-						senderActions(who)
+						// In a thread the name folds the message, as its folded row's does; the
+						// address and its chevron open the sender's actions. Alone, the name opens them too.
+						// Their hover clears the text by its padding; the margin keeps the text where it was.
+						pad := func(e ui.Element) ui.Element {
+							return e.Gap(th.Space(1)).AlignItems(ui.Center).Padding(th.Space(0.5), th.Space(1.5)).
+								Margin(-th.Space(0.5), -th.Space(1.5)).Radius(t.Radius.Md)
+						}
+						folds := len(r.msgs) > 1
+						nameOpts := kit.PressableOpts{}
+						if folds {
+							nameOpts.OnClick = func() { r.toggle(m.ID) }
+						}
+						who := pad(kit.Pressable(c, nameOpts)).Label(cmp.Or(name, target))
+						if !folds {
+							senderActions(who)
+						}
 						who.Children(func() {
 							ui.Text(c, name).FontWeight(500).SingleLine().Transition(nameMotion(m.ID))
+						})
+						if folds {
+							kit.TooltipLabelled(c, who, i18n.T("reader.fold"))
+						}
+						more := pad(kit.Pressable(c, kit.PressableOpts{})).Shrink(1).Label(target)
+						senderActions(more)
+						more.Children(func() {
 							if addr != "" && addr != name { // Name <address>, the address quieter
 								kit.Text(c, "<"+addr+">", t.Text.Xs).TextColor(t.Muted).SingleLine().Shrink(1)
 							}
@@ -2058,7 +2077,11 @@ func (r *reader) message(c *ui.Context, m core.MessageSummary) {
 						r.imagesNote(c, m, b, addr)
 					})
 				})
-				ui.Spacer(c)
+				if len(r.msgs) > 1 { // the empty part of the header folds the message too
+					kit.Pressable(c, kit.PressableOpts{OnClick: func() { r.toggle(m.ID) }}).Grow(1).AlignSelf(ui.Stretch).Label(i18n.T("reader.fold"))
+				} else {
+					ui.Spacer(c)
+				}
 				// on the name's line: its middle, a smaller text's and the chevron's
 				kit.Text(c, senderDate(r.p.a.clock.Now(), m.Date), t.Text.Xs).TextColor(t.Muted).Shrink(0).AlignSelf(ui.Start).Margin(th.Space(1.5), 0, 0, 0)
 				if len(r.msgs) > 1 { // only a thread of more than one message folds
