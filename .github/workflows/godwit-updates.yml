@@ -1,0 +1,50 @@
+# Once a day, looks for new Godwit releases (the app Phygital Mail is forked
+# from) and opens one issue for each, labelled godwit-update, so we can check
+# which fixes to port. It only reads public Godwit data and only writes issues
+# here. The issue links to the release instead of copying its notes, so that
+# @names and #numbers in them do not ping people or link to our own issues.
+name: Godwit updates
+
+on:
+  schedule:
+    - cron: "17 7 * * *" # every day, 07:17 UTC
+  workflow_dispatch:
+    inputs:
+      baseline:
+        description: Newest Godwit release already checked (default v1.44.0)
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.repository == 'Phygital-Brain/Phygital-Mail'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      UPSTREAM: godwit-email/godwit
+      # Godwit 1.44.0 was checked by hand and its fixes ported on 2026-12-04.
+      BASELINE: ${{ inputs.baseline || 'v1.44.0' }}
+    steps:
+      - name: Open an issue for each new Godwit release
+        run: |
+          set -euo pipefail
+          gh label create godwit-update -R "$REPO" --color 5319e7 \
+            --description "A new Godwit release to check for fixes" --force >/dev/null
+          known=$(gh issue list -R "$REPO" --label godwit-update --state all -L 500 --json title -q '.[].title')
+          gh release list -R "$UPSTREAM" -L 30 --exclude-drafts --exclude-pre-releases --json tagName -q '.[].tagName' |
+            sort -V | while read -r tag; do
+              newest=$(printf '%s\n%s\n' "$BASELINE" "$tag" | sort -V | tail -n 1)
+              if [ "$tag" = "$BASELINE" ] || [ "$newest" != "$tag" ]; then continue; fi
+              title="Godwit $tag released"
+              if printf '%s\n' "$known" | grep -qxF "$title"; then continue; fi
+              url="https://github.com/$UPSTREAM/releases/tag/$tag"
+              body=$(printf 'Godwit published %s: %s\n\nRead its release notes, port the fixes Phygital Mail needs, then close this issue.\n' "$tag" "$url")
+              gh issue create -R "$REPO" --title "$title" --label godwit-update --body "$body"
+            done
