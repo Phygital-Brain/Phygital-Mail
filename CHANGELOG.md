@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.2
+
+- Security: updated the compression library (klauspost/compress) to v1.18.7, which fixes a high-severity out-of-bounds write in its s2 code (2026-12-04).
+- Security: updated the cryptography library (cloudflare/circl) to v1.6.3, which fixes a low-severity error in one secp384r1 calculation (2026-12-04).
+
 ## 0.1.1
 
 - No change to the app. This release tests that 0.1.0 updates itself (2026-12-04).
