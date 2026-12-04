@@ -98,9 +98,14 @@ func (p *mailPage) splitView(c *ui.Context) {
 			if a.compose != nil { // the reply first, the mail it answers under it
 				// The reply grows with its text (the page's content height, under the top bar)
 				// and gives way to the mail under it; until the page says, it takes its share.
-				panel := ui.Column(c).Grow(theme.ReplyShare).Basis(0).MinHeight(0)
+				// One column either way: ui.Column adds it to the tree as it is made.
+				var panel ui.Element
 				if h := a.compose.frame.ContentHeight(); h > 0 {
-					panel = ui.Column(c).Grow(0).Shrink(1).Basis(h + theme.TopBar + theme.RailMargin).MinHeight(theme.TopBar)
+					_, winH := c.Size()
+					fit := min(h+theme.TopBar+theme.RailMargin, winH-theme.ReplyMailMin-theme.RailMargin)
+					panel = ui.Column(c).Height(max(theme.TopBar, fit)).Shrink(0)
+				} else {
+					panel = ui.Column(c).Grow(theme.ReplyShare).Basis(0).MinHeight(0)
 				}
 				kit.ToastAnchor(c, panel)
 				panel.Children(func() { a.ComposeView(c) })
