@@ -5,12 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
+	"weak"
 
 	"github.com/Phygital-Brain/phygital-mail/core"
 	"github.com/Phygital-Brain/phygital-mail/core/coretest"
@@ -899,3 +901,22 @@ func (p *fakePlatform) CloseCompose(then func()) {
 }
 func (p *fakePlatform) SettingsChanged(st core.Settings) { p.record("SettingsChanged", st.Theme) }
 func (p *fakePlatform) DraftDeleted(id int64)            { p.record("DraftDeleted", id) }
+
+// TestHarnessReleasesApp: once a test is over nothing keeps its App, so a
+// worker running hundreds of UI tests does not grow by every one of them.
+func TestHarnessReleasesApp(t *testing.T) {
+	var apps []weak.Pointer[App]
+	for range 3 {
+		t.Run("app", func(t *testing.T) {
+			h, _ := withAccount(t)
+			apps = append(apps, weak.Make(h.app))
+		})
+	}
+	runtime.GC()
+	runtime.GC()
+	for i, w := range apps {
+		if w.Value() != nil {
+			t.Errorf("app %d is still alive after its test", i)
+		}
+	}
+}

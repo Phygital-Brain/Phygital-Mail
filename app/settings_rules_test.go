@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"github.com/Phygital-Brain/phygital-mail/internal/kit"
 	"github.com/Phygital-Brain/phygital-mail/internal/theme"
 	"reflect"
 	"slices"
@@ -13,6 +14,21 @@ import (
 	"github.com/Phygital-Brain/phygital-mail/internal/i18n"
 	"github.com/egoist/mygo/ui"
 )
+
+// A folder synced while the rules settings are open is offered to a folder
+// condition there, without going back to Mail.
+func TestSettingsRulesFolderConditionFollowsSync(t *testing.T) {
+	h, acc := withAccount(t)
+	p := h.openSettings("rules")
+	if err := h.env.IMAP(acc.ID).User.Create("Clients", nil); err != nil {
+		t.Fatal(err)
+	}
+	h.syncNow(acc)
+	h.until("the new folder offered", func() bool {
+		h.advance(refreshEvery)
+		return slices.ContainsFunc(folderOptions(h.app, p.rules.folders, acc.ID), func(o kit.Option[string]) bool { return o.Label == "Clients" })
+	})
+}
 
 // saveRule saves the rule in the editor through the save sheet.
 func (h *harness) saveRule() {
