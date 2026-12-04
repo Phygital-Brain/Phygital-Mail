@@ -282,7 +282,7 @@ func TestComposeBoundSurface(t *testing.T) {
 		names = append(names, typ.Method(i).Name)
 	}
 	sort.Strings(names)
-	assert.Equal(t, []string{"AddAttachments", "Answer", "Ask", "AssistantInfo", "Bar", "CheckCited", "Closed", "Decide", "DecideAll", "DecideWithArgs", "Finish", "Follow", "Latest", "Leave", "Load",
+	assert.Equal(t, []string{"AddAttachments", "Answer", "Ask", "AssistantInfo", "Bar", "CheckCited", "Closed", "Decide", "DecideAll", "DecideWithArgs", "Finish", "Follow", "Height", "Latest", "Leave", "Load",
 		"Models", "OpenCited", "OpenLink", "OpenModels", "PopupMenu", "RemoveAttachment", "Review", "Rewrite", "Save", "SearchContacts", "SearchMail", "Send", "SetAccount",
 		"SetModel", "Skill", "Stop", "TitleBar", "Toast", "ToastBar", "Undo"}, names)
 }
