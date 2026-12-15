@@ -557,6 +557,8 @@
   "reader_program_reply_open": "Voir",
   "reader_save": "Enregistrer l'e-mail",
   "reader_save_as": "Enregistrer sous…",
+  "reader_save_too_large": "L’e-mail d’origine dépasse la taille maximale : rien n’a été enregistré.",
+  "reader_save_unavailable": "Impossible de récupérer l’e-mail d’origine, rien n’a été enregistré : {arg1}",
   "reader_attachments_select_all": "Tout sélectionner",
   "reader_attachments_select_item": "Sélectionner {arg1}",
   "reader_attachments_count": "{arg1, plural, one {{arg1, number, ::group-off} pièce jointe} many {{arg1, number, ::group-off} pièces jointes} other {{arg1, number, ::group-off} pièces jointes}}",
