@@ -17,3 +17,11 @@ type Originals interface {
 	// Drop removes the originals of messages deleted for good, best effort.
 	Drop(hashes []string)
 }
+
+// ArrivalsLogger, when Fetch's originals also implement it (core's do), hears
+// of arrivals logged to events_log before the round ends (inbox mail first),
+// so their consumers start on them at once. Phygital Mail passes originals
+// for every account, so this works for accounts that are not inbox-only too.
+type ArrivalsLogger interface {
+	ArrivalsLogged()
+}

@@ -245,6 +245,10 @@ type originals struct {
 	accountID int64
 }
 
+// ArrivalsLogged wakes receive rules and hook plugins on inbox mail logged
+// mid-round, ahead of the notification that reads it.
+func (o originals) ArrivalsLogged() { o.s.notifyHooks() }
+
 func (o originals) Keep(hash string, raw []byte) error {
 	return store.WriteFileAtomic(o.s.archivePath(o.accountID, hash), raw)
 }
