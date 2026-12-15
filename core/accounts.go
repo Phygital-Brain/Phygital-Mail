@@ -1001,8 +1001,10 @@ func (s *Service) UpdateAccount(ctx context.Context, id int64, p AccountPatch) (
 	if err != nil {
 		return Account{}, err
 	}
-	if p.Servers != nil || p.Sync != nil {
-		s.wakeWorker(id) // the next round dials the new servers or backfills
+	if p.Servers != nil {
+		s.redialWorker(id) // the next round dials the new servers
+	} else if p.Sync != nil {
+		s.wakeWorker(id) // the next round backfills
 	}
 	if p.LabelKeywords != nil && *p.LabelKeywords && !acc.LabelKeywords { // the keywords already synced show at once
 		if err := s.importKeywordLabels(ctx, id); err != nil {

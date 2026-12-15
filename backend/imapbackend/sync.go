@@ -8,6 +8,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Phygital-Brain/phygital-mail/backend"
@@ -76,9 +77,26 @@ func (r *Receiver) Sync(ctx context.Context, req backend.SyncRequest, commit fun
 	if req.Older > 0 {
 		return s.older(ctx)
 	}
-	folders, err := s.folders(ctx)
-	if err != nil {
-		return false, err
+	var folders []*folder
+	if req.Only != nil && !s.gmail && allKnown(req.Only, req.Folders) {
+		folders = make([]*folder, 0, len(req.Only))
+		seen := make(map[backend.FolderRef]bool, len(req.Only))
+		for _, ref := range req.Only {
+			if seen[ref] {
+				continue
+			}
+			seen[ref] = true
+			var role backend.Role
+			if strings.EqualFold(string(ref), "INBOX") {
+				role = backend.RoleInbox
+			}
+			folders = append(folders, newFolder(string(ref), role, req.Folders[ref]))
+		}
+	} else {
+		folders, err = s.folders(ctx)
+		if err != nil {
+			return false, err
+		}
 	}
 	if s.gmail {
 		if err := s.identify(ctx, folders); err != nil {
@@ -138,6 +156,18 @@ func syncRank(r backend.Role) int {
 		return 1
 	}
 	return 2
+}
+
+func allKnown(only []backend.FolderRef, known map[backend.FolderRef]backend.FolderState) bool {
+	if len(only) == 0 {
+		return false
+	}
+	for _, ref := range only {
+		if _, ok := known[ref]; !ok {
+			return false
+		}
+	}
+	return true
 }
 
 // folders reports the server's selectable folders and those gone, in one
