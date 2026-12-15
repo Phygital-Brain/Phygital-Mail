@@ -868,6 +868,16 @@ var Migrations = [][]string{{
 	`DROP TABLE messages_fts`,
 	`CREATE VIRTUAL TABLE messages_fts USING fts5(subject, from_addr, body, tokenize='trigram remove_diacritics 1')`,
 	`INSERT INTO messages_fts(rowid, subject, from_addr, body) SELECT id, subject, from_addr, body_text FROM messages`,
+}, {
+	// 1: the next sync of this folder must run a full snapshot instead of
+	// skipping via CONDSTORE/STATUS or CHANGEDSINCE (after a flags op is given
+	// up or a lost Gmail message is re-located in All Mail). Bumping
+	// user_version also stops an older release from misreading extended IMAP
+	// CONDSTORE folder cursors.
+	`ALTER TABLE folders ADD COLUMN snapshot_needed INTEGER NOT NULL DEFAULT 0`,
+	// A cursor commit checks for flags hidden by pending writes. Keep this
+	// proportional to the queue still to push, independent of op history.
+	`CREATE INDEX ops_pending_flags ON ops(account_id, message_id) WHERE kind = 'flags' AND state = 'pending'`,
 }}
 
 // HistoryRowsVersion is the schema version that keeps a conversation's

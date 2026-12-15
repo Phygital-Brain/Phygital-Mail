@@ -961,6 +961,10 @@ func (s *Service) UpdateAccount(ctx context.Context, id int64, p AccountPatch) (
 	}
 	stmts = append(stmts, images...)
 	stmts = append(stmts, iconStmts...)
+	if p.Sync != nil && *p.Sync != acc.Sync && acc.Receiving.Protocol == auth.IMAP {
+		// Held mail outside a new count window can mask holes within it.
+		stmts = append(stmts, sqlite.Statement{SQL: "UPDATE folders SET snapshot_needed = 1 WHERE account_id = ?", Args: []any{id}})
+	}
 	if len(cols) > 0 {
 		stmts = append(stmts, sqlite.Statement{SQL: "UPDATE accounts SET " + strings.Join(cols, ", ") + " WHERE id = ?",
 			Args: append(args, id)})
@@ -976,7 +980,7 @@ func (s *Service) UpdateAccount(ctx context.Context, id int64, p AccountPatch) (
 		stmts = append(stmts,
 			mailsync.ConflictAll(id, "the account moved to another server, so a change queued for the old one was not applied"),
 			sqlite.Statement{SQL: "UPDATE accounts SET cursor = NULL WHERE id = ?", Args: []any{id}},
-			sqlite.Statement{SQL: "UPDATE folders SET cursor = NULL, synced = 0, filled_since = NULL WHERE account_id = ?", Args: []any{id}},
+			sqlite.Statement{SQL: "UPDATE folders SET cursor = NULL, synced = 0, filled_since = NULL, snapshot_needed = 0 WHERE account_id = ?", Args: []any{id}},
 			// An inbox-only account (POP3) keeps its mail where it shows: it may exist nowhere else.
 			sqlite.Statement{SQL: "UPDATE message_locations SET server_ref = NULL WHERE message_id IN (SELECT id FROM messages WHERE account_id = ?) AND " + mailsync.InboxOnly, Args: []any{id, id}},
 			sqlite.Statement{SQL: "DELETE FROM message_locations WHERE message_id IN (SELECT id FROM messages WHERE account_id = ?) AND (server_ref IS NOT NULL OR shown = 0 OR NOT " + mailsync.InboxOnly + ")", Args: []any{id, id}})

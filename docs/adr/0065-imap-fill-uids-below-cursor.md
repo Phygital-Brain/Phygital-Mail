@@ -27,7 +27,7 @@ In both cases the message lands below the cursor, and later rounds never look fo
 
 ## Consequences
 
-- The snapshot is taken each round, so mail that shows up below the cursor is filled in the round it shows up. The snapshot was taken each round already, so without a gap there is no extra command; a months-window folder with gap candidates (old mail outside the window too) costs one more `UID SEARCH` with `SINCE` each round, which returns only UIDs within the window.
+- A folder that is not skipped takes the snapshot each round, so mail that shows up below the cursor is filled in the round it shows up. On a CONDSTORE server (values from LIST-STATUS or STATUS), a round is skipped only when UIDVALIDITY, HIGHESTMODSEQ, UIDNEXT and MESSAGES are all unchanged and nothing needs filling; NOMODSEQ or a UIDVALIDITY change drops the baseline. The snapshot is taken anyway, so without a gap there is no extra command; a months-window folder with gap candidates (old mail outside the window too) costs one more `UID SEARCH` with `SINCE` each round, which returns only UIDs within the window.
 - Whether a message is held is judged by its local location: a location being moved keeps its `server_ref` until the operation is pushed, so it is not taken for a gap and imported again.
 - A message the server can never FETCH is fetched again (alone) each round.
 - The first round after the upgrade brings back the mail lost before (the whole window); after that only new gaps cost an extra FETCH.
