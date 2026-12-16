@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.1.3
+
+- Security: an AI program's send request now shows the mail exactly as it will be sent (2026-12-16).
+- Privacy: requests to AI model services now go through the proxy set in Settings (2026-12-16).
+- Fix: mail that arrived below the last sync point is now imported. The first sync after the update can take longer (2026-12-16).
+- Fix: a failed attachment save keeps the file that was already there, and a mail that cannot be read is not saved as a rebuilt copy (2026-12-16).
+- Fix: folders that swap names on the server now sync correctly (2026-12-16).
+- Faster sync: the inbox shows new mail sooner, the mail watch stays open after the Mac wakes, and folders with no change are skipped (CONDSTORE). This updates the mail database once, so older versions cannot open it after the update (2026-12-16).
+- These fixes come from Godwit 1.45 and 1.46.
+
 ## 0.1.2
 
 - Security: updated the compression library (klauspost/compress) to v1.18.7, which fixes a high-severity out-of-bounds write in its s2 code (2026-12-04).
