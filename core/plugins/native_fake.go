@@ -182,8 +182,7 @@ func FakeNativeOpener(stderr io.Writer) NativeOpener {
 				}
 				json.Unmarshal(req, &r)
 				if spec.TranslateError != "" { // quoting what it was sent, as a service may
-					msg, _ := json.Marshal("slow down: " + strings.Join(r.Texts, " "))
-					return []byte(`{"ok":false,"error":{"code":"` + spec.TranslateError + `","message":` + string(msg) + `,"retryable":true}}`), nil
+					return translateErrorEnvelope(spec.TranslateError, "slow down: "+strings.Join(r.Texts, " ")), nil
 				}
 				out := make([]string, 0, len(r.Texts))
 				for _, t := range r.Texts {
@@ -219,4 +218,19 @@ func FakeNativeOpener(stderr io.Writer) NativeOpener {
 			return []byte(`{"ok":false,"error":{"code":"invalid_request","message":"unknown method"}}`), nil
 		}, nil
 	}
+}
+
+// translateErrorEnvelope is the fake's error envelope, built with
+// encoding/json so a quote in the code or the message cannot change its shape.
+func translateErrorEnvelope(code, message string) []byte {
+	type errBody struct {
+		Code      string `json:"code"`
+		Message   string `json:"message"`
+		Retryable bool   `json:"retryable"`
+	}
+	b, _ := json.Marshal(struct {
+		OK    bool    `json:"ok"`
+		Error errBody `json:"error"`
+	}{false, errBody{code, message, true}})
+	return b
 }

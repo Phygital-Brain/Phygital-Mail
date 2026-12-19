@@ -992,7 +992,7 @@ func TestLocalAPISwitch(t *testing.T) {
 		t.Fatal(err)
 	}
 	q, _ := json.Marshal(exe)
-	config := `{"command": ` + string(q) + `, "args": ["mcp"]}`
+	config := `{"command":` + string(q) + `,"args":["mcp"]}`
 	if h.tt.HasText(config) {
 		t.Fatal("the config shows; it is only copied")
 	}
@@ -1049,7 +1049,7 @@ func TestLocalAPIMCPConfigDataDir(t *testing.T) {
 	h.aiTab(aiApps)
 	exe, _ := os.Executable()
 	q, _ := json.Marshal(exe)
-	config := `{"command": ` + string(q) + `, "args": ["mcp","--data-dir","/tmp/gw \"x\""]}`
+	config := `{"command":` + string(q) + `,"args":["mcp","--data-dir","/tmp/gw \"x\""]}`
 	if h.tt.HasText(config) {
 		t.Fatal("the config shows; it is only copied")
 	}
