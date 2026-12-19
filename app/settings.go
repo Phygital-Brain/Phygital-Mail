@@ -925,9 +925,20 @@ var phygitalMailExe = sync.OnceValue(func() string {
 // directory, for an app to copy (AI apps writes it for the ones it knows).
 func (a *App) mcpConfig() string {
 	s := a.mcpServer()
-	exe, _ := json.Marshal(s.Command)
-	as, _ := json.Marshal(s.Args)
-	return `{"command": ` + string(exe) + `, "args": ` + string(as) + `}`
+	return mcpConfigJSON(s.Command, s.Args)
+}
+
+// mcpConfigJSON encodes an MCP client entry with encoding/json, so a quote or
+// backslash in the path or an argument cannot break out of its string.
+func mcpConfigJSON(command string, args []string) string {
+	if args == nil {
+		args = []string{}
+	}
+	b, _ := json.Marshal(struct {
+		Command string   `json:"command"`
+		Args    []string `json:"args"`
+	}{command, args})
+	return string(b)
 }
 
 func (p *settingsPage) aboutView(c *ui.Context) {
