@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Security: updated 10 web libraries with known problems. Most only help to build the app. The app looks and works the same (2026-12-24).
+
 ## 0.1.4
 
 - Security: built with Go 1.27.5 and an updated network library (golang.org/x/net 0.64.0). Together they close 4 known problems that the app's code reaches: three could make it slow or use much memory, one matters only with an https proxy (2026-12-24).
