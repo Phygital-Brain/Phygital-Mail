@@ -13,7 +13,7 @@ This page is for someone who wants to run Phygital Mail on a Mac.
 ## What you need
 
 - A Mac. The built app in this repo is for Apple silicon (`darwin-arm64`).
-- Go 1.27.4 and Bun 1.4.2. These are the versions in `mise.toml`.
+- Go 1.27.5 and Bun 1.4.2. These are the versions in `mise.toml`.
 - The Swift compiler (`xcrun swiftc`, from Xcode or the Command Line Tools). Three build scripts use it for small Mac helpers: Apple Intelligence, on-device translation and the recognition model bridge. The Apple Intelligence script targets macOS 26, so it needs an SDK that has it. Which Xcode version you need is not tested.
 - The source code, from the `Phygital-Brain/phygital-mail` repository on GitHub.
 

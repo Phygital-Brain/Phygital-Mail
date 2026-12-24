@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.1.4
+
+- Security: built with Go 1.27.5 and an updated network library (golang.org/x/net 0.64.0). Together they close 4 known problems that the app's code reaches: three could make it slow or use much memory, one matters only with an https proxy (2026-12-24).
+- Security: updated the compression library (klauspost/compress) to v1.20.2, and settings text for AI programs is now built in a safer way (2026-12-24).
+- Fix: folders keep their role, such as Trash or Sent, on servers that name the role only when asked (2026-12-24).
+- Fix: a connection that the server drops now counts as a connection problem (2026-12-24).
+- Fix: replies to a mail with an unusual Message-ID stay in the same conversation (2026-12-24).
+- Fix: sender names written in more alphabets show correctly in contacts and the mail list (2026-12-24).
+- The four mail fixes come from Godwit 1.46 to 1.48.
+
 ## 0.1.3
 
 - Security: an AI program's send request now shows the mail exactly as it will be sent (2026-12-16).

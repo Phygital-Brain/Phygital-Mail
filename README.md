@@ -174,7 +174,7 @@ You can also download the `.dmg` from the [Releases](https://github.com/Phygital
 
 ## Quick start (build from source)
 
-You can also build the app on your Mac. You need a Mac with Apple silicon. You also need Go 1.27.4 and Bun 1.4.2 (the versions in `mise.toml`). The Swift compiler from Xcode or the Command Line Tools is required too.
+You can also build the app on your Mac. You need a Mac with Apple silicon. You also need Go 1.27.5 and Bun 1.4.2 (the versions in `mise.toml`). The Swift compiler from Xcode or the Command Line Tools is required too.
 
 1. Get the source code from the `Phygital-Brain/Phygital-Mail` repository on GitHub, and open a terminal in the `app/` folder.
 2. Install the web page dependencies.
